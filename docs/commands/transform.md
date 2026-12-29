@@ -28,6 +28,12 @@ validate → report DataBook
 
 Saxon (2.0/3.0) is strongly recommended for RDF/XML rendering. `xsltproc` is XSLT 1.0 only and may not handle all RDF namespace patterns.
 
+## Running a stylesheet you did not write
+
+A stylesheet can read files and use the network, and `transform` warns about that each time (`W_NOT_CLOSED`, which `--quiet` hides). With `--closed`, a stylesheet that uses `doc()`, `document()`, `xsl:import`, `xsl:result-document`, an extension function or anything else that reaches past its input is refused before it starts, and so is a source with a document type declaration. The processor is also told not to use the network or load entities.
+
+`--closed` checks what the stylesheet says. It is not a sandbox around the processor, so keep Saxon or xsltproc up to date.
+
 ## Options
 
 <!-- contract:options -->
@@ -41,6 +47,8 @@ Saxon (2.0/3.0) is strongly recommended for RDF/XML rendering. `xsltproc` is XSL
 | `--processor <mode>` | Processor: `auto` (default) \| `saxon` \| `xsltproc` |
 | `--encoding <enc>` | Output encoding: `utf8` (default), `utf8bom`, `utf16` |
 | `-o, --output <file>` | Write output to file instead of stdout |
+| `--closed` | Refuse a stylesheet or source that could read other files or use the network. For a document you did not write |
+| `-q, --quiet` | Suppress warnings |
 <!-- /contract -->
 
 ## Exit codes

@@ -2,21 +2,16 @@
  * commands/query.js — databook query: run a SPARQL query on a DataBook's own
  * data, in memory.
  *
- * Each block of RDF is loaded into a graph of its own, named after the block,
- * and a query with no FROM sees all of them together. Nothing is changed and
- * nothing is fetched: updates and SERVICE are refused, and FROM only picks
- * among the graphs that are loaded.
+ * Nothing is changed and nothing is fetched: updates and SERVICE are refused,
+ * and FROM only picks among the graphs that are loaded.
  */
 
 import { resolve } from 'path';
-import oxigraph from 'oxigraph';
-import { Block, RDF_MEDIA_TYPES, documentIri, segmentIris } from '../lib/core/index.js';
-import { inGraph } from '../lib/core/rdf.js';
-import { isAbsoluteIri } from '../lib/core/document.js';
+import { documentIri } from '../lib/core/index.js';
 import { convert } from '../lib/convert.js';
+import { blockIds, checkQuery, loadDataset, runQueryOn } from '../lib/dataset.js';
+import { failure, loadDocument, readInput } from '../lib/documents.js';
 import { atomicWriteEncoded, resolveEncoding, writeOutput } from '../lib/encoding.js';
-import { declaredPrefixes, failure, loadDocument, parseRdf, readInput, writeRdf } from '../lib/documents.js';
-import { callsAService, queryType } from '../lib/sparql-text.js';
 import { wrapResult } from '../lib/wrap.js';
 import { fileIri } from '../lib/writer.js';
 
@@ -32,9 +27,7 @@ export async function runQuery(source, opts) {
   const { text, book } = loadDocument(path);
   const query  = opts.query ? readInput(opts.query) : queryBlock(book, blockId, path);
   const origin = opts.query ?? `${path}#${blockId}`;
-  const kind   = queryType(query);
-  if (kind === 'UPDATE') throw failure('E_QUERY_UPDATE: query changes nothing; it runs SELECT, ASK, CONSTRUCT and DESCRIBE');
-  if (callsAService(query)) throw failure('E_QUERY_SERVICE: the query calls another server with SERVICE, which query does not do');
+  const kind   = checkQuery(query);
 
   const isTable = kind === 'SELECT' || kind === 'ASK';
   const format  = opts.format ?? (isTable ? 'json' : 'turtle');
@@ -46,15 +39,10 @@ export async function runQuery(source, opts) {
   }
 
   const docIri = documentIri(book, text);
-  const { store, prefixes } = load(book, docIri, opts.blockId);
+  const data   = loadDataset(book, docIri, opts.blockId);
   let output;
   try {
-    if (format === 'turtle') {
-      const triples = new Map(store.query(query, { base_iri: docIri }).map(q => [q.toString(), q]));
-      output = writeRdf(triples.values(), 'Turtle', prefixes);
-    } else {
-      output = store.query(query, { base_iri: docIri, results_format: RESULTS[format] });
-    }
+    output = runQueryOn(data, query, docIri, RESULTS[format] ?? format);
   } catch (e) {
     throw failure(`E_QUERY_FAILED: ${origin}: ${e.message}`, 1);
   }
@@ -75,41 +63,7 @@ export async function runQuery(source, opts) {
 
 function queryBlock(book, id, path) {
   const block = book.blocks.find(b => b.id === id);
-  if (!block) throw failure(`no block with id '${id}' in ${path}\n  Available block ids: ${ids(book)}`);
+  if (!block) throw failure(`no block with id '${id}' in ${path}\n  Available block ids: ${blockIds(book)}`);
   if (block.lang !== 'sparql') throw failure(`block '${id}' has label '${block.lang}', expected 'sparql'`);
   return block.source;
-}
-
-const ids = book => book.blocks.map(b => b.id).filter(Boolean).join(', ') || '(none)';
-
-/**
- * A store with each RDF block in the graph its databook:graph names, or else
- * <doc>#<id>, and all of them merged in the default graph. Samples are left
- * out unless `only` names them.
- */
-function load(book, docIri, only) {
-  const isRdf = b => Object.hasOwn(RDF_MEDIA_TYPES, b.lang.toLowerCase());
-  for (const id of only) {
-    const block = book.blocks.find(b => b.id === id);
-    if (!block) throw failure(`no block with id '${id}'\n  Available block ids: ${ids(book)}`);
-    if (!isRdf(block)) throw failure(`block '${id}' has label '${block.lang}', which is not RDF`);
-  }
-  const store = new oxigraph.Store();
-  let prefixes = {};
-  const iris = segmentIris(book, docIri);
-  book.segments.forEach((block, i) => {
-    if (!(block instanceof Block) || (only.length ? !only.includes(block.id) : !isRdf(block) || block.isSample)) return;
-    let quads;
-    try {
-      quads = parseRdf(block.source, RDF_MEDIA_TYPES[block.lang.toLowerCase()], docIri);
-    } catch (e) {
-      // A query on part of the data could give a wrong answer.
-      throw failure(`E_BLOCK_PARSE: block '${block.id ?? iris[i]}' is not valid ${block.lang}: ${e.message}`, 1);
-    }
-    const graph = oxigraph.namedNode(isAbsoluteIri(block.meta.graph) ? block.meta.graph : iris[i]);
-    for (const q of inGraph(quads, graph)) store.add(oxigraph.quad(q.subject, q.predicate, q.object, q.graph));
-    for (const q of quads) store.add(oxigraph.quad(q.subject, q.predicate, q.object));
-    prefixes = { ...declaredPrefixes(block.source), ...prefixes };
-  });
-  return { store, prefixes };
 }

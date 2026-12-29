@@ -18,6 +18,17 @@ For single-operation SPARQL or SHACL work, use the dedicated `sparql` and `valid
 
 Pipeline stages are declared as RDF in a `manifest` fenced block using the `build:` vocabulary.
 
+## Running a document you did not write
+
+A pipeline can do whatever its stages can: read files, call other servers, run a stylesheet that does either. `process` warns about that each time (`W_NOT_CLOSED`, which `--quiet` hides). With `--closed`:
+
+- SPARQL stages run in memory, on their input alone, and need no Jena. Updates and `SERVICE` are refused.
+- SHACL, XSLT and XQuery stages still run in Jena or Saxon. Anything in them that could read a file, reach the network or call other code is refused before they start, such as `owl:imports`, `doc()`, `xsl:import` or a document type declaration.
+- A stage's payload must be a block of the process DataBook.
+- SPARQL Anything stages are refused, because reading files is what they do.
+
+`--closed` checks what a stage says. It is not a sandbox around the program that runs it, so keep Jena and Saxon up to date. In version 2 it has to be asked for.
+
 ## Options
 
 <!-- contract:options -->
@@ -34,6 +45,7 @@ Pipeline stages are declared as RDF in a `manifest` fenced block using the `buil
 | `--force` | Overwrite output if it exists |
 | `--encoding <enc>` | Output encoding: `utf8` (default), `utf8bom`, `utf16` |
 | `--to <format>` | Convert all output blocks to another format |
+| `--closed` | Run nothing that could read other files or use the network, and run SPARQL in memory. For a document you did not write |
 | `--dry-run` | Print execution plan without processing |
 | `-v, --verbose` | Emit per-stage execution details |
 | `-q, --quiet` | Suppress warnings |
