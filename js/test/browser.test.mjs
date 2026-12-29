@@ -74,7 +74,8 @@ after(async () => {
   if (!chrome) return;
   chrome.kill();
   await new Promise(resolve => chrome.once('exit', resolve));
-  rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  // Its helper processes may still be writing there, and it is a temporary folder.
+  try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* left for the system */ }
 });
 
 const block = id => `document.getElementById(${JSON.stringify(id)})`;
@@ -128,6 +129,13 @@ test('the page of databook view', { skip: !CHROME, timeout: 120_000 }, async () 
   await page.picture('b-dark-query', { dark: true });
   await page.picture('c-narrow', { width: 390, height: 844 });
   assert.ok(await page.run('document.documentElement.scrollWidth <= innerWidth'), 'nothing is wider than a small screen');
+  // Every button and block can be seen whole: nothing is squeezed to nothing, cut off at the side or covered.
+  const unseen = await page.run(`[...document.querySelectorAll('.block, .block button, .body > *, nav a, h1, h2')].filter(e => e.checkVisibility()).filter(e => {
+    e.scrollIntoView({ block: 'center' });
+    const r = e.getBoundingClientRect(), over = document.elementFromPoint(r.x + r.width / 2, Math.min(Math.max(r.y + Math.min(r.height / 2, 12), 0), innerHeight - 1));
+    return r.width < 10 || r.height < 10 || r.right > innerWidth + 1 || !(e.contains(over) || over?.contains(e));
+  }).map(e => e.outerHTML.slice(0, 120))`);
+  assert.deepEqual(unseen, []);
 
   assert.deepEqual(page.requests.filter(url => !/^(file|data|blob):|^about:/.test(url)), [], 'nothing is loaded');
   // The sample page and picture have scripts in them, which must be stopped.
