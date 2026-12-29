@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DataBook</title>
+<style>
+body { max-width: 50rem; margin: 2rem auto; padding: 0 1rem; font-family: system-ui, sans-serif }
+pre { white-space: pre-wrap }
+</style>
+</head>
+<body>
+<h1 id="name"></h1>
+<pre id="text"></pre>
+<script type="application/json" id="databook-data">{}</script>
+<script>
+const { name = 'DataBook', text = '' } = JSON.parse(document.getElementById('databook-data').textContent);
+document.title = name;
+document.getElementById('name').textContent = name;
+document.getElementById('text').textContent = text;
+</script>
+</body>
+</html>
