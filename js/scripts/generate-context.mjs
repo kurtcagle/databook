@@ -16,7 +16,7 @@
  * `transformer-library`, `processor-registry`) are defined as terms for the
  * header classes, which would clash with a `databook:` prefix.
  *
- * Usage: node scripts/generate-context.mjs [--check] [--out <path>]
+ * Usage: node js/scripts/generate-context.mjs [--check] [--out <path>]
  */
 import fs from 'fs';
 import path from 'path';
@@ -28,7 +28,7 @@ const SH = 'http://www.w3.org/ns/shacl#';
 const COERCED = new Set(['date', 'dateTime', 'integer', 'boolean'].map(n => XSD + n));
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-export const DEFAULT_OUT = path.join(here, '..', 'schema', 'databook-header.context.jsonld');
+export const DEFAULT_OUT = path.join(here, '..', '..', 'schema', 'databook-header.context.jsonld');
 
 function termFor(ps, parentCodeId, index) {
   const isArray = ps.codeIdentifier.endsWith('[]');
@@ -82,7 +82,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   if (args.includes('--check')) {
     const current = fs.existsSync(out) ? fs.readFileSync(out, 'utf8') : '';
     if (current !== text) {
-      console.error(`${out} is out of date; run: node scripts/generate-context.mjs`);
+      console.error(`${out} is out of date; run: node js/scripts/generate-context.mjs`);
       process.exit(1);
     }
     console.log(`${out} is up to date`);

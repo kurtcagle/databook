@@ -27,7 +27,7 @@ import { frontmatterToTurtle, getBundledShapesText } from '../lib/reify.js';
 import { buildContext, serialise, DEFAULT_OUT } from '../scripts/generate-context.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const root = path.join(here, '..');
+const root = path.join(here, '..', '..');
 const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type';
 const RDFS_RANGE = 'http://www.w3.org/2000/01/rdf-schema#range';
 
@@ -108,6 +108,9 @@ const KNOWN_DIVERGENCES = {
   // (lib/reify.js, typeTokenToClass fallback); the context reads what the document says.
   // A header must not gain a triple from a processor default (SPEC.md, header graph).
   'unregistered-type': fm => !(typeof fm.type === 'string' && fm.type in context['@context']),
+  // An unquoted `version: 1.1` is a number to YAML. The shapes ask for a string: the
+  // CLI writes one, and the context, which can't, gives a number.
+  'unquoted-number': fm => ['title', 'version'].some(k => typeof fm[k] === 'number'),
   'string-or-iri': fm => ['license', 'publisher'].some(k => typeof fm[k] === 'string' && /^[a-z][a-z0-9+.-]*:\/\//i.test(fm[k])),
 };
 

@@ -118,7 +118,7 @@ function renderBlock(block, iri) {
       block.id && h('a', { class: 'id', href: `#${block.id}`, title: iri }, block.id),
       h('span', { class: 'actions' }, tabs, canRun && runButton(block, output), copyButton(form?.copy ?? (() => block.source)))),
     about.length > 0 && h('p', { class: 'about' }, about.join('  ·  ')),
-    canRun && block.meta.endpoint && note(`This query is for ${block.meta.endpoint}. Here it runs on this document’s own data, and nothing is sent.`),
+    canRun && block.directives.endpoint && note(`This query is for ${block.directives.endpoint}. Here it runs on this document’s own data, and nothing is sent.`),
     /^encrypted\b/.test(lang) && note('This block is encrypted. Its content is shown as it is in the file.'),
     body, canRun && output);
   const outer = block.directives.mode === 'reference'

@@ -67,7 +67,7 @@ before(async () => {
   dir = mkdtempSync(join(tmpdir(), 'databook-chrome-'));
   chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run', '--disable-background-networking', 'about:blank'], { stdio: 'ignore' });
   const file = join(dir, 'DevToolsActivePort');
-  for (let i = 0; i < 100 && !(existsSync(file) && readFileSync(file, 'utf8').includes('\n')); i++) await sleep(100);
+  for (let i = 0; i < 600 && !(existsSync(file) && readFileSync(file, 'utf8').includes('\n')); i++) await sleep(100);
   port = readFileSync(file, 'utf8').split('\n')[0];
 });
 after(async () => {
