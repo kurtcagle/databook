@@ -393,6 +393,7 @@ program
   .option('--force',                    'Overwrite output if it exists')
   .option('--encoding <enc>',           'Output encoding: utf8 (default), utf8bom, utf16')
   .option('--to <format>',              'Convert all output blocks to another format')
+  .option('--closed',                   'Run nothing that could read other files or use the network, and run SPARQL in memory. For a document you did not write')
   .option('--dry-run',                  'Print execution plan without processing')
   .option('-v, --verbose',              'Emit per-stage execution details')
   .option('-q, --quiet',                'Suppress warnings')
@@ -411,6 +412,8 @@ program
   .option('--processor <mode>',         'Processor: auto | saxon | xsltproc (default: auto)', 'auto')
   .option('--encoding <enc>',           'Output encoding: utf8 (default), utf8bom, utf16')
   .option('-o, --output <file>',        'Write output to file instead of stdout')
+  .option('--closed',                   'Refuse a stylesheet or source that could read other files or use the network. For a document you did not write')
+  .option('-q, --quiet',                'Suppress warnings')
   .addHelpText('after', `\nProcessor resolution (--processor auto):\n  1. SAXON_JAR env var → java [JVM_ARGS] -jar $SAXON_JAR\n  2. 'saxon' on PATH\n  3. 'xsltproc' on PATH\n  `)
   .action(async (source, opts) => { await runTransform(source ?? null, opts); });
 
@@ -668,7 +671,7 @@ program
   .option('-o, --output <file>',       'Write the page to this file instead of opening it')
   .option('--no-open',                 'Write the page to a temporary file and print its path')
   .option('-q, --quiet',               'Suppress warnings')
-  .action((file, opts) => runView(file, opts));
+  .action(async (file, opts) => { await runView(file, opts); });
 
 // ─── databook store ─────────────────────────────────────────────────────────────
 program

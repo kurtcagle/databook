@@ -1,6 +1,7 @@
 node_modules/
 # npm pack copies these into js/ and takes them out again
 js/schema/
+js/web/
 js/LICENSE
 __pycache__/
 *.egg-info/

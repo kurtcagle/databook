@@ -503,6 +503,8 @@ commands:
         description: 'Output encoding: `utf8` (default), `utf8bom`, `utf16`'
       - flags: --to <format>
         description: Convert all output blocks to another format
+      - flags: --closed
+        description: Run nothing that could read other files or use the network, and run SPARQL in memory. For a document you did not write
       - flags: --dry-run
         description: Print execution plan without processing
       - flags: -v, --verbose
@@ -535,6 +537,10 @@ commands:
         description: 'Output encoding: `utf8` (default), `utf8bom`, `utf16`'
       - flags: -o, --output <file>
         description: Write output to file instead of stdout
+      - flags: --closed
+        description: Refuse a stylesheet or source that could read other files or use the network. For a document you did not write
+      - flags: -q, --quiet
+        description: Suppress warnings
     exit_codes:
       1: Usage error, or no XSLT processor
       2: No such block

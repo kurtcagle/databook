@@ -7,9 +7,10 @@
     "databook": "./bin/databook.js"
   },
   "scripts": {
+    "build": "node scripts/build-web.mjs",
     "test": "node --test test/*.test.mjs && node bin/databook.js --help",
-    "prepack": "node -e \"fs.cpSync('../schema','schema',{recursive:true});fs.copyFileSync('../LICENSE','LICENSE')\"",
-    "postpack": "node -e \"fs.rmSync('schema',{recursive:true});fs.rmSync('LICENSE')\""
+    "prepack": "node -e \"for(const d of ['schema','web'])fs.cpSync('../'+d,d,{recursive:true});fs.copyFileSync('../LICENSE','LICENSE')\"",
+    "postpack": "node -e \"for(const d of ['schema','web'])fs.rmSync(d,{recursive:true});fs.rmSync('LICENSE')\""
   },
   "dependencies": {
     "@iarna/toml": "^2.2.5",
@@ -31,6 +32,11 @@
     "shacl"
   ],
   "license": "Apache-2.0",
+  "exports": {
+    ".": "./lib/core/index.js",
+    "./lib/*": "./lib/*",
+    "./package.json": "./package.json"
+  },
   "files": [
     "bin",
     "commands",
@@ -38,6 +44,13 @@
     "schema",
     "scripts",
     "templates",
+    "web",
     "processors.default.toml"
-  ]
+  ],
+  "devDependencies": {
+    "@viz-js/viz": "3.32.0",
+    "esbuild": "0.28.2",
+    "markdown-it": "15.2.2",
+    "mermaid": "13.0.0"
+  }
 }

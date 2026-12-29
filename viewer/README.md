@@ -59,10 +59,21 @@ Click the DataBook Viewer icon in the extensions bar to see:
 
 The extension runs on all URLs but only activates when:
 1. The page content is raw text (not rendered HTML)
-2. The text begins with `---` YAML frontmatter
-3. The frontmatter contains `type: databook`, `type: transformer-library`, or `type: processor-registry`
+2. The text is a DataBook, in the current form or an older one
+3. The header has `type: databook`, `type: transformer-library`, or `type: processor-registry`
 
 Pages that do not match are completely unaffected.
+
+## Building
+
+`content.js` is made from `src/content.js`, which reads documents with the same library as the command line (`js/lib/core`). After a change, run:
+
+```bash
+npm --prefix js install
+npm --prefix js run build
+```
+
+The licences of the packages it contains are in [`web/LICENSES.txt`](../web/LICENSES.txt).
 
 ## Icons
 

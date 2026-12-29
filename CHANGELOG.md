@@ -30,6 +30,39 @@ option changes.
 - **Removed:** duplicate parser copies, old processor files, a patch folder
   and generated samples from the top folder.
 
+### Node.js version 2
+
+- **Added:** `format`, `migrate`, `to-rdf`, `from-rdf`, `query`, `view`,
+  `store`, `render`, `sequence` and `land`, the same as in the Python CLI.
+  Both CLIs run the same test cases for them.
+- **Added:** `from-markdown`, the new name for `ingest`. The old name works too.
+- **Added:** a JavaScript library for whole documents and their RDF, in
+  `js/lib/core/`. `web/databook.mjs` is the same in one file for web pages.
+- **Added:** the page of `databook view`, for both CLIs. It shows each kind of
+  block in its own way, runs the document's queries on its own data, and
+  loads nothing. The header is hidden at first.
+- **Added:** `process --closed` and `transform --closed`, which refuse what
+  could read other files or use the network. Without it, both commands now
+  warn that they can (`W_NOT_CLOSED`; `--quiet` hides it).
+- **Changed:** the Chrome viewer reads documents with the library, so it shows
+  older forms, longer fences and full Markdown.
+- **Changed:** no command names a person as author any more. `sparql`,
+  `describe`, `pull` and `validate` keep the authors of the source document.
+- **Changed:** N3.js 2 and Oxigraph 0.5.
+- **Fixed:** `sparql --graph` had no effect, and `--format markdown` gave JSON.
+- **Fixed:** `--output -` wrote a file called `-`. It is the terminal now. A
+  file that is overwritten keeps its permissions, and a link stays a link.
+- **Fixed:** `convert` lost named graphs without saying so and dropped
+  declared prefixes. It now refuses the first and keeps the second.
+- **Fixed:** `push` and `clear` ended with 2 when the server was away or
+  refused access. They end with 4 and 3, as the exit codes say.
+- **Fixed:** `ingest` could give two blocks one id, replaced annotations that
+  were there, and ignored `--version`.
+- **Fixed:** `fetch --no-cache` and `create --no-infer` had no effect.
+- **Fixed:** `pull` and `delete` ignored a server's `gsp` address.
+- **Fixed:** `head --set` put prose that stands above an older header before
+  the new one, where nothing reads it as a header.
+
 ### Python
 
 - **Added:** `python/`, a Python library and CLI. It has every command that the

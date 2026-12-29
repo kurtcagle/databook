@@ -1,0 +1,109 @@
+:root {
+  color-scheme: light dark;
+  --text: light-dark(#1d2327, #e4e7ea);
+  --quiet: light-dark(#5b666e, #9aa5ad);
+  --page: light-dark(#ffffff, #14181b);
+  --panel: light-dark(#f5f7f8, #1c2226);
+  --line: light-dark(#d9dfe3, #333c42);
+  --accent: light-dark(#0b6b6b, #5cc4bd);
+  --warn: light-dark(#a32a1c, #ff9c8c);
+  --string: light-dark(#8a4b08, #e8b26a);
+  --iri: light-dark(#1f5fa8, #86b8f0);
+  --key: light-dark(#7a2f86, #d19ade);
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+html { scroll-padding-top: 4rem }
+body { margin: 0; background: var(--page); color: var(--text); font: 1.0625rem/1.65 system-ui, -apple-system, "Segoe UI", sans-serif }
+a { color: var(--accent) }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+
+body > header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 1rem; padding: .5rem 1.25rem; background: var(--page); border-bottom: 1px solid var(--line) }
+#file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--quiet); font: .875rem var(--mono) }
+button { padding: .2rem .65rem; border: 1px solid var(--line); border-radius: .3rem; background: var(--page); color: var(--text); font: .8125rem/1.5 system-ui, sans-serif; cursor: pointer }
+button:hover { border-color: var(--accent) }
+button[aria-pressed=true] { background: var(--text); border-color: var(--text); color: var(--page) }
+button.run { background: var(--accent); border-color: var(--accent); color: var(--page); font-weight: 600 }
+button:disabled { opacity: .5; cursor: default }
+
+#document { max-width: 52rem; margin: 0 auto; padding: 1.5rem 1.25rem 5rem }
+nav { display: none }
+@media (min-width: 78rem) {
+  .has-contents { display: grid; grid-template-columns: 17rem minmax(0, 1fr) }
+  .has-contents > header { grid-column: 1 / -1 }
+  .has-contents nav { display: block; position: sticky; top: 3.2rem; align-self: start; max-height: calc(100vh - 3.2rem); overflow: auto; padding: 1.75rem 0 2rem 1.25rem; font-size: .875rem; line-height: 1.4 }
+  .has-contents #document { width: 100%; margin: 0 auto }
+}
+nav ol { margin: 0; padding: 0; list-style: none }
+nav a { display: block; padding: .25rem .5rem; border-radius: .25rem; color: var(--quiet); text-decoration: none; overflow-wrap: anywhere }
+nav a:hover { background: var(--panel); color: var(--text) }
+nav .level-1 a { color: var(--text); font-weight: 600 }
+nav .level-3 a { padding-left: 1.5rem }
+nav .block-link a { padding-left: 1.5rem; font: .8125rem var(--mono) }
+
+h1, h2, h3, h4 { margin: 2rem 0 .6rem; line-height: 1.25; text-wrap: balance }
+h1 { margin-top: .5rem; font-size: 2rem }
+h2 { font-size: 1.4rem }
+h3 { font-size: 1.15rem }
+h4 { font-size: 1rem }
+p, ul, ol { margin: 0 0 1rem }
+blockquote { margin: 0 0 1rem; padding-left: 1rem; border-left: 3px solid var(--line); color: var(--quiet) }
+hr { border: 0; border-top: 1px solid var(--line); margin: 2rem 0 }
+img { max-width: 100% }
+code { font-family: var(--mono); font-size: .875em }
+.prose :not(pre) > code { padding: .1em .3em; border-radius: .2rem; background: var(--panel) }
+pre { margin: 0; padding: .9rem 1rem; overflow: auto; max-height: 32rem; font: .8438rem/1.55 var(--mono); tab-size: 4 }
+.prose pre { margin-bottom: 1rem; background: var(--panel) }
+pre code { font-size: inherit }
+pre.wrap { white-space: pre-wrap }
+.scroll, .prose table { overflow: auto; max-height: 32rem }
+table { border-collapse: collapse; font-size: .9375rem }
+.scroll table { min-width: 100%; font-size: .8438rem }
+.prose table { display: block; margin-bottom: 1rem }
+th, td { padding: .4rem .75rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top }
+.scroll th { position: sticky; top: 0; background: var(--panel) }
+td { overflow-wrap: anywhere; min-width: 5rem }
+.term { color: var(--iri); font-family: var(--mono) }
+
+.block, #header-panel, .reference { margin: 1.25rem 0; border: 1px solid var(--line); border-radius: .4rem; overflow: hidden }
+.reference .block { margin: 0; border: 0; border-top: 1px solid var(--line); border-radius: 0 }
+summary { cursor: pointer }
+.reference > summary { padding: .5rem 1rem; color: var(--quiet) }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .75rem; padding: .45rem .6rem .45rem 1rem; background: var(--panel); border-bottom: 1px solid var(--line) }
+.lang { font-size: .8125rem; font-weight: 600 }
+.id { font: .8125rem var(--mono); overflow-wrap: anywhere }
+.actions { display: flex; gap: .35rem; margin-left: auto }
+.about { margin: 0; padding: .4rem 1rem; border-bottom: 1px solid var(--line); color: var(--quiet); font: .75rem/1.6 var(--mono); overflow-wrap: anywhere; white-space: pre-wrap }
+.note, .problem { margin: 0; padding: .6rem 1rem; color: var(--quiet); font-size: .9375rem }
+.problem { color: var(--warn); font-family: var(--mono); font-size: .8438rem; white-space: pre-wrap; overflow-wrap: anywhere }
+main > .note { padding: 0 }
+.output:not(:empty) { border-top: 1px solid var(--line) }
+.drawing { display: block; max-height: 80vh; margin: 0 auto; padding: 1rem; background: #fff }
+.body:has(> .drawing) { background: #fff }
+iframe { display: block; width: 100%; height: 24rem; border: 0; background: #fff; resize: vertical }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .75rem; padding: .8rem 1rem; border-bottom: 1px solid var(--line) }
+label { font: .8125rem var(--mono) }
+input { display: block; width: 100%; margin-top: .25rem; padding: .35rem .5rem; border: 1px solid var(--line); border-radius: .25rem; background: var(--page); color: var(--text); font: 1rem system-ui, sans-serif }
+#header-panel { margin-top: 0; padding: 1rem 1.25rem; background: var(--panel) }
+#header-panel h2 { margin: 0 0 .5rem; font-size: 1.1rem }
+#header-panel pre { padding: .5rem 0 0 }
+.tree { margin: 0; padding: 0 0 0 1.1rem; list-style: none; font: .8438rem/1.7 var(--mono); overflow-wrap: anywhere }
+.body > .tree { padding: .8rem 1rem; max-height: 32rem; overflow: auto }
+#header-panel > .tree { padding: 0 0 .5rem }
+.tree li { padding-left: 1rem; text-indent: -1rem }
+.shape { padding: .9rem 0 .4rem }
+.shape + .shape { border-top: 1px solid var(--line) }
+.shape h4 { margin: 0; padding: 0 1rem; font-family: var(--mono); font-size: .9375rem }
+.shape .note { padding: .2rem 1rem }
+
+.quiet, .comment { color: var(--quiet) }
+.string { color: var(--string) }
+.iri, .name { color: var(--iri) }
+.keyword, .variable { color: var(--key) }
+
+@media print {
+  body > header, nav, .actions { display: none !important }
+  .has-contents { display: block }
+  pre, .scroll { max-height: none; white-space: pre-wrap }
+}
