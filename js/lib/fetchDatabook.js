@@ -13,7 +13,7 @@
  *          commands/push.js (--publish), commands/process.js (@alias refs)
  */
 
-import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'fs';
+import { existsSync, readFileSync, writeFileSync, mkdirSync, statSync } from 'fs';
 import { join, basename } from 'path';
 import { homedir } from 'os';
 import { loadProcessorsToml } from './serverConfig.js';

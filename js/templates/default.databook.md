@@ -13,8 +13,8 @@ process:
   transformer: "databook-cli"
   transformer_type: script
   agent:
-    name: Chloe Shannon
-    iri: https://holongraph.com/people/chloe-shannon
+    name: databook-cli
+    iri: https://w3id.org/databook/cli
     role: orchestrator
 ---
 

@@ -451,8 +451,8 @@ process:
       description: "Source DataBook; data fetched from live named graph"
   timestamp: ${ts}
   agent:
-    name: Chloe Shannon
-    iri: https://holongraph.com/people/chloe-shannon
+    name: databook-cli
+    iri: https://w3id.org/databook/cli
     role: orchestrator
   note: >
     This is a DERIVATIVE DataBook, not the original. It reflects the live

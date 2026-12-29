@@ -96,7 +96,7 @@ export async function runCreate(inputArgs, opts) {
     body:       bodyText,      // --body: inline prose text
     bodyFile:   bodyFilePath,  // --body-file: prose from file
     dryRun      = false,
-    noInfer     = false,
+    infer       = true,
     registry:   registryFiles = [],
     verbose     = false,
     quiet       = false,
@@ -133,7 +133,7 @@ export async function runCreate(inputArgs, opts) {
   // ── Resolve input list (union of CLI args + config inputs:) ───────────────
   const configInputs = config.inputs ?? [];
   const resolvedInputs = resolveInputList(inputArgs, configInputs,
-                                          configFile, globalFormat, noInfer, verbose);
+                                          configFile, globalFormat, !infer, verbose);
 
   if (resolvedInputs.length === 0 && !bodyContent) {
     die('E_NO_INPUT: no inputs resolved from CLI args or config inputs. Provide at least one data file, or use --body / --body-file to create a scaffold DataBook.');

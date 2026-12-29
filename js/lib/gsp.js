@@ -98,13 +98,16 @@ export async function gspGet(gspEndpoint, graphIri, accept = 'text/turtle', auth
 
 /**
  * Execute a SPARQL query (SELECT / CONSTRUCT / ASK / DESCRIBE).
+ * `graphs` limits the query to those graphs, merged as its default graph.
  */
-export async function sparqlQuery(endpoint, query, accept, auth = null) {
+export async function sparqlQuery(endpoint, query, accept, auth = null, graphs = []) {
+  const url = new URL(inferQueryEndpoint(endpoint));
+  for (const g of graphs) url.searchParams.append('default-graph-uri', g);
   const headers = buildHeaders(endpoint, auth, {
     'Content-Type': 'application/sparql-query',
     'Accept': accept,
   });
-  const resp = await fetchWithErrors(inferQueryEndpoint(endpoint), { method: 'POST', headers, body: query });
+  const resp = await fetchWithErrors(url.href, { method: 'POST', headers, body: query });
   const body = await resp.text();
   return { status: resp.status, ok: resp.ok, body };
 }
@@ -194,4 +197,9 @@ export function checkResponse(resp, context = '') {
   err.code = 'E_HTTP';
   err.exitCode = 1;
   throw err;
+}
+
+/** The exit code for a request that failed: 4 when nothing answered, 3 when access was refused, else 2. */
+export function exitCodeFor(error) {
+  return error.code === 'E_UNREACHABLE' ? 4 : error.exitCode === 3 ? 3 : 2;
 }

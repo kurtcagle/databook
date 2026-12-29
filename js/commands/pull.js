@@ -16,9 +16,9 @@ import { readFileSync }                                  from 'fs';
 import { writeOutput, atomicWriteEncoded, resolveEncoding } from '../lib/encoding.js';
 import { tmpdir }                                         from 'os';
 import { join, basename, resolve }                        from 'path';
-import crypto                                             from 'crypto';
 import { loadDataBookFile, blockPayload, documentLines, matchLineEndings } from '../lib/parser.js';
 import { renderBlock, replaceBlock, fileIri }            from '../lib/writer.js';
+import { wrapResult }                                     from '../lib/wrap.js';
 import { fetchDatabook }                                  from '../lib/fetchDatabook.js';
 import { getDefaultEndpoint, inferGspEndpoint, getDefaultNamedGraph } from '../lib/config.js';
 import { resolveAuth } from '../lib/auth.js';
@@ -72,7 +72,7 @@ export async function runPull(filePath, opts) {
     const auth4          = resolveAuth(sparqlEp4, authOpt ?? serverCfg4?.auth);
 
     await pullByDatabookId({
-      databookId, sparqlEndpoint: sparqlEp4, formatOpt, auth: auth4,
+      databookId, sparqlEndpoint: sparqlEp4, gsp: endpointOpt ? null : serverCfg4?.gsp, formatOpt, auth: auth4,
       outPath, enc, verbose, dryRun, quiet: opts.quiet,
     });
     return;
@@ -158,7 +158,7 @@ export async function runPull(filePath, opts) {
     // Mode 1: Named graph fetch (GSP GET)
     const graphIris = resolveGraphIris(graphOpts, fm, db);
     ({ resultBody, outputType } = await pullNamedGraphs(
-      sparqlEndpoint, graphIris, formatOpt, auth, verbose, dryRun
+      sparqlEndpoint, endpointOpt ? null : serverCfg?.gsp, graphIris, formatOpt, auth, verbose, dryRun
     ));
   }
 
@@ -232,88 +232,34 @@ export async function runPull(filePath, opts) {
 // ─── Wrapped DataBook generation ──────────────────────────────────────────────
 
 function buildWrappedDataBook({ sourceFilePath, sourceFm, sparqlEndpoint, fragment, queryFile, graphOpts, resultBody, outputType, stats }) {
-  const now      = new Date();
-  const isoDate  = now.toISOString().slice(0, 10);
-  const isoTs    = now.toISOString().replace(/\.\d+Z$/, 'Z');
-  const slug     = crypto.randomBytes(4).toString('hex');
   const sourceId = sourceFm.id ?? fileIri(resolve(sourceFilePath));
-
-  // Derive a meaningful id and title
   const pullDesc = fragment  ? `fragment:${fragment}`
                  : queryFile ? `query:${basename(queryFile)}`
                  : `graph:${graphOpts[0] ?? 'named'}`;
-
-  const id    = `urn:databook:pull-result:${slug}`;
-  const title = `Pull Result — ${sourceFm.title ?? basename(sourceFilePath)} (${pullDesc})`;
-
-  // Block label for result content
-  const blockLabel = fenceLabelForOutputType(outputType, 'turtle');
-  const blockId    = 'pull-result';
-
-  // Input IRI — point to the fragment block if applicable
-  const inputIri  = fragment ? `${sourceId}#${fragment}` : sourceId;
-  const inputDesc = fragment  ? `SPARQL block '${fragment}' from ${sourceFm.title ?? sourceFilePath}`
-                  : queryFile ? `External query ${basename(queryFile)}`
-                  : `Named graph pull from ${sourceId}`;
-
-  // Graph metadata lines (only for RDF result types)
-  const isRdf = ['turtle', 'turtle12', 'trig', 'json-ld'].includes(blockLabel);
-  const graphLines = isRdf ? [
-    '',
-    'graph:',
-    `  namespace: ${sourceFm.graph?.namespace ?? sourceFm.domain ?? sourceId + '#'}`,
-    `  named_graph: ${sourceId}#${blockId}`,
-    ...(stats ? [
-      `  triple_count: ${stats.tripleCount}`,
-      `  subjects: ${stats.subjectCount}`,
-    ] : []),
-    '  rdf_version: "1.1"',
-  ] : [];
-
-  const frontmatter = [
-    '---',
-    `id: ${id}`,
-    `title: "${title.replace(/"/g, '\\"')}"`,
-    'type: databook',
-    'version: 1.0.0',
-    `created: ${isoDate}`,
-    '',
-    'author:',
-    `  - name: ${sourceFm.author?.[0]?.name ?? 'Kurt Cagle'}`,
-    `    iri: ${sourceFm.author?.[0]?.iri ?? 'https://holongraph.com/people/kurt-cagle'}`,
-    '    role: orchestrator',
-    '  - name: Chloe Shannon',
-    '    iri: https://holongraph.com/people/chloe-shannon',
-    '    role: transformer',
-    ...graphLines,
-    '',
-    'process:',
-    '  transformer: "databook pull"',
-    '  transformer_type: service',
-    `  transformer_iri: ${sparqlEndpoint}`,
-    '  inputs:',
-    `    - iri: ${inputIri}`,
-    '      role: primary',
-    `      description: "${inputDesc}"`,
-    `  timestamp: ${isoTs}`,
-    '  agent:',
-    '    name: Chloe Shannon',
-    '    iri: https://holongraph.com/people/chloe-shannon',
-    '    role: transformer',
-    '---',
-  ].join('\n');
-
-  const body = [
-    '',
-    '## Pull Result',
-    '',
-    `Retrieved via \`${pullDesc}\` from \`${sparqlEndpoint}\` on ${isoDate}.`,
-    '',
-    renderBlock({ id: blockId, label: blockLabel, content: resultBody.trimEnd() }),
-    '',
-  ].join('\n');
-
-  return frontmatter + '\n' + body;
+  const label = fenceLabelForOutputType(outputType, 'turtle');
+  const isRdf = ['turtle', 'turtle12', 'trig', 'json-ld'].includes(label);
+  return wrapResult({
+    kind: 'pull-result', command: 'pull', sourceFm, service: sparqlEndpoint,
+    title: `Pull Result — ${sourceFm.title ?? basename(sourceFilePath)} (${pullDesc})`,
+    extra: () => isRdf && {
+      graph: {
+        namespace: sourceFm.graph?.namespace ?? sourceFm.domain ?? `${sourceId}#`,
+        named_graph: `${sourceId}#pull-result`,
+        ...(stats && { triple_count: stats.tripleCount, subjects: stats.subjectCount }),
+        rdf_version: '1.1',
+      },
+    },
+    inputs: [{
+      iri: fragment ? `${sourceId}#${fragment}` : sourceId,
+      role: 'primary',
+      description: fragment ? `SPARQL block '${fragment}' from ${sourceFm.title ?? sourceFilePath}`
+        : queryFile ? `External query ${basename(queryFile)}`
+        : `Named graph pull from ${sourceId}`,
+    }],
+    heading: 'Pull Result',
+    text: [`Retrieved via \`${pullDesc}\` from \`${sparqlEndpoint}\` on ${new Date().toISOString().slice(0, 10)}.`],
+    block: { id: 'pull-result', label, content: resultBody },
+  });
 }
 
 // ─── Pull mode implementations ────────────────────────────────────────────────
@@ -375,10 +321,10 @@ async function pullFragment(db, fragmentId, endpoint, formatOpt, auth, verbose, 
   return { resultBody: result.body, outputType };
 }
 
-async function pullNamedGraphs(endpoint, graphIris, formatOpt, auth, verbose, dryRun) {
+async function pullNamedGraphs(endpoint, gsp, graphIris, formatOpt, auth, verbose, dryRun) {
   let gspEndpoint;
   try {
-    gspEndpoint = inferGspEndpoint(endpoint);
+    gspEndpoint = gsp ?? inferGspEndpoint(endpoint);
   } catch (e) {
     die(e.message, 2);
   }
@@ -466,6 +412,8 @@ function fenceLabelForOutputType(outputType, original) {
     trig:      'trig',
     json:      'sparql-results',
     'sparql-results': 'sparql-results',
+    csv:       'csv',
+    tsv:       'tsv',
   };
   return map[outputType] ?? original;
 }
@@ -495,23 +443,21 @@ function updateProcessStamp(content) {
  *   3. GSP GET each block graph as Turtle.
  *   4. Assemble a reconstructed DataBook and write to --output / stdout.
  */
-async function pullByDatabookId({ databookId, sparqlEndpoint, formatOpt, auth, outPath, enc, verbose, dryRun, quiet }) {
+async function pullByDatabookId({ databookId, sparqlEndpoint, gsp, formatOpt, auth, outPath, enc, verbose, dryRun, quiet }) {
   const metaIri = `${databookId}#meta`;
   if (verbose) log(`[pull] --databook-id ${databookId}`);
 
   // ── Step 1: fetch metadata from #meta ──────────────────────────────────────
   const metaQuery = `
-PREFIX build: <https://w3id.org/databook/ns#>
-PREFIX dct:   <http://purl.org/dc/terms/>
-PREFIX owl:   <http://www.w3.org/2002/07/owl#>
-PREFIX prov:  <http://www.w3.org/ns/prov#>
+PREFIX h:   <https://w3id.org/databook/header#>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
 
 SELECT ?title ?version ?created WHERE {
   GRAPH <${metaIri}> {
-    <${databookId}> a build:DataBook .
-    OPTIONAL { <${databookId}> dct:title           ?title   }
-    OPTIONAL { <${databookId}> owl:versionInfo      ?version }
-    OPTIONAL { <${databookId}> dct:created          ?created }
+    OPTIONAL { <${databookId}> dct:title|h:title ?title }
+    OPTIONAL { <${databookId}> owl:versionInfo|h:version ?version }
+    OPTIONAL { <${databookId}> dct:created|h:created ?created }
   }
 }
 LIMIT 1
@@ -583,7 +529,7 @@ ORDER BY STR(?g)
 
   // ── Step 3: GSP GET each block ─────────────────────────────────────────────
   let gspEndpoint;
-  try   { gspEndpoint = inferGspEndpoint(sparqlEndpoint); }
+  try   { gspEndpoint = gsp ?? inferGspEndpoint(sparqlEndpoint); }
   catch { die(`cannot infer GSP endpoint from '${sparqlEndpoint}'`, 2); }
 
   const accept     = formatOpt === 'trig' ? 'application/trig' : 'text/turtle';

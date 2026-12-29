@@ -26,7 +26,7 @@ import crypto from 'crypto';
 import yaml   from 'js-yaml';
 import { Parser as N3Parser } from 'n3';
 import { writeOutput, atomicWriteEncoded, resolveEncoding } from '../lib/encoding.js';
-import { parseAdjacentAnnotation, serializeAdjacentAnnotation } from '../lib/parser.js';
+import { parseAdjacentAnnotation } from '../lib/parser.js';
 import { fileIri } from '../lib/writer.js';
 
 // ── Content-type table ────────────────────────────────────────────────────────
@@ -105,7 +105,7 @@ export async function runIngest(inputArg, opts) {
   await countTriplesForBlocks(blocks, opts.baseIri ?? 'https://example.org/');
 
   // ── Build DataBook frontmatter ────────────────────────────────────────────
-  const databookFm = buildFrontmatter(sourceFm, blocks, sourceName, opts);
+  const databookFm = buildFrontmatter(sourceFm, blocks, sourceName, inputArg === '-' ? null : inputArg, opts);
 
   // ── Build DataBook body ───────────────────────────────────────────────────
   const databookBody = buildBody(sourceBody, blocks);
@@ -175,6 +175,7 @@ function scanBlocks(body, opts = {}) {
   const lines       = body.split('\n');
   const blocks      = [];
   const blockCounters = {};  // fenceLabel → counter (for unique id generation)
+  const taken       = new Set(lines.map(l => parseAdjacentAnnotation(l)?.id).filter(Boolean));
 
   let i = 0;
   let pendingAdjMeta = {};
@@ -302,16 +303,18 @@ function scanBlocks(body, opts = {}) {
     if (!blockId && uplift) {
       const counter = (blockCounters[databookLabel] ?? 0) + 1;
       blockCounters[databookLabel] = counter;
-      const slug = currentHeading
-        ? slugify(currentHeading) + (counter > 1 ? `-${counter}` : '')
-        : `${databookLabel}-block-${counter}`;
+      const heading = currentHeading ? slugify(currentHeading) : '';
+      const slug = heading ? heading + (counter > 1 ? `-${counter}` : '') : `${databookLabel}-block-${counter}`;
       blockId = slug;
+      for (let n = 2; taken.has(blockId); n++) blockId = `${slug}-${n}`;
+      taken.add(blockId);
       meta['id'] = blockId;
     }
 
     if (contentType && !meta['content-type']) meta['content-type'] = contentType;
 
     blocks.push({
+      newId:            uplift && !adjMeta.id,
       fenceOpenOffset:  fenceOpenOff,
       fenceCloseOffset: fenceCloseOff,
       adjAnnotOffset,
@@ -369,7 +372,7 @@ function countTurtle(content, baseIri) {
 
 // ── Frontmatter builder ───────────────────────────────────────────────────────
 
-function buildFrontmatter(sourceFm, blocks, sourceName, opts) {
+function buildFrontmatter(sourceFm, blocks, sourceName, sourcePath, opts) {
   const now      = new Date();
   const isoDate  = now.toISOString().slice(0, 10);
   const isoTs    = now.toISOString().replace(/\.\d+Z$/, 'Z');
@@ -378,7 +381,7 @@ function buildFrontmatter(sourceFm, blocks, sourceName, opts) {
   const slug  = opts.id
     ? null
     : (sourceFm.title ? slugify(sourceFm.title) : path.basename(sourceName, path.extname(sourceName)));
-  const version = sourceFm.version ?? opts.version ?? '1.0.0';
+  const version = opts.version ?? sourceFm.version ?? '1.0.0';
   const id    = opts.id ?? `urn:databook:${slug}-v${version}`;
   const title = sourceFm.title ?? slug ?? sourceName;
 
@@ -448,7 +451,7 @@ function buildFrontmatter(sourceFm, blocks, sourceName, opts) {
     transformer_iri: 'https://w3id.org/databook/cli#ingest',
     timestamp: isoTs,
     inputs: [{
-      iri: opts.sourceIri ?? fileIri(path.resolve(sourceName !== 'stdin' ? sourceName : 'stdin')),
+      iri: opts.sourceIri ?? (sourcePath ? fileIri(path.resolve(sourcePath)) : 'urn:input:stdin'),
       role: 'primary',
       description: `Source Markdown file: ${sourceName}`,
     }],
@@ -517,26 +520,8 @@ function buildBody(sourceBody, blocks) {
     const block = fenceLineToBlock.get(lineIdx);
 
     if (block && block.uplift) {
-      // Skip original adjacent annotation if we're going to re-emit it
-      // (The original annotation was on the line before — we already passed it)
-      // Emit adjacent annotation (DataBook canonical form)
-      const adjAnnot = serializeAdjacentAnnotation(block.meta);
-      if (adjAnnot && !block.hasAdjAnnot) {
-        // New annotation being added — inject before the fence
-        result.push(adjAnnot);
-      } else if (adjAnnot && block.hasAdjAnnot) {
-        // Replace the original adjacent annotation (already emitted above if it was output)
-        // We need to find and replace the already-emitted annotation line
-        // Actually: the annotation line was emitted in the previous iteration since
-        // we didn't intercept it. We need to remove it from result and re-add enriched.
-        // Find and update the last annotation line
-        for (let k = result.length - 1; k >= 0; k--) {
-          if (/^<!--\s*databook:/.test(result[k])) {
-            result[k] = adjAnnot;
-            break;
-          }
-        }
-      }
+      // Annotations that are there stay as they are. A new id goes right above the fence.
+      if (block.newId) result.push(`<!-- databook:id: ${block.blockId} -->`);
 
       // Emit the fence open (possibly with updated label)
       result.push('```' + block.databookLabel);

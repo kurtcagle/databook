@@ -266,8 +266,10 @@ function reconstructDocument(raw, newYaml, db) {
       for (let k = j + 1; k < lines.length; k++) {
         if (RE_SCRIPT_CLOSE.test(lines[k].trim())) {
           const header = `---\n${newYaml.trimEnd()}\n---`;
+          // Anything above the wrapper is prose, and must not come before the header.
+          const above  = lines.slice(0, j).join('\n').trim();
           const body   = lines.slice(k + 1).join('\n');
-          return header + '\n' + body;
+          return header + '\n' + (above && `\n${above}\n`) + body;
         }
       }
     }
