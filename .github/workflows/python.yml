@@ -38,4 +38,5 @@ jobs:
           fresh/bin/databook create --body "Hello." --title Hello -o hello.databook.md
           fresh/bin/databook to-rdf hello.databook.md
           fresh/bin/databook validate hello.databook.md --header --dry-run
+          fresh/bin/databook-mcp --version
           fresh/bin/python -m pytest "$GITHUB_WORKSPACE/python/tests"

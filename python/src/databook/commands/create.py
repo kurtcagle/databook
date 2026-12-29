@@ -6,12 +6,23 @@ import math
 import os
 import re
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from .. import yamlio
-from ..blocks import render_frontmatter
+from ..compose import (
+    ROLES,
+    NewBlock,
+    assemble,
+    capitals,
+    default_template,
+    graph_summary,
+    in_order,
+    merge,
+    slug,
+    without_nulls,
+)
 from ..support import (
     CommandError,
     file_iri,
@@ -19,7 +30,6 @@ from ..support import (
     log,
     now_seconds,
     read_file,
-    render_block,
     today,
     warn,
     write_output,
@@ -34,16 +44,6 @@ SUFFIXES = {
     ".tsv": "csv", ".xsl": "xslt", ".xslt": "xslt", ".xq": "xquery", ".xquery": "xquery", ".txt": "text",
     ".prompt": "prompt", ".md": "databook",
 }  # fmt: skip
-ROLES = {
-    "turtle": "primary", "turtle12": "primary", "trig": "primary", "json-ld": "primary",
-    "shacl": "constraint", "sparql": "context", "sparql-update": "context", "xslt": "context",
-    "xquery": "context", "prompt": "context",
-}  # fmt: skip
-COUNTED = ("turtle", "turtle12", "shacl", "trig")
-KEY_ORDER = (
-    "id title type version created path status author license domain subject description "
-    "graph shapes encryption process"
-).split()
 
 
 @dataclass
@@ -52,22 +52,6 @@ class Input:
     label: str
     role: str | None
     block_id: str
-
-
-@dataclass
-class NewBlock:
-    id: str
-    label: str
-    role: str | None
-    content: str
-    meta: dict = field(default_factory=dict)
-    directives: dict = field(default_factory=dict)
-    counts: tuple[int, int] | None = None
-
-    def render(self) -> str:
-        return render_block(
-            id=self.id, label=self.label, content=self.content, meta=self.meta, directives=self.directives
-        )
 
 
 def run(files: list[str], options) -> None:
@@ -90,8 +74,8 @@ def run(files: list[str], options) -> None:
     blocks = _load(inputs, options)
     header = _header(blocks, inputs, config, options)
     template = options.template or config.get("template")
-    text = read_file(template, "cannot read template: {}") if template else _default_template(blocks, header, body)
-    document = _assemble(header, blocks, text, body, options.quiet)
+    text = read_file(template, "cannot read template: {}") if template else default_template(blocks, header, body)
+    document = assemble(header, blocks, text, body, options.quiet)
     if output and os.path.exists(output) and not options.force:
         raise CommandError(f"E_OUTPUT_EXISTS: output file already exists: {output}\n  Use --force to overwrite.")
     if write_output(output, document, options.encoding) and not options.quiet:
@@ -152,7 +136,7 @@ def _path_from(iri: str) -> str:
 
 
 def _unused_id(path: str, taken: set[str]) -> str:
-    base = f"{_slug(Path(path).stem)}-block"
+    base = f"{slug(Path(path).stem)}-block"
     number, name = 1, base
     while name in taken:
         number += 1
@@ -204,9 +188,9 @@ def _header(blocks: list[NewBlock], inputs: list[Input], config: dict, options) 
                 if i.label != "databook"
             ],
         },
-        **_graph(blocks, options),
+        **graph_summary(blocks, quiet=options.quiet, verbose=options.verbose),
     }
-    header = _merge(header, {k: v for k, v in config.items() if k not in ("inputs", "template", "plugins")})
+    header = merge(header, {k: v for k, v in config.items() if k not in ("inputs", "template", "plugins")})
     for pair in options.set:
         _set(header, pair)
 
@@ -239,7 +223,7 @@ def _header(blocks: list[NewBlock], inputs: list[Input], config: dict, options) 
 
     title = options.title or header.get("title")
     if not header.get("id"):
-        named = _slug(js_str(header.get("title") or "")) or _slug(js_str(header.get("path") or "").split("/")[-1])
+        named = slug(js_str(header.get("title") or "")) or slug(js_str(header.get("path") or "").split("/")[-1])
         header["id"] = (
             f"https://w3id.org/databook/{named or 'untitled'}-{uuid.uuid4().hex[:8]}-v{js_str(header['version'])}"
         )
@@ -248,50 +232,9 @@ def _header(blocks: list[NewBlock], inputs: list[Input], config: dict, options) 
     if not title and inputs:
         stems = [Path(i.path).stem for i in inputs]
         title = stems[0][:1].upper() + stems[0][1:] if len(stems) == 1 else f"DataBook: {', '.join(stems)}"
-    header["title"] = title or _capitals(re.sub(r"[-_]+", " ", js_str(header.get("path") or "").split("/")[-1])) or None
+    header["title"] = title or capitals(re.sub(r"[-_]+", " ", js_str(header.get("path") or "").split("/")[-1])) or None
 
-    clean = _without_nulls(header)
-    return {k: clean[k] for k in [*(k for k in KEY_ORDER if k in clean), *(k for k in clean if k not in KEY_ORDER)]}
-
-
-def _graph(blocks: list[NewBlock], options) -> dict:
-    """The ``graph`` entry, with the triples counted, if there is any RDF."""
-    if not any(b.label in COUNTED for b in blocks):
-        return {}
-    from ..convert import ConversionError, count, uses_rdf_12
-
-    newer = any(b.label == "turtle12" for b in blocks)
-    for b in blocks:
-        if b.label not in COUNTED:
-            continue
-        try:
-            b.counts = count(b.content, b.label)
-            newer = newer or uses_rdf_12(b.content, b.label)
-            if options.verbose:
-                log(f"[create]   {b.id}: {b.counts[0]} triples, {b.counts[1]} subjects")
-        except ConversionError as exc:
-            if not options.quiet:
-                warn(f"W_TRIPLE_COUNT_FAILED: could not count triples in '{b.id}': {exc}")
-    counted = [b.counts for b in blocks if b.counts]
-    graph = {
-        "triple_count": sum(c[0] for c in counted),
-        "subjects": sum(c[1] for c in counted),
-        "rdf_version": "1.2" if newer else "1.1",
-    }
-    return {"graph": {**graph, "reification": True} if newer else graph}
-
-
-def _merge(base: dict, over: dict) -> dict:
-    out = dict(base)
-    for key, value in over.items():
-        if value is None:
-            continue
-        out[key] = _merge(out.get(key) or {}, value) if isinstance(value, dict) and _mergeable(out, key) else value
-    return out
-
-
-def _mergeable(holder: dict, key: str) -> bool:
-    return key in holder and (holder[key] is None or isinstance(holder[key], dict))
+    return in_order(without_nulls(header))
 
 
 def _set(header: dict, pair: str) -> None:
@@ -321,14 +264,6 @@ def _value(text: str):
     return text
 
 
-def _without_nulls(value):
-    if isinstance(value, dict):
-        return {k: _without_nulls(v) for k, v in value.items() if v is not None}
-    if isinstance(value, list):
-        return [_without_nulls(v) for v in value if v is not None]
-    return value
-
-
 # --- The document --------------------------------------------------------------------------
 
 
@@ -340,55 +275,3 @@ def _output_name(options, inputs: list[Input]) -> str | None:
     if not inputs:
         return None
     return re.sub(r"(\.databook\.md|\.[^.]*)$", "", os.path.basename(inputs[0].path)) + ".databook.md"
-
-
-def _default_template(blocks: list[NewBlock], header: dict, body: str | None) -> str:
-    intro = (body or js_str(header.get("description") or "")).strip()
-    lines = [f"# {js_str(header.get('title', 'DataBook'))}", "", *([intro, ""] if intro else [])]
-    for b in blocks:
-        name = _capitals(re.sub(r"-block$", "", b.id).replace("-", " "))
-        lines += [f"## {name}{f' *({b.role})*' if b.role else ''}", ""]
-        if b.counts:
-            lines += [f"{b.counts[0]} triples, {b.counts[1]} distinct subjects.", ""]
-        lines += [f"{{{{block:{b.id}}}}}", ""]
-    return "\n".join(lines)
-
-
-def _assemble(header: dict, blocks: list[NewBlock], template: str, body: str | None, quiet) -> str:
-    everything = "\n\n".join(b.render() for b in blocks)
-    by_id = {b.id: b for b in blocks}
-    placed = False
-
-    def fill(match: re.Match) -> str:
-        nonlocal placed
-        name = match[1]
-        if name == "blocks":
-            placed = True
-            return everything
-        if name.startswith("block:"):
-            block = by_id.get(name[6:])
-            placed = placed or block is not None
-            return block.render() if block else f"<!-- block '{name[6:]}' not found -->"
-        if name == "body":
-            return body or ""
-        value: object = header
-        for part in name.split("."):
-            value = value.get(part) if isinstance(value, dict) else None
-        if value is None:
-            if not quiet:
-                warn(f"W_TEMPLATE_UNRESOLVED: {match[0]}")
-            return match[0]
-        return js_str(value)
-
-    text = re.sub(r"\{\{(block:[^}]+|\w[\w.]*)\}\}", fill, template)
-    if blocks and not placed:
-        text = f"{text.rstrip()}\n\n{everything}"
-    return f"{render_frontmatter(yamlio.dump(header, width=100, quote=chr(34)))}\n\n{text.rstrip()}\n"
-
-
-def _slug(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
-
-
-def _capitals(text: str) -> str:
-    return re.sub(r"\b\w", lambda m: m[0].upper(), text)

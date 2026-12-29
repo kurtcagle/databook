@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import http.client
+import ipaddress
+import socket
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -29,12 +31,35 @@ def _origin(url: str) -> tuple:
     return parts.scheme, parts.hostname, parts.port or {"http": 80, "https": 443}.get(parts.scheme)
 
 
+def check_public(url: str) -> None:
+    """Refuse an address on this computer or its own network."""
+    host = urlsplit(url).hostname or ""
+    try:
+        found = {info[4][0].partition("%")[0] for info in socket.getaddrinfo(host, None)}
+    except (OSError, UnicodeError):
+        # Behind a proxy a name may resolve only there. Without one, the request will fail.
+        found = {host.partition("%")[0]} if ":" in host else set()
+    if not host or host == "localhost" or host.endswith((".localhost", ".local", ".internal")):
+        found.add("127.0.0.1")
+    if any(not _is_public(ipaddress.ip_address(address)) for address in found):
+        raise CommandError(f"not a public address: {url}")
+
+
+def _is_public(address) -> bool:
+    return (getattr(address, "ipv4_mapped", None) or address).is_global and not address.is_multicast
+
+
 class _Redirects(urllib.request.HTTPRedirectHandler):
     """Follow a redirect for a read only, and keep the credential with its own server."""
+
+    def __init__(self, public: bool = False):
+        self.public = public
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         if req.get_method() not in ("GET", "HEAD") or urlsplit(newurl).scheme not in ("http", "https"):
             return None
+        if self.public:
+            check_public(newurl)
         new = super().redirect_request(req, fp, code, msg, headers, newurl)
         if new and req.has_header("Authorization") and _origin(newurl) == _origin(req.full_url):
             new.add_unredirected_header("Authorization", req.get_header("Authorization"))
@@ -49,11 +74,18 @@ def request(
     headers: dict[str, str] | None = None,
     auth: str | None = None,
     timeout: float = 300,
+    public: bool = False,
+    limit: int | None = None,
 ) -> Response:
-    """Send a request and return whatever the server answers. Raises only if it cannot."""
+    """Send a request and return whatever the server answers. Raises only if it cannot.
+
+    ``public`` refuses an address on this computer or its network, and ``limit`` a body
+    of more bytes than that."""
     if urlsplit(url).scheme not in ("http", "https"):
         raise CommandError(f"not an HTTP address: {url}")
-    handlers: list = [_Redirects]
+    if public:
+        check_public(url)
+    handlers: list = [_Redirects(public)]
     if urlsplit(url).hostname in _LOOPBACK:
         handlers.append(urllib.request.ProxyHandler({}))
     try:
@@ -64,9 +96,12 @@ def request(
         if auth:  # "unredirected", so that urllib does not copy it to another host
             message.add_unredirected_header("Authorization", auth)
         with urllib.request.build_opener(*handlers).open(message, timeout=timeout) as answer:
-            return Response(answer.status, answer.read().decode("utf-8", "replace"), answer.url)
+            data = answer.read() if limit is None else answer.read(limit + 1)
+            if limit is not None and len(data) > limit:
+                raise CommandError(f"more than {limit} bytes: {url}", 1)
+            return Response(answer.status, data.decode("utf-8", "replace"), answer.url)
     except urllib.error.HTTPError as exc:
-        return Response(exc.code, exc.read().decode("utf-8", "replace"), url)
+        return Response(exc.code, exc.read(limit).decode("utf-8", "replace"), url)
     except TimeoutError as exc:
         raise Timeout(f"request timed out after {timeout:g} s: {url}") from exc
     except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError) as exc:

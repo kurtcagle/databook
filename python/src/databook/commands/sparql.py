@@ -4,9 +4,8 @@ from __future__ import annotations
 
 from .. import web
 from ..config import triplestore
-from ..convert import ConversionError, convert
-from ..queries import LABELS, QUERY_ACCEPT, load_query, query_type, result_format
-from ..support import CommandError, file_iri, load_blocks, log, split_reference, today, write_output
+from ..queries import LABELS, QUERY_ACCEPT, as_markdown, load_query, query_type, result_format
+from ..support import file_iri, load_blocks, log, split_reference, today, write_output
 from ..wrap import wrap_result
 
 
@@ -54,10 +53,3 @@ def run(source: str | None, options) -> None:
         )
     if write_output(options.output, text, options.encoding) and options.verbose:
         log(f"[sparql] Written to {options.output}")
-
-
-def as_markdown(results: str) -> str:
-    try:
-        return convert(results, "sparql-results", "markdown").content + "\n"
-    except ConversionError as exc:
-        raise CommandError(f"cannot make a table: {exc}", 1) from exc

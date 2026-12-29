@@ -13,7 +13,7 @@ Namespace: `https://w3id.org/databook/ns#`
 | [`contract/`](contract/) | The list of commands and options that every DataBook CLI follows |
 | [`conformance/`](conformance/) | The shared test set: DataBooks, and what a reader has to make of each |
 | [`js/`](js/) | The JavaScript library and the Node.js CLI |
-| [`python/`](python/) | The Python library and CLI |
+| [`python/`](python/) | The Python library, CLI and MCP server |
 | [`web/`](web/) | The JavaScript library as one file for web pages, and the page of `databook view` |
 | [`docs/`](docs/) | A page for each command, and installation |
 | [`examples/`](examples/) | DataBooks to start from |

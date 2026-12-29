@@ -7,6 +7,7 @@ import os
 import re
 import sys
 import tempfile
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote
@@ -45,8 +46,26 @@ class Options:
 # --- Messages --------------------------------------------------------------------
 
 
+_collected: list[str] | None = None
+
+
 def log(message: str) -> None:
-    sys.stderr.write(message + "\n")
+    if _collected is None:
+        sys.stderr.write(message + "\n")
+    else:
+        _collected.append(message)
+
+
+@contextmanager
+def collect_messages():
+    """Put what would go to stderr into a list instead. For one caller at a time."""
+    global _collected
+    start_messages(quiet=False)
+    _collected = messages = []
+    try:
+        yield messages
+    finally:
+        _collected = None
 
 
 def warn(message: str) -> None:
