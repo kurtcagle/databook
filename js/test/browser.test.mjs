@@ -170,7 +170,7 @@ test('the example web app', { skip: !CHROME, timeout: 60_000 }, async t => {
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => server.close());
-  const page = await open(`http://127.0.0.1:${server.address().port}/examples/web/index.html`, { wait: 'document.getElementById("rdf").textContent !== ""' });
+  const page = await open(`http://127.0.0.1:${server.address().port}/examples/web/index.html`, { wait: 'document.getElementById("rdf")?.textContent' });
   assert.equal(await page.run('document.getElementById("title").textContent'), 'Hello');
   assert.equal(await page.run('document.getElementById("blocks").textContent'), 'peopleturtlehttps://example.org/databooks/hello#people');
   assert.match(await page.run('document.getElementById("rdf").textContent'), /dbk:sequence \(/);
