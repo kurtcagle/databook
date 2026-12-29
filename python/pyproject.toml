@@ -19,7 +19,7 @@ classifiers = [
 ]
 dependencies = [
   "PyYAML>=6.0",
-  "pyoxigraph>=0.5",
+  "pyoxigraph>=0.5,<0.6",
   "tomli>=2.0; python_version < '3.11'",
 ]
 

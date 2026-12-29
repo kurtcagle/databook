@@ -356,7 +356,7 @@ program
 program
   .command('ingest [input]')
   .description('Convert a plain Markdown document to a DataBook')
-  .option('-o, --output <file>',    'Output path (default: {stem}.databook.md, "-" for stdout)')
+  .option('-o, --output <file>',    'Output file (default: stdout)')
   .option('--base-iri <iri>',       'Base IRI for RDF triple counting', 'https://example.org/')
   .option('--namespace <iri>',      'graph.namespace to inject into frontmatter')
   .option('--domain <iri>',         'domain to inject into frontmatter')

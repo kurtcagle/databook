@@ -43,7 +43,7 @@ function index(contract) {
     `- \`${from}\` becomes \`${r.to}\`. The old name keeps working. ${r.why}`);
   return [
     '# Commands',
-    'Generated from [`contract/commands.yaml`](../../contract/commands.yaml), which every DataBook CLI follows. The Node.js CLI has all the commands under "Today". The Python CLI is not written yet.',
+    'Generated from [`contract/commands.yaml`](../../contract/commands.yaml), which every DataBook CLI follows. The Node.js CLI has all the commands under "Today". The Python CLI has all but five of them, and those under "Planned" too.',
     '## Today', ...byGroup(contract.commands, true),
     '## Planned for version 2',
     'A draft. Names and options can still change.',

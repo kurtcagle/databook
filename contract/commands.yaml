@@ -451,7 +451,7 @@ commands:
     arguments: ['[input]']
     options:
       - flags: -o, --output <file>
-        description: 'Output path (default: `{stem}.databook.md`; use `-` for stdout)'
+        description: 'Output file (default: stdout)'
       - flags: --base-iri <iri>
         description: 'Base IRI for RDF triple counting (default: `https://example.org/`)'
         default: https://example.org/
@@ -885,6 +885,9 @@ planned:
         description: 'Output encoding: `utf8` (default), `utf8bom`, `utf16`'
       - flags: -q, --quiet
         description: Suppress warnings
+    exit_codes:
+      1: 'The query is not valid, or a block does not parse'
+      2: 'Usage error, an update, or a query that calls another server with `SERVICE`'
     clis: [js, python]
 
   view:

@@ -1,6 +1,6 @@
 # Commands
 
-Generated from [`contract/commands.yaml`](../../contract/commands.yaml), which every DataBook CLI follows. The Node.js CLI has all the commands under "Today". The Python CLI is not written yet.
+Generated from [`contract/commands.yaml`](../../contract/commands.yaml), which every DataBook CLI follows. The Node.js CLI has all the commands under "Today". The Python CLI has all but five of them, and those under "Planned" too.
 
 ## Today
 

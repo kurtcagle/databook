@@ -13,12 +13,14 @@ Namespace: `https://w3id.org/databook/ns#`
 | [`contract/`](contract/) | The list of commands and options that every DataBook CLI follows |
 | [`conformance/`](conformance/) | The shared test set: DataBooks, and what a reader has to make of each |
 | [`js/`](js/) | The Node.js CLI |
+| [`python/`](python/) | The Python library and CLI |
 | [`docs/`](docs/) | A page for each command, and installation |
 | [`examples/`](examples/) | DataBooks to start from |
 | [`viewer/`](viewer/) | A browser extension that shows a DataBook as a formatted page |
 | [`skill/`](skill/) | The DataBook skill for LLMs |
 
-The rest of this page is about the Node.js CLI.
+The rest of this page is about the Node.js CLI. The Python CLI has the same
+commands apart from five, and [its own page](python/README.md).
 
 ---
 
