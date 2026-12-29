@@ -1,0 +1,37 @@
+{
+  "document": "https://example.org/databooks/quotes-at-the-end",
+  "frontmatter": "id: https://example.org/databooks/quotes-at-the-end\ntitle: Text that ends in quotes\ntype: databook\nversion: 1.0.0",
+  "segments": [
+    {
+      "iri": "https://example.org/databooks/quotes-at-the-end#p-44f954cc57",
+      "prose": "Three quotes on the last line\n\"\"\""
+    },
+    {
+      "iri": "https://example.org/databooks/quotes-at-the-end#three",
+      "info": "python",
+      "language": "python",
+      "id": "three",
+      "meta": {},
+      "directives": {},
+      "source": "text = \"\"\"\n\"\"\""
+    },
+    {
+      "iri": "https://example.org/databooks/quotes-at-the-end#four",
+      "info": "text",
+      "language": "text",
+      "id": "four",
+      "meta": {},
+      "directives": {},
+      "source": "a\n\"\"\"\""
+    },
+    {
+      "iri": "https://example.org/databooks/quotes-at-the-end#backslash",
+      "info": "text",
+      "language": "text",
+      "id": "backslash",
+      "meta": {},
+      "directives": {},
+      "source": "a\n\\\""
+    }
+  ]
+}

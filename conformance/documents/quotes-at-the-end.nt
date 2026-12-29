@@ -1,0 +1,33 @@
+<https://example.org/databooks/quotes-at-the-end#backslash> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Block> .
+<https://example.org/databooks/quotes-at-the-end#backslash> <https://w3id.org/databook/doc#blockId> "backslash" .
+<https://example.org/databooks/quotes-at-the-end#backslash> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/quotes-at-the-end> .
+<https://example.org/databooks/quotes-at-the-end#backslash> <https://w3id.org/databook/doc#info> "text" .
+<https://example.org/databooks/quotes-at-the-end#backslash> <https://w3id.org/databook/doc#source> "a\n\\\""^^<https://w3id.org/databook/lang#text> .
+<https://example.org/databooks/quotes-at-the-end#four> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Block> .
+<https://example.org/databooks/quotes-at-the-end#four> <https://w3id.org/databook/doc#blockId> "four" .
+<https://example.org/databooks/quotes-at-the-end#four> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/quotes-at-the-end> .
+<https://example.org/databooks/quotes-at-the-end#four> <https://w3id.org/databook/doc#info> "text" .
+<https://example.org/databooks/quotes-at-the-end#four> <https://w3id.org/databook/doc#source> "a\n\"\"\"\""^^<https://w3id.org/databook/lang#text> .
+<https://example.org/databooks/quotes-at-the-end#p-44f954cc57> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Prose> .
+<https://example.org/databooks/quotes-at-the-end#p-44f954cc57> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/quotes-at-the-end> .
+<https://example.org/databooks/quotes-at-the-end#p-44f954cc57> <https://w3id.org/databook/doc#text> "Three quotes on the last line\n\"\"\""^^<https://w3id.org/databook/lang#markdown> .
+<https://example.org/databooks/quotes-at-the-end#three> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Block> .
+<https://example.org/databooks/quotes-at-the-end#three> <https://w3id.org/databook/doc#blockId> "three" .
+<https://example.org/databooks/quotes-at-the-end#three> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/quotes-at-the-end> .
+<https://example.org/databooks/quotes-at-the-end#three> <https://w3id.org/databook/doc#info> "python" .
+<https://example.org/databooks/quotes-at-the-end#three> <https://w3id.org/databook/doc#source> "text = \"\"\"\n\"\"\""^^<https://w3id.org/databook/lang#python> .
+<https://example.org/databooks/quotes-at-the-end> <http://purl.org/dc/terms/identifier> "https://example.org/databooks/quotes-at-the-end" .
+<https://example.org/databooks/quotes-at-the-end> <http://purl.org/dc/terms/title> "Text that ends in quotes" .
+<https://example.org/databooks/quotes-at-the-end> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#DataBook> .
+<https://example.org/databooks/quotes-at-the-end> <http://www.w3.org/2002/07/owl#versionInfo> "1.0.0" .
+<https://example.org/databooks/quotes-at-the-end> <https://w3id.org/databook/doc#frontmatter> "id: https://example.org/databooks/quotes-at-the-end\ntitle: Text that ends in quotes\ntype: databook\nversion: 1.0.0"^^<https://w3id.org/databook/lang#yaml> .
+<https://example.org/databooks/quotes-at-the-end> <https://w3id.org/databook/doc#sequence> _:c0 .
+<https://example.org/databooks/quotes-at-the-end> <https://w3id.org/databook/doc#type> "databook" .
+_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/quotes-at-the-end#p-44f954cc57> .
+_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c1 .
+_:c1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/quotes-at-the-end#three> .
+_:c1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c2 .
+_:c2 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/quotes-at-the-end#four> .
+_:c2 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c3 .
+_:c3 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/quotes-at-the-end#backslash> .
+_:c3 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil> .
