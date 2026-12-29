@@ -1,0 +1,12 @@
+<https://example.org/databooks/fragment#p-09f5af4c1f> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Prose> .
+<https://example.org/databooks/fragment#p-09f5af4c1f> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/fragment> .
+<https://example.org/databooks/fragment#p-09f5af4c1f> <https://w3id.org/databook/doc#text> "The fragment is not part of the document IRI."^^<https://w3id.org/databook/lang#markdown> .
+<https://example.org/databooks/fragment> <http://purl.org/dc/terms/identifier> "https://example.org/databooks/fragment#top" .
+<https://example.org/databooks/fragment> <http://purl.org/dc/terms/title> "Fragment" .
+<https://example.org/databooks/fragment> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#DataBook> .
+<https://example.org/databooks/fragment> <http://www.w3.org/2002/07/owl#versionInfo> "1.0.0" .
+<https://example.org/databooks/fragment> <https://w3id.org/databook/doc#frontmatter> "id: https://example.org/databooks/fragment#top\ntitle: Fragment\ntype: databook\nversion: 1.0.0"^^<https://w3id.org/databook/lang#yaml> .
+<https://example.org/databooks/fragment> <https://w3id.org/databook/doc#sequence> _:c0 .
+<https://example.org/databooks/fragment> <https://w3id.org/databook/doc#type> "databook" .
+_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/fragment#p-09f5af4c1f> .
+_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil> .

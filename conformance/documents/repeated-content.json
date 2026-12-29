@@ -1,0 +1,36 @@
+{
+  "document": "https://example.org/databooks/repeated-content",
+  "frontmatter": "id: https://example.org/databooks/repeated-content\ntitle: repeated-content\ntype: databook\nversion: 1.0.0",
+  "segments": [
+    {
+      "iri": "https://example.org/databooks/repeated-content#p-1882d70e8a",
+      "prose": "Same words."
+    },
+    {
+      "iri": "https://example.org/databooks/repeated-content#b-2250f8e4f5",
+      "info": "text",
+      "language": "text",
+      "id": null,
+      "meta": {},
+      "directives": {},
+      "source": "same"
+    },
+    {
+      "iri": "https://example.org/databooks/repeated-content#p-1882d70e8a-2",
+      "prose": "Same words."
+    },
+    {
+      "iri": "https://example.org/databooks/repeated-content#b-2250f8e4f5-2",
+      "info": "text",
+      "language": "text",
+      "id": null,
+      "meta": {},
+      "directives": {},
+      "source": "same"
+    },
+    {
+      "iri": "https://example.org/databooks/repeated-content#p-1882d70e8a-3",
+      "prose": "Same words."
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "document": "https://example.org/databooks/fragment",
+  "frontmatter": "id: https://example.org/databooks/fragment#top\ntitle: Fragment\ntype: databook\nversion: 1.0.0",
+  "segments": [
+    {
+      "iri": "https://example.org/databooks/fragment#p-09f5af4c1f",
+      "prose": "The fragment is not part of the document IRI."
+    }
+  ]
+}

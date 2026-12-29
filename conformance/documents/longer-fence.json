@@ -1,0 +1,15 @@
+{
+  "document": "https://example.org/databooks/longer-fence",
+  "frontmatter": "id: https://example.org/databooks/longer-fence\ntitle: longer-fence\ntype: databook\nversion: 1.0.0",
+  "segments": [
+    {
+      "iri": "https://example.org/databooks/longer-fence#sample",
+      "info": "markdown",
+      "language": "markdown",
+      "id": "sample",
+      "meta": {},
+      "directives": {},
+      "source": "<!-- databook:id: inner -->\n```turtle\n@prefix ex: <https://example.org/ns#> .\nex:a ex:b \"c\" .\n```"
+    }
+  ]
+}

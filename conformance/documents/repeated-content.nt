@@ -1,0 +1,34 @@
+<https://example.org/databooks/repeated-content#b-2250f8e4f5-2> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Block> .
+<https://example.org/databooks/repeated-content#b-2250f8e4f5-2> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/repeated-content> .
+<https://example.org/databooks/repeated-content#b-2250f8e4f5-2> <https://w3id.org/databook/doc#info> "text" .
+<https://example.org/databooks/repeated-content#b-2250f8e4f5-2> <https://w3id.org/databook/doc#source> "same"^^<https://w3id.org/databook/lang#text> .
+<https://example.org/databooks/repeated-content#b-2250f8e4f5> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Block> .
+<https://example.org/databooks/repeated-content#b-2250f8e4f5> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/repeated-content> .
+<https://example.org/databooks/repeated-content#b-2250f8e4f5> <https://w3id.org/databook/doc#info> "text" .
+<https://example.org/databooks/repeated-content#b-2250f8e4f5> <https://w3id.org/databook/doc#source> "same"^^<https://w3id.org/databook/lang#text> .
+<https://example.org/databooks/repeated-content#p-1882d70e8a-2> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Prose> .
+<https://example.org/databooks/repeated-content#p-1882d70e8a-2> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/repeated-content> .
+<https://example.org/databooks/repeated-content#p-1882d70e8a-2> <https://w3id.org/databook/doc#text> "Same words."^^<https://w3id.org/databook/lang#markdown> .
+<https://example.org/databooks/repeated-content#p-1882d70e8a-3> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Prose> .
+<https://example.org/databooks/repeated-content#p-1882d70e8a-3> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/repeated-content> .
+<https://example.org/databooks/repeated-content#p-1882d70e8a-3> <https://w3id.org/databook/doc#text> "Same words."^^<https://w3id.org/databook/lang#markdown> .
+<https://example.org/databooks/repeated-content#p-1882d70e8a> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Prose> .
+<https://example.org/databooks/repeated-content#p-1882d70e8a> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/repeated-content> .
+<https://example.org/databooks/repeated-content#p-1882d70e8a> <https://w3id.org/databook/doc#text> "Same words."^^<https://w3id.org/databook/lang#markdown> .
+<https://example.org/databooks/repeated-content> <http://purl.org/dc/terms/identifier> "https://example.org/databooks/repeated-content" .
+<https://example.org/databooks/repeated-content> <http://purl.org/dc/terms/title> "repeated-content" .
+<https://example.org/databooks/repeated-content> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#DataBook> .
+<https://example.org/databooks/repeated-content> <http://www.w3.org/2002/07/owl#versionInfo> "1.0.0" .
+<https://example.org/databooks/repeated-content> <https://w3id.org/databook/doc#frontmatter> "id: https://example.org/databooks/repeated-content\ntitle: repeated-content\ntype: databook\nversion: 1.0.0"^^<https://w3id.org/databook/lang#yaml> .
+<https://example.org/databooks/repeated-content> <https://w3id.org/databook/doc#sequence> _:c0 .
+<https://example.org/databooks/repeated-content> <https://w3id.org/databook/doc#type> "databook" .
+_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/repeated-content#p-1882d70e8a> .
+_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c1 .
+_:c1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/repeated-content#b-2250f8e4f5> .
+_:c1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c2 .
+_:c2 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/repeated-content#p-1882d70e8a-2> .
+_:c2 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c3 .
+_:c3 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/repeated-content#b-2250f8e4f5-2> .
+_:c3 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c4 .
+_:c4 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/repeated-content#p-1882d70e8a-3> .
+_:c4 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil> .

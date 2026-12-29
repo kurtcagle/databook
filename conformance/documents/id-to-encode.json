@@ -1,0 +1,17 @@
+{
+  "document": "https://example.org/databooks/id-to-encode",
+  "frontmatter": "id: https://example.org/databooks/id-to-encode\ntitle: id-to-encode\ntype: databook\nversion: 1.0.0",
+  "segments": [
+    {
+      "iri": "https://example.org/databooks/id-to-encode#Donn%C3%A9es%20%C3%A0%20jour%2F%C3%A9t%C3%A9",
+      "info": "turtle",
+      "language": "turtle",
+      "id": "Données à jour/été",
+      "meta": {
+        "x.y": "z"
+      },
+      "directives": {},
+      "source": "@prefix ex: <https://example.org/ns#> .\nex:a ex:b \"c\" ."
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "document": "https://example.org/databooks/comment-ends-the-header",
+  "frontmatter": "id: https://example.org/databooks/comment-ends-the-header\ntitle: comment-ends-the-header\ntype: databook\nversion: 1.0.0",
+  "segments": [
+    {
+      "iri": "https://example.org/databooks/comment-ends-the-header#p-162fa1513e",
+      "prose": "<!-- databook:label: Lost to prose -->\n<!-- just a note -->"
+    },
+    {
+      "iri": "https://example.org/databooks/comment-ends-the-header#data",
+      "info": "turtle",
+      "language": "turtle",
+      "id": "data",
+      "meta": {},
+      "directives": {},
+      "source": "@prefix ex: <https://example.org/ns#> .\nex:a ex:b \"c\" ."
+    }
+  ]
+}

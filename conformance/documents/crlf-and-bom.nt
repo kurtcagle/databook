@@ -1,0 +1,19 @@
+<https://example.org/databooks/crlf-and-bom#data> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Block> .
+<https://example.org/databooks/crlf-and-bom#data> <https://w3id.org/databook/doc#blockId> "data" .
+<https://example.org/databooks/crlf-and-bom#data> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/crlf-and-bom> .
+<https://example.org/databooks/crlf-and-bom#data> <https://w3id.org/databook/doc#info> "turtle" .
+<https://example.org/databooks/crlf-and-bom#data> <https://w3id.org/databook/doc#source> "@prefix ex: <https://example.org/ns#> .\nex:a ex:b \"c\" ."^^<https://w3id.org/databook/lang#turtle> .
+<https://example.org/databooks/crlf-and-bom#p-0ad68f5fba> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Prose> .
+<https://example.org/databooks/crlf-and-bom#p-0ad68f5fba> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/crlf-and-bom> .
+<https://example.org/databooks/crlf-and-bom#p-0ad68f5fba> <https://w3id.org/databook/doc#text> "First line.\nSecond line."^^<https://w3id.org/databook/lang#markdown> .
+<https://example.org/databooks/crlf-and-bom> <http://purl.org/dc/terms/identifier> "https://example.org/databooks/crlf-and-bom" .
+<https://example.org/databooks/crlf-and-bom> <http://purl.org/dc/terms/title> "crlf-and-bom" .
+<https://example.org/databooks/crlf-and-bom> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#DataBook> .
+<https://example.org/databooks/crlf-and-bom> <http://www.w3.org/2002/07/owl#versionInfo> "1.0.0" .
+<https://example.org/databooks/crlf-and-bom> <https://w3id.org/databook/doc#frontmatter> "id: https://example.org/databooks/crlf-and-bom\ntitle: crlf-and-bom\ntype: databook\nversion: 1.0.0"^^<https://w3id.org/databook/lang#yaml> .
+<https://example.org/databooks/crlf-and-bom> <https://w3id.org/databook/doc#sequence> _:c0 .
+<https://example.org/databooks/crlf-and-bom> <https://w3id.org/databook/doc#type> "databook" .
+_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/crlf-and-bom#p-0ad68f5fba> .
+_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c1 .
+_:c1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/crlf-and-bom#data> .
+_:c1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil> .

@@ -1,0 +1,25 @@
+{
+  "document": "https://example.org/databooks/older-both",
+  "frontmatter": "id: https://example.org/databooks/older-both\ntitle: older-both\ntype: databook\nversion: 1.0.0",
+  "segments": [
+    {
+      "iri": "https://example.org/databooks/older-both#p-6016d954aa",
+      "prose": "Both forms at once."
+    },
+    {
+      "iri": "https://example.org/databooks/older-both#shapes",
+      "info": "shacl",
+      "language": "shacl",
+      "id": "shapes",
+      "meta": {
+        "role": "shapes"
+      },
+      "directives": {},
+      "source": "@prefix ex: <https://example.org/ns#> .\nex:a ex:b \"c\" ."
+    },
+    {
+      "iri": "https://example.org/databooks/older-both#p-b610e2ddbb",
+      "prose": "The end."
+    }
+  ]
+}

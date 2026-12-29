@@ -1,0 +1,15 @@
+{
+  "document": "https://example.org/databooks/rdf-1.2",
+  "frontmatter": "id: https://example.org/databooks/rdf-1.2\ntitle: rdf-1.2\ntype: databook\nversion: 1.0.0",
+  "segments": [
+    {
+      "iri": "https://example.org/databooks/rdf-1.2#claims",
+      "info": "turtle12",
+      "language": "turtle12",
+      "id": "claims",
+      "meta": {},
+      "directives": {},
+      "source": "PREFIX ex: <https://example.org/ns#>\nex:a ex:b ex:c ~ ex:claim {| ex:source ex:d |} ."
+    }
+  ]
+}

@@ -1,0 +1,137 @@
+# Shapes for the RDF description of a whole DataBook: the graph that
+# HolonBridge's databook_to_rdf writes and rdf_to_databook reads.
+#
+# Draft 0.1.0. The two namespaces are the ones HolonBridge uses, and it calls
+# them provisional. The shapes say nothing about what the header must contain
+# (databook-header has shapes for that) or about the triples inside a block.
+#
+# conformance/documents/*.nt conform to these shapes.
+# conformance/graphs/invalid/*.nt do not.
+
+@prefix dbk:  <https://w3id.org/databook/doc#> .
+@prefix dbks: <https://w3id.org/databook/doc/shapes#> .
+@prefix dct:  <http://purl.org/dc/terms/> .
+@prefix lang: <https://w3id.org/databook/lang#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+
+<https://w3id.org/databook/doc/shapes#> a owl:Ontology ;
+    dct:title       "DataBook document shapes"@en ;
+    owl:versionInfo "0.1.0" ;
+    sh:declare [ sh:prefix "dbk" ; sh:namespace "https://w3id.org/databook/doc#"^^xsd:anyURI ] ,
+               [ sh:prefix "rdf" ; sh:namespace "http://www.w3.org/1999/02/22-rdf-syntax-ns#"^^xsd:anyURI ] .
+
+# ── The document ─────────────────────────────────────────────────────────────
+
+dbks:DataBookShape a sh:NodeShape ;
+    sh:targetClass dbk:DataBook ;
+    sh:nodeKind sh:IRI ;
+    sh:property [
+        sh:path dbk:frontmatter ;
+        sh:maxCount 1 ;
+        sh:datatype lang:yaml ;
+        sh:message "A DataBook has at most one frontmatter, a literal of type lang:yaml."@en ] ;
+    sh:property [
+        sh:path dbk:sequence ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:message "A DataBook has exactly one sequence."@en ] ;
+    sh:property [
+        sh:path ( dbk:sequence [ sh:zeroOrMorePath rdf:rest ] ) ;
+        sh:hasValue rdf:nil ;
+        sh:message "The sequence must be a list that ends. This one loops or breaks off."@en ] ;
+    sh:property [
+        sh:path ( dbk:sequence [ sh:zeroOrMorePath rdf:rest ] ) ;
+        sh:node dbks:ListCellShape ;
+        sh:message "Each cell of the sequence has exactly one rdf:first and one rdf:rest."@en ] ;
+    sh:property [
+        sh:path ( dbk:sequence [ sh:zeroOrMorePath rdf:rest ] rdf:first ) ;
+        sh:nodeKind sh:IRI ;
+        sh:or ( [ sh:class dbk:Prose ] [ sh:class dbk:Block ] ) ;
+        sh:message "Each item in the sequence is a dbk:Prose or a dbk:Block."@en ] ;
+    sh:sparql [
+        sh:message "{?value} is in the sequence of {$this} but is not dbk:inDocument it."@en ;
+        sh:prefixes <https://w3id.org/databook/doc/shapes#> ;
+        sh:select """
+            SELECT $this ?value WHERE {
+                $this dbk:sequence/rdf:rest*/rdf:first ?value .
+                FILTER NOT EXISTS { ?value dbk:inDocument $this }
+            }""" ] .
+
+dbks:ListCellShape a sh:NodeShape ;
+    sh:or (
+        [ sh:in ( rdf:nil ) ]
+        [ sh:property [ sh:path rdf:first ; sh:minCount 1 ; sh:maxCount 1 ] ;
+          sh:property [ sh:path rdf:rest  ; sh:minCount 1 ; sh:maxCount 1 ] ]
+    ) .
+
+# ── Segments ─────────────────────────────────────────────────────────────────
+
+dbks:SegmentShape a sh:NodeShape ;
+    sh:targetClass dbk:Prose , dbk:Block ;
+    sh:nodeKind sh:IRI ;
+    sh:property [
+        sh:path dbk:inDocument ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class dbk:DataBook ;
+        sh:message "A segment is in exactly one DataBook."@en ] .
+
+dbks:ProseShape a sh:NodeShape ;
+    sh:targetClass dbk:Prose ;
+    sh:not [ sh:class dbk:Block ] ;
+    sh:property [
+        sh:path dbk:text ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype lang:markdown ;
+        sh:message "Prose has exactly one dbk:text, a literal of type lang:markdown."@en ] .
+
+dbks:BlockShape a sh:NodeShape ;
+    sh:targetClass dbk:Block ;
+    sh:property [
+        sh:path dbk:info ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "A block has exactly one dbk:info, a string. It may be empty."@en ] ;
+    sh:property [
+        sh:path dbk:source ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:nodeKind sh:Literal ;
+        sh:message "A block has exactly one dbk:source, a literal. It may be empty."@en ] ;
+    sh:property [
+        sh:path dbk:blockId ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "A block has at most one dbk:blockId, a string."@en ] ;
+    sh:property [
+        sh:path dbk:graph ;
+        sh:nodeKind sh:IRI ;
+        sh:message "dbk:graph names the graph that holds a block's parsed triples."@en ] ;
+    sh:property [
+        sh:path dbk:meta ;
+        sh:class dbk:Meta ;
+        sh:message "A dbk:meta value is a dbk:Meta."@en ] ;
+    sh:property [
+        sh:path dbk:directive ;
+        sh:class dbk:Directive ;
+        sh:message "A dbk:directive value is a dbk:Directive."@en ] .
+
+dbks:PairShape a sh:NodeShape ;
+    sh:targetClass dbk:Meta , dbk:Directive ;
+    sh:property [
+        sh:path dbk:key ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "An annotation or directive has exactly one dbk:key."@en ] ;
+    sh:property [
+        sh:path dbk:value ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:message "An annotation or directive has exactly one dbk:value."@en ] .

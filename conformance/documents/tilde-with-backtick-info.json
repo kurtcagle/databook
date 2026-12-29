@@ -1,0 +1,15 @@
+{
+  "document": "https://example.org/databooks/tilde-with-backtick-info",
+  "frontmatter": "id: https://example.org/databooks/tilde-with-backtick-info\ntitle: tilde-with-backtick-info\ntype: databook\nversion: 1.0.0",
+  "segments": [
+    {
+      "iri": "https://example.org/databooks/tilde-with-backtick-info#b-136e8cc22c",
+      "info": "text `quoted`",
+      "language": "text",
+      "id": null,
+      "meta": {},
+      "directives": {},
+      "source": "x"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "document": "https://example.org/databooks/blank-line-ends-the-header",
+  "frontmatter": "id: https://example.org/databooks/blank-line-ends-the-header\ntitle: blank-line-ends-the-header\ntype: databook\nversion: 1.0.0",
+  "segments": [
+    {
+      "iri": "https://example.org/databooks/blank-line-ends-the-header#p-bc2266d7e4",
+      "prose": "<!-- databook:id: not-an-id -->"
+    },
+    {
+      "iri": "https://example.org/databooks/blank-line-ends-the-header#b-a2d57ca621",
+      "info": "turtle",
+      "language": "turtle",
+      "id": null,
+      "meta": {},
+      "directives": {},
+      "source": "@prefix ex: <https://example.org/ns#> .\nex:a ex:b \"c\" ."
+    }
+  ]
+}

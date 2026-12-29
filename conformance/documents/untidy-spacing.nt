@@ -1,0 +1,35 @@
+<https://example.org/databooks/untidy-spacing#b-1bb80ebf8f> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Block> .
+<https://example.org/databooks/untidy-spacing#b-1bb80ebf8f> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/untidy-spacing> .
+<https://example.org/databooks/untidy-spacing#b-1bb80ebf8f> <https://w3id.org/databook/doc#info> "text" .
+<https://example.org/databooks/untidy-spacing#b-1bb80ebf8f> <https://w3id.org/databook/doc#source> "x"^^<https://w3id.org/databook/lang#text> .
+<https://example.org/databooks/untidy-spacing#b-1db89929a7> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Block> .
+<https://example.org/databooks/untidy-spacing#b-1db89929a7> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/untidy-spacing> .
+<https://example.org/databooks/untidy-spacing#b-1db89929a7> <https://w3id.org/databook/doc#info> "text" .
+<https://example.org/databooks/untidy-spacing#b-1db89929a7> <https://w3id.org/databook/doc#source> "y"^^<https://w3id.org/databook/lang#text> .
+<https://example.org/databooks/untidy-spacing#b-4fe6f2ba59> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Block> .
+<https://example.org/databooks/untidy-spacing#b-4fe6f2ba59> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/untidy-spacing> .
+<https://example.org/databooks/untidy-spacing#b-4fe6f2ba59> <https://w3id.org/databook/doc#info> "text" .
+<https://example.org/databooks/untidy-spacing#b-4fe6f2ba59> <https://w3id.org/databook/doc#source> "\n  kept  \n"^^<https://w3id.org/databook/lang#text> .
+<https://example.org/databooks/untidy-spacing#p-560c9aaaa6> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Prose> .
+<https://example.org/databooks/untidy-spacing#p-560c9aaaa6> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/untidy-spacing> .
+<https://example.org/databooks/untidy-spacing#p-560c9aaaa6> <https://w3id.org/databook/doc#text> "Directly after."^^<https://w3id.org/databook/lang#markdown> .
+<https://example.org/databooks/untidy-spacing#p-c6b830f6dd> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Prose> .
+<https://example.org/databooks/untidy-spacing#p-c6b830f6dd> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/untidy-spacing> .
+<https://example.org/databooks/untidy-spacing#p-c6b830f6dd> <https://w3id.org/databook/doc#text> "First.   "^^<https://w3id.org/databook/lang#markdown> .
+<https://example.org/databooks/untidy-spacing> <http://purl.org/dc/terms/identifier> "https://example.org/databooks/untidy-spacing" .
+<https://example.org/databooks/untidy-spacing> <http://purl.org/dc/terms/title> "untidy-spacing" .
+<https://example.org/databooks/untidy-spacing> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#DataBook> .
+<https://example.org/databooks/untidy-spacing> <http://www.w3.org/2002/07/owl#versionInfo> "1.0.0" .
+<https://example.org/databooks/untidy-spacing> <https://w3id.org/databook/doc#frontmatter> "id: https://example.org/databooks/untidy-spacing\ntitle: untidy-spacing\ntype: databook\nversion: 1.0.0"^^<https://w3id.org/databook/lang#yaml> .
+<https://example.org/databooks/untidy-spacing> <https://w3id.org/databook/doc#sequence> _:c0 .
+<https://example.org/databooks/untidy-spacing> <https://w3id.org/databook/doc#type> "databook" .
+_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/untidy-spacing#p-c6b830f6dd> .
+_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c1 .
+_:c1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/untidy-spacing#b-4fe6f2ba59> .
+_:c1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c2 .
+_:c2 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/untidy-spacing#p-560c9aaaa6> .
+_:c2 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c3 .
+_:c3 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/untidy-spacing#b-1bb80ebf8f> .
+_:c3 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c4 .
+_:c4 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/untidy-spacing#b-1db89929a7> .
+_:c4 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil> .

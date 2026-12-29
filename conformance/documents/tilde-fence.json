@@ -1,0 +1,24 @@
+{
+  "document": "https://example.org/databooks/tilde-fence",
+  "frontmatter": "id: https://example.org/databooks/tilde-fence\ntitle: tilde-fence\ntype: databook\nversion: 1.0.0",
+  "segments": [
+    {
+      "iri": "https://example.org/databooks/tilde-fence#data",
+      "info": "turtle",
+      "language": "turtle",
+      "id": "data",
+      "meta": {},
+      "directives": {},
+      "source": "@prefix ex: <https://example.org/ns#> .\nex:a ex:b \"c\" ."
+    },
+    {
+      "iri": "https://example.org/databooks/tilde-fence#b-5ee886a890",
+      "info": "text",
+      "language": "text",
+      "id": null,
+      "meta": {},
+      "directives": {},
+      "source": "```\nnot a fence here\n```"
+    }
+  ]
+}

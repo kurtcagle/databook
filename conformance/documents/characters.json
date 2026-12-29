@@ -1,0 +1,19 @@
+{
+  "document": "https://example.org/databooks/characters",
+  "frontmatter": "id: https://example.org/databooks/characters\ntitle: characters\ntype: databook\nversion: 1.0.0",
+  "segments": [
+    {
+      "iri": "https://example.org/databooks/characters#p-a96d3b6107",
+      "prose": "Tabs\tand \"quotes\" and \\ backslashes, é, 漢字 and 🜂."
+    },
+    {
+      "iri": "https://example.org/databooks/characters#data",
+      "info": "text",
+      "language": "text",
+      "id": "data",
+      "meta": {},
+      "directives": {},
+      "source": "\t\"a\\\\b\"\\n ''' \"\"\" <&>   𝔘"
+    }
+  ]
+}

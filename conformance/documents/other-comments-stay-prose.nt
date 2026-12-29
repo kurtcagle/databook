@@ -1,0 +1,19 @@
+<https://example.org/databooks/other-comments-stay-prose#data> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Block> .
+<https://example.org/databooks/other-comments-stay-prose#data> <https://w3id.org/databook/doc#blockId> "data" .
+<https://example.org/databooks/other-comments-stay-prose#data> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/other-comments-stay-prose> .
+<https://example.org/databooks/other-comments-stay-prose#data> <https://w3id.org/databook/doc#info> "turtle" .
+<https://example.org/databooks/other-comments-stay-prose#data> <https://w3id.org/databook/doc#source> "@prefix ex: <https://example.org/ns#> .\nex:a ex:b \"c\" ."^^<https://w3id.org/databook/lang#turtle> .
+<https://example.org/databooks/other-comments-stay-prose#p-84fd451847> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Prose> .
+<https://example.org/databooks/other-comments-stay-prose#p-84fd451847> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/other-comments-stay-prose> .
+<https://example.org/databooks/other-comments-stay-prose#p-84fd451847> <https://w3id.org/databook/doc#text> "<!-- TODO: check this -->\n<!-- just a note -->"^^<https://w3id.org/databook/lang#markdown> .
+<https://example.org/databooks/other-comments-stay-prose> <http://purl.org/dc/terms/identifier> "https://example.org/databooks/other-comments-stay-prose" .
+<https://example.org/databooks/other-comments-stay-prose> <http://purl.org/dc/terms/title> "other-comments-stay-prose" .
+<https://example.org/databooks/other-comments-stay-prose> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#DataBook> .
+<https://example.org/databooks/other-comments-stay-prose> <http://www.w3.org/2002/07/owl#versionInfo> "1.0.0" .
+<https://example.org/databooks/other-comments-stay-prose> <https://w3id.org/databook/doc#frontmatter> "id: https://example.org/databooks/other-comments-stay-prose\ntitle: other-comments-stay-prose\ntype: databook\nversion: 1.0.0"^^<https://w3id.org/databook/lang#yaml> .
+<https://example.org/databooks/other-comments-stay-prose> <https://w3id.org/databook/doc#sequence> _:c0 .
+<https://example.org/databooks/other-comments-stay-prose> <https://w3id.org/databook/doc#type> "databook" .
+_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/other-comments-stay-prose#p-84fd451847> .
+_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c1 .
+_:c1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/other-comments-stay-prose#data> .
+_:c1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil> .

@@ -1,0 +1,30 @@
+{
+  "document": "https://example.org/databooks/older-ids-inside",
+  "frontmatter": "id: https://example.org/databooks/older-ids-inside\ntitle: older-ids-inside\ntype: databook\nversion: 1.0.0",
+  "segments": [
+    {
+      "iri": "https://example.org/databooks/older-ids-inside#p-dc5fa7de1b",
+      "prose": "# Ids inside"
+    },
+    {
+      "iri": "https://example.org/databooks/older-ids-inside#data",
+      "info": "turtle",
+      "language": "turtle",
+      "id": "data",
+      "meta": {
+        "graph": "https://example.org/g"
+      },
+      "directives": {},
+      "source": "@prefix ex: <https://example.org/ns#> .\nex:a ex:b \"c\" ."
+    },
+    {
+      "iri": "https://example.org/databooks/older-ids-inside#find",
+      "info": "sparql",
+      "language": "sparql",
+      "id": "find",
+      "meta": {},
+      "directives": {},
+      "source": "SELECT * WHERE { ?s ?p ?o }"
+    }
+  ]
+}

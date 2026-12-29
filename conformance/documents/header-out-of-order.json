@@ -1,0 +1,23 @@
+{
+  "document": "https://example.org/databooks/header-out-of-order",
+  "frontmatter": "id: https://example.org/databooks/header-out-of-order\ntitle: header-out-of-order\ntype: databook\nversion: 1.0.0",
+  "segments": [
+    {
+      "iri": "https://example.org/databooks/header-out-of-order#data",
+      "info": "turtle",
+      "language": "turtle",
+      "id": "data",
+      "meta": {
+        "holon:layer": "scene",
+        "label": "Second",
+        "graph": "https://example.org/g"
+      },
+      "directives": {
+        "mode": "printed",
+        "cache": "true",
+        "authority": "urn:org:x"
+      },
+      "source": "@prefix ex: <https://example.org/ns#> .\nex:a ex:b \"c\" ."
+    }
+  ]
+}
