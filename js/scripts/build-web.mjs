@@ -55,7 +55,7 @@ for (const name of ['query', 'mermaid', 'graphviz']) {
   files[`${name}.js.gz`] = await bundle(`engines/${name}.js`, { format: 'iife', globalName: `databook_${name}` });
 }
 
-files['../viewer/content.js'] = `${await bundle('../../viewer/src/content.js', { format: 'iife', minify: false, nodePaths: [path('../node_modules')] })}\n`;
+files['../viewer/content.js'] = `${await bundle('../../viewer/src/content.js', { format: 'iife', nodePaths: [path('../node_modules')] })}\n`;
 
 files['LICENSES.txt'] = `The files in this folder, and viewer/content.js, are made by js/scripts/build-web.mjs\nand contain these packages.\n${
   [...packages].sort(([a], [b]) => (a < b ? -1 : 1)).map(([name, dir]) => {
