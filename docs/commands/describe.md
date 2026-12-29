@@ -4,9 +4,11 @@ Retrieve resource descriptions by IRI from a SPARQL triplestore (SPARQL DESCRIBE
 
 ## Synopsis
 
+<!-- contract:synopsis -->
 ```
-databook describe [file] --iri <iri> [options]
+databook describe [file] [options]
 ```
+<!-- /contract -->
 
 ## Description
 
@@ -18,11 +20,12 @@ Multiple IRIs can be described in a single call by repeating `--iri`.
 
 ## Options
 
+<!-- contract:options -->
 | Option | Description |
-|---|---|
+| --- | --- |
 | `--iri <iri>` | IRI to describe (required; repeatable) |
-| `-s, --server <n>` | Named server from `processors.toml` |
-| `-d, --dataset <n>` | Fuseki dataset shorthand |
+| `-s, --server <n>` | Named server from `processors.toml` (use "list" to show all) |
+| `-d, --dataset <n>` | Fuseki dataset name on localhost |
 | `-e, --endpoint <url>` | SPARQL query endpoint URL |
 | `-g, --graph <iri>` | Restrict DESCRIBE to a named graph |
 | `--shapes <ref>` | SHACL shapes for guided CONSTRUCT (Phase 2 — not yet implemented) |
@@ -36,6 +39,13 @@ Multiple IRIs can be described in a single call by repeating `--iri`.
 | `-v, --verbose` | Log request details |
 | `-q, --quiet` | Suppress warnings |
 | `--encoding <enc>` | Output encoding: `utf8` (default), `utf8bom`, `utf16` |
+<!-- /contract -->
+
+## Exit codes
+
+<!-- contract:exit-codes -->
+The [usual exit codes](README.md#exit-codes).
+<!-- /contract -->
 
 ## Examples
 

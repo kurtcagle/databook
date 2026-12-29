@@ -4,9 +4,11 @@ Insert a data file as a named fenced block, or edit body prose, in an existing D
 
 ## Synopsis
 
+<!-- contract:synopsis -->
 ```
 databook insert <databook> [file] [options]
 ```
+<!-- /contract -->
 
 ## Description
 
@@ -20,8 +22,9 @@ By default, the source DataBook is overwritten. Use `-o` to redirect output to a
 
 ## Options
 
+<!-- contract:options -->
 | Option | Description |
-|---|---|
+| --- | --- |
 | `--id <block-id>` | ID for the new block (required in block mode; omit for prose mode) |
 | `--lang <language>` | Fence language label (inferred from file extension if omitted) |
 | `--before <block-id>` | Block mode: insert before this existing block (default: append) |
@@ -33,6 +36,13 @@ By default, the source DataBook is overwritten. Use `-o` to redirect output to a
 | `--dry-run` | Print resulting document to stdout without writing |
 | `--encoding <enc>` | Output encoding: `utf8` (default), `utf8bom`, `utf16` |
 | `-q, --quiet` | Suppress info and warning messages |
+<!-- /contract -->
+
+## Exit codes
+
+<!-- contract:exit-codes -->
+The [usual exit codes](README.md#exit-codes).
+<!-- /contract -->
 
 ## Language inference from extension
 

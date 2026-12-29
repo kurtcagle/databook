@@ -4,9 +4,11 @@ Retrieve a DataBook or block from an HTTP URL or registry alias.
 
 ## Synopsis
 
+<!-- contract:synopsis -->
 ```
 databook fetch <source> [options]
 ```
+<!-- /contract -->
 
 ## Description
 
@@ -20,20 +22,36 @@ By default the fetched document is written to a file named from the URL slug. Us
 
 ## Options
 
+<!-- contract:options -->
 | Option | Description |
-|---|---|
+| --- | --- |
 | `-b, --block-id <id>` | Extract only this block (overrides fragment in source IRI) |
-| `-f, --format <type>` | Output format when extracting a single block |
+| `-f, --format <type>` | Output format when extracting a single block (turtle, sparql, shacl, ...) |
 | `--wrap` | Wrap a fetched block in a new DataBook with provenance frontmatter |
 | `--no-wrap` | Emit raw content without DataBook wrapping |
 | `--verify-id` | Fail (not just warn) if returned document `id` does not match requested IRI |
 | `-s, --server <n>` | Named server from `processors.toml` for auth context |
-| `-a, --auth <credential>` | Bearer token or `user:pass` for HTTP auth |
+| `-a, --auth <credential>` | Bearer token or user:pass for HTTP auth |
 | `--timeout <ms>` | Request timeout in milliseconds (default: `30000`) |
 | `--no-cache` | Bypass local DataBook cache and force fresh retrieval |
 | `-o, --out <file>` | Output path (default: inferred from document IRI slug; `"-"` for stdout) |
 | `--encoding <enc>` | Output encoding: `utf8` (default), `utf8bom`, `utf16` |
 | `-v, --verbose` | Log fetch details to stderr |
+<!-- /contract -->
+
+## Exit codes
+
+<!-- contract:exit-codes -->
+| Code | Meaning |
+| --- | --- |
+| `0` | Success |
+| `1` | Runtime error, or only part of the work was done |
+| `2` | Usage error, or access was refused |
+| `3` | With `--verify-id`: the document has another id |
+| `4` | No block with that id |
+| `5` | The request timed out |
+| `6` | What came back is not a DataBook |
+<!-- /contract -->
 
 ## Examples
 

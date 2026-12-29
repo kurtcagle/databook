@@ -4,9 +4,11 @@ Execute a processor-registry DataBook as a directed acyclic graph (DAG) pipeline
 
 ## Synopsis
 
+<!-- contract:synopsis -->
 ```
 databook process [source] [options]
 ```
+<!-- /contract -->
 
 ## Description
 
@@ -18,8 +20,9 @@ Pipeline stages are declared as RDF in a `manifest` fenced block using the `buil
 
 ## Options
 
+<!-- contract:options -->
 | Option | Description |
-|---|---|
+| --- | --- |
 | `-P, --process <file>` | Process DataBook declaring the pipeline |
 | `--pipeline <id>` | `build:Target` IRI or fragment id to execute |
 | `--params <source>` | Parameter source: inline JSON, `.json`/`.yaml` file, or fragment ref |
@@ -34,6 +37,13 @@ Pipeline stages are declared as RDF in a `manifest` fenced block using the `buil
 | `--dry-run` | Print execution plan without processing |
 | `-v, --verbose` | Emit per-stage execution details |
 | `-q, --quiet` | Suppress warnings |
+<!-- /contract -->
+
+## Exit codes
+
+<!-- contract:exit-codes -->
+The [usual exit codes](README.md#exit-codes).
+<!-- /contract -->
 
 ## Examples
 

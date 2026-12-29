@@ -4,9 +4,11 @@ Read frontmatter and block metadata from a DataBook, or patch frontmatter fields
 
 ## Synopsis
 
+<!-- contract:synopsis -->
 ```
 databook head [input] [options]
 ```
+<!-- /contract -->
 
 ## Description
 
@@ -18,31 +20,27 @@ In **update mode** (triggered by `--set`, `--json`, `--yaml`, or `--file`), `hea
 
 ## Options
 
-### Read mode
-
+<!-- contract:options -->
 | Option | Description |
-|---|---|
-| `--block-id <id>` | Return metadata for a specific block only |
-| `-f, --format <fmt>` | Output format: `json` (default), `yaml`, `xml`, `turtle` |
-
-### Update mode
-
-| Option | Description |
-|---|---|
-| `--set <key=value>` | Set a frontmatter key (dot-path notation; repeatable). Supports `@now` and `@today` tokens |
-| `--json <string>` | Inline JSON patch object |
-| `--yaml <string>` | Inline YAML patch object |
-| `--file <path>` | Path to a `.json` or `.yaml` patch file |
-| `--replace` | Replace entire frontmatter (default: deep merge) |
-| `--dry-run` | Print resulting document to stdout without writing |
-
-### Shared
-
-| Option | Description |
-|---|---|
+| --- | --- |
+| `--block-id <id>` | Read mode: return metadata for a specific block only |
+| `-f, --format <fmt>` | Read mode: output format: `json` (default), `yaml`, `xml`, `turtle` |
+| `--set <key=value>` | Update mode: set a frontmatter key (dot-path notation; repeatable). Supports `@now` and `@today` tokens |
+| `--json <string>` | Update mode: inline JSON patch object |
+| `--yaml <string>` | Update mode: inline YAML patch object |
+| `--file <path>` | Update mode: path to a `.json` or `.yaml` patch file |
+| `--replace` | Update mode: replace entire frontmatter (default: deep merge) |
+| `--dry-run` | Update mode: print resulting document to stdout without writing |
 | `-o, --output <file>` | Output file (read: default stdout; update: default overwrites input) |
 | `--encoding <enc>` | Output encoding: `utf8` (default), `utf8bom`, `utf16` |
 | `-q, --quiet` | Suppress warnings and info messages |
+<!-- /contract -->
+
+## Exit codes
+
+<!-- contract:exit-codes -->
+The [usual exit codes](README.md#exit-codes).
+<!-- /contract -->
 
 ## Examples
 

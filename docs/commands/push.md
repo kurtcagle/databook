@@ -4,9 +4,11 @@ Transfer RDF blocks from a DataBook to a SPARQL-compatible triplestore using the
 
 ## Synopsis
 
+<!-- contract:synopsis -->
 ```
 databook push <file> [options]
 ```
+<!-- /contract -->
 
 ## Description
 
@@ -23,10 +25,11 @@ databook push <file> [options]
 
 ## Options
 
+<!-- contract:options -->
 | Option | Description |
-|---|---|
-| `-s, --server <n>` | Named server from `processors.toml` (use `"list"` to show all) |
-| `-d, --dataset <n>` | Fuseki dataset shorthand (`http://localhost:3030/<n>/sparql`) |
+| --- | --- |
+| `-s, --server <n>` | Named server from `processors.toml` (use "list" to show all) |
+| `-d, --dataset <n>` | Fuseki dataset name on localhost (shorthand for `--endpoint` http://localhost:3030/<n>/sparql) |
 | `-e, --endpoint <url>` | SPARQL query endpoint URL |
 | `--gsp-endpoint <url>` | Explicit GSP (data) endpoint URL. Needed only for stores other than Fuseki, GraphDB and RDF4J; `push` stops if it cannot work the address out |
 | `-b, --block-id <id>` | Push only this block (repeatable) |
@@ -37,6 +40,20 @@ databook push <file> [options]
 | `-a, --auth <credential>` | Auth credential (Basic/Bearer or bare base64) |
 | `--dry-run` | Print requests without sending them |
 | `-v, --verbose` | Log per-block status |
+<!-- /contract -->
+
+## Exit codes
+
+<!-- contract:exit-codes -->
+| Code | Meaning |
+| --- | --- |
+| `0` | Success |
+| `1` | Some blocks could not be sent |
+| `2` | Usage error, or no block could be sent |
+| `3` | Access refused (401 or 403) |
+| `4` | Endpoint unreachable |
+| `5` | Nothing found: the query or graph returned no data |
+<!-- /contract -->
 
 ## Empty `--graph` guard
 

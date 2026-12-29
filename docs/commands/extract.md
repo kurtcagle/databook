@@ -4,9 +4,11 @@ Emit raw block content to stdout or a file.
 
 ## Synopsis
 
+<!-- contract:synopsis -->
 ```
 databook extract [input] [options]
 ```
+<!-- /contract -->
 
 ## Description
 
@@ -18,8 +20,9 @@ Use `--list` to enumerate all named blocks without extracting content.
 
 ## Options
 
+<!-- contract:options -->
 | Option | Description |
-|---|---|
+| --- | --- |
 | `-b, --block-id <id>` | Block to extract (overridden by `#fragment` syntax in input path) |
 | `-o, --output <path>` | Output file. Use `"."` to auto-name from block-id + label extension |
 | `--with-metadata` | Include `<!-- databook:* -->` annotation comment lines in output |
@@ -29,6 +32,13 @@ Use `--list` to enumerate all named blocks without extracting content.
 | `--to <format>` | Convert extracted content to another format before output |
 | `--list` | List all named block ids and labels, then exit |
 | `-q, --quiet` | Suppress info messages to stderr |
+<!-- /contract -->
+
+## Exit codes
+
+<!-- contract:exit-codes -->
+The [usual exit codes](README.md#exit-codes).
+<!-- /contract -->
 
 ## Examples
 

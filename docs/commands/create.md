@@ -4,9 +4,11 @@ Wrap one or more data files into a new DataBook document with auto-generated YAM
 
 ## Synopsis
 
+<!-- contract:synopsis -->
 ```
 databook create [inputs...] [options]
 ```
+<!-- /contract -->
 
 ## Description
 
@@ -18,16 +20,20 @@ A databook with just a data input file will use the name of that input as the ba
 
 ## Options
 
+<!-- contract:options -->
 | Option | Description |
-|---|---|
+| --- | --- |
 | `-C, --config <file>` | Config YAML supplying metabindings, per-input annotations, and optional template path |
-| `--id <iri>` | Document id, used as the subject IRI when the DataBook is pushed (default: generated under `https://w3id.org/databook/`) |
-| `--title <text>` | DataBook title and `#` heading |
-| `--description <text>` | Frontmatter `description`, which also opens the body |
-| `--set <k=v>` | Frontmatter key-value override (repeatable; dot-path notation) |
+| `--set <k=v>` | Frontmatter key and value (repeatable; dot-path notation) |
 | `--template <file>` | Markdown prose template to wrap the generated content |
 | `--format <blocktype>` | Global format fallback for inputs where the extension is ambiguous |
 | `-o, --output <file>` | Output path (default: `{stem}.databook.md`; use `-` for stdout) |
+| `--filepath <path>` | Logical path for the DataBook, such as `reports/2026/kenya`. Sets frontmatter `path`; its last segment names the output file when `-o` is not given |
+| `--id <iri>` | Document id, used as the subject IRI when the DataBook is pushed (default: generated under `https://w3id.org/databook/`) |
+| `--description <text>` | Frontmatter `description`, which also opens the body |
+| `--title <text>` | DataBook title and `#` heading. Defaults to one made from the file path or output name |
+| `--body <text>` | Prose for the overview section. With no input files, makes a DataBook with no blocks |
+| `--body-file <path>` | Read that prose from a file instead of `--body` |
 | `--encoding <enc>` | Output encoding: `utf8` (default), `utf8bom`, `utf16` |
 | `--force` | Overwrite output file if it already exists |
 | `--dry-run` | Print the resolved input plan without producing output |
@@ -35,6 +41,13 @@ A databook with just a data input file will use the name of that input as the ba
 | `--registry <file>` | Additional plugin registry DataBook (repeatable) |
 | `-v, --verbose` | Emit per-input handler resolution details |
 | `-q, --quiet` | Suppress warnings |
+<!-- /contract -->
+
+## Exit codes
+
+<!-- contract:exit-codes -->
+The [usual exit codes](README.md#exit-codes).
+<!-- /contract -->
 
 ## Template resolution
 

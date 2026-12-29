@@ -4,9 +4,11 @@ Execute a SPARQL INSERT, DELETE, or DROP update against a triplestore.
 
 ## Synopsis
 
+<!-- contract:synopsis -->
 ```
 databook sparql-update [source] [options]
 ```
+<!-- /contract -->
 
 ## Description
 
@@ -19,17 +21,25 @@ Query source (one required):
 
 ## Options
 
+<!-- contract:options -->
 | Option | Description |
-|---|---|
+| --- | --- |
 | `-i, --id <id>` | Embedded `sparql-update` block id (or use `source#id`) |
 | `-Q, --query <file>` | External `.sparql`/`.ru` update file |
-| `-s, --server <n>` | Named server from `processors.toml` |
-| `-d, --dataset <n>` | Fuseki dataset shorthand |
+| `-s, --server <n>` | Named server from `processors.toml` (use "list" to show all) |
+| `-d, --dataset <n>` | Fuseki dataset name on localhost |
 | `-e, --endpoint <url>` | SPARQL update endpoint URL |
 | `-a, --auth <credential>` | Auth credential |
 | `--dry-run` | Print update without sending |
 | `-v, --verbose` | Log request details |
 | `-q, --quiet` | Suppress success summary line |
+<!-- /contract -->
+
+## Exit codes
+
+<!-- contract:exit-codes -->
+The [usual exit codes](README.md#exit-codes).
+<!-- /contract -->
 
 ## Examples
 

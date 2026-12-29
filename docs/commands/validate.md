@@ -4,9 +4,11 @@ Run SHACL validation against RDF blocks in a DataBook.
 
 ## Synopsis
 
+<!-- contract:synopsis -->
 ```
-databook validate <source> --shapes <ref> [options]
+databook validate <source> [options]
 ```
+<!-- /contract -->
 
 ## Description
 
@@ -27,10 +29,14 @@ SHACL 1.2 severity levels in the report:
 
 ## Options
 
+<!-- contract:options -->
 | Option | Description |
-|---|---|
-| `-b, --block-id <id>` | Validate only this block (default: all RDF blocks) |
-| `--shapes <ref>` | SHACL shapes: `file#block-id` or plain `.ttl` file (required) |
+| --- | --- |
+| `-b, --block-id <id>` | Validate only this block (default: all RDF blocks; not used with `--header`) |
+| `--shapes <ref>` | SHACL shapes: `file#block-id` or plain `.ttl` file (required unless `--header`) |
+| `--header` | Validate the frontmatter header against the bundled shapes and any declared `profiles[]`, instead of a data block |
+| `--no-profiles` | With `--header`: leave out `profiles[]` and use the core header shapes only |
+| `--offline-profiles` | With `--header`: take `profiles[]` from the bundled registry only, with no network fetch |
 | `-s, --server <n>` | Named server (for future remote SHACL endpoint) |
 | `-e, --endpoint <url>` | Remote SHACL validation endpoint (not yet implemented) |
 | `--wrap` | Wrap report in a DataBook (default: on) |
@@ -43,6 +49,20 @@ SHACL 1.2 severity levels in the report:
 | `-v, --verbose` | Log engine resolution and block details |
 | `-q, --quiet` | Suppress CONFORMS/VIOLATION summary line |
 | `--encoding <enc>` | Output encoding: `utf8` (default), `utf8bom`, `utf16` |
+<!-- /contract -->
+
+## Exit codes
+
+<!-- contract:exit-codes -->
+| Code | Meaning |
+| --- | --- |
+| `0` | Success |
+| `1` | With `--fail-on-violation`: the report holds a violation |
+| `2` | Usage or configuration error: bad arguments, a missing file, no such block |
+| `3` | The SHACL engine failed |
+| `4` | Endpoint unreachable |
+| `5` | Nothing found: the query or graph returned no data |
+<!-- /contract -->
 
 ## Examples
 

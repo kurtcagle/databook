@@ -4,9 +4,11 @@ Send a DataBook (or a specific block) as context to an Anthropic LLM and write t
 
 ## Synopsis
 
+<!-- contract:synopsis -->
 ```
 databook prompt [source] [options]
 ```
+<!-- /contract -->
 
 ## Description
 
@@ -21,8 +23,9 @@ Requires `ANTHROPIC_API_KEY` environment variable.
 
 ## Options
 
+<!-- contract:options -->
 | Option | Description |
-|---|---|
+| --- | --- |
 | `-p, --prompt <text>` | Inline prompt text |
 | `--prompt-file <file>` | Read prompt from a text file |
 | `--prompt-block <id>` | Use a `prompt` fenced block from the source DataBook |
@@ -40,6 +43,20 @@ Requires `ANTHROPIC_API_KEY` environment variable.
 | `--dry-run` | Print resolved context and prompt without calling the API |
 | `-v, --verbose` | Log request details to stderr |
 | `-q, --quiet` | Suppress spinner and completion summary |
+<!-- /contract -->
+
+## Exit codes
+
+<!-- contract:exit-codes -->
+| Code | Meaning |
+| --- | --- |
+| `0` | Success |
+| `1` | `ANTHROPIC_API_KEY` is not set |
+| `2` | Usage or configuration error: bad arguments, a missing file, no such block |
+| `3` | The API call failed |
+| `4` | Endpoint unreachable |
+| `5` | Nothing found: the query or graph returned no data |
+<!-- /contract -->
 
 ## Examples
 

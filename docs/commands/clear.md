@@ -4,9 +4,11 @@ Remove named graphs from a triplestore via GSP DELETE, or drop all graphs in a d
 
 ## Synopsis
 
+<!-- contract:synopsis -->
 ```
 databook clear [file] [options]
 ```
+<!-- /contract -->
 
 ## Description
 
@@ -16,10 +18,11 @@ databook clear [file] [options]
 
 ## Options
 
+<!-- contract:options -->
 | Option | Description |
-|---|---|
-| `-s, --server <n>` | Named server from `processors.toml` |
-| `-d, --dataset <n>` | Fuseki dataset shorthand |
+| --- | --- |
+| `-s, --server <n>` | Named server from `processors.toml` (use "list" to show all) |
+| `-d, --dataset <n>` | Fuseki dataset name on localhost (shorthand for `--endpoint` http://localhost:3030/<n>/sparql) |
 | `-e, --endpoint <url>` | SPARQL query endpoint URL |
 | `--gsp-endpoint <url>` | Explicit GSP (data) endpoint URL |
 | `-g, --graph <iri>` | Explicit named graph IRI to delete (no DataBook required) |
@@ -28,9 +31,23 @@ databook clear [file] [options]
 | `--no-meta` | Suppress `#meta` graph deletion |
 | `--all` | `DROP ALL` graphs in the dataset (destructive — prompts for confirmation) |
 | `--force` | Skip confirmation when used with `--all` |
-| `-a, --auth <credential>` | Auth credential |
+| `-a, --auth <credential>` | Auth credential (Basic/Bearer or bare base64) |
 | `--dry-run` | Print DELETE requests without sending them |
 | `-v, --verbose` | Log per-graph status |
+<!-- /contract -->
+
+## Exit codes
+
+<!-- contract:exit-codes -->
+| Code | Meaning |
+| --- | --- |
+| `0` | Success |
+| `1` | Some graphs could not be cleared |
+| `2` | Usage error, or no graph could be cleared |
+| `3` | `--all` failed, or access was refused |
+| `4` | Endpoint unreachable |
+| `5` | Nothing found: the query or graph returned no data |
+<!-- /contract -->
 
 ## Examples
 
