@@ -1,0 +1,46 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "databook"
+version = "2.0.0.dev0"
+description = "Read, write, convert, query and store DataBooks"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+authors = [{ name = "Kurt Cagle" }]
+keywords = ["databook", "rdf", "sparql", "shacl", "semantic-web"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Programming Language :: Python :: 3",
+]
+dependencies = [
+  "PyYAML>=6.0",
+  "pyoxigraph>=0.5",
+  "tomli>=2.0; python_version < '3.11'",
+]
+
+[project.optional-dependencies]
+validate = ["pyshacl>=0.30", "rdflib>=7.0"]
+test = ["databook[validate]", "pytest>=8.0"]
+
+[project.scripts]
+databook = "databook.cli:main"
+
+[project.urls]
+Repository = "https://github.com/kurtcagle/databook"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/databook"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "README.md", "hatch_build.py"]
+
+# Copies the shared contract, shapes and licence into the package.
+[tool.hatch.build.hooks.custom]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
