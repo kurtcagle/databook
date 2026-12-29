@@ -16,7 +16,7 @@ databook drop <databook> [options]
 
 Multiple blocks can be removed in a single invocation by repeating `--id`. Blocks are removed in reverse document order so that line numbers remain consistent during deletion.
 
-`--remove-prose` additionally strips the prose section immediately preceding each dropped block: all lines between the end of the previous block (or the start of the body) and the block's first annotation line. Use this to drop a block and its section heading together.
+`--remove-prose` additionally strips the prose section immediately preceding each dropped block: all lines between the end of the previous named block (or the start of the body) and the block's first annotation line. A code sample without an id in between is removed too. Use this to drop a block and its section heading together.
 
 Consecutive blank lines left by removal are collapsed to at most two.
 
@@ -60,7 +60,7 @@ databook drop onto.databook.md --id shapes-v2 --dry-run
 # Write to a new file instead of overwriting
 databook drop onto.databook.md --id shapes-v2 -o trimmed.databook.md
 
-# Silently skip if block does not exist
+# Warn, but do not fail, if the block does not exist (add --quiet to hide the warning)
 databook drop onto.databook.md --id shapes-v2 --ignore-missing
 ```
 

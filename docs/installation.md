@@ -1,79 +1,73 @@
 # Installation
 
-## Version
+There are two command-line tools, one for Node.js and one for Python. They take the same commands and give the same answers, so install the one that suits you. Five commands are in the Node.js one only: `process`, `transform`, `prompt`, `shacl2sparql` and `index`. The MCP server comes with the Python one.
 
-This page covers version 1.5.0 of the CLI.
-
-## Requirements
-
-- **Node.js** v18 or later (ESM support required)
-- **npm** v9 or later (bundled with Node.js)
-
-## Install from a copy of the repository
+Version 2 is not published to npm or PyPI yet, so both are installed from a copy of the repository:
 
 ```bash
 git clone https://github.com/kurtcagle/databook.git
 cd databook
-
-# Install dependencies
-npm install
-
-# Link the CLI globally
-npm link
 ```
 
-After linking, `databook --version` should print `1.5.0`.
+## Node.js
 
-## Verify the installation
+Needs Node.js 18 or later. It is tested on 20 and 22.
 
 ```bash
-databook --help
+npm install
+npm link
 databook --version
 ```
 
-## Optional dependencies
+To use it without `npm link`, run `node bin/databook.js` in place of `databook`.
 
-Several commands delegate to external tools that must be installed separately:
+## Python
 
-| Tool | Used by | Install |
-|---|---|---|
-| Apache Jena (`shacl` CLI) | `validate` | [jena.apache.org](https://jena.apache.org) — set `JENA_HOME` |
-| pyshacl | `validate` (fallback) | `pip install pyshacl` |
-| Saxon (`saxon` or `SAXON_JAR`) | `transform` (XSLT 2/3) | [saxonica.com](https://www.saxonica.com) (Saxon-HE is free) |
-| xsltproc | `transform` (XSLT 1.0 fallback) | usually pre-installed on macOS/Linux |
-
-## Environment variables
-
-| Variable | Purpose |
-|---|---|
-| `ANTHROPIC_API_KEY` | Required for `databook prompt` |
-| `JENA_HOME` | Path to Jena install (for `validate`) |
-| `SAXON_JAR` | Path to Saxon `.jar` file (for `transform`) |
-| `JVM_ARGS` | Extra JVM flags when invoking Saxon |
-| `DATABOOK_DEBUG` | Set to any value to print full error stacks |
-| `DATABOOK_FUSEKI_AUTH` | Default auth credential for Fuseki (Basic/Bearer) |
-
-## Endpoint configuration (processors.toml)
-
-Place `processors.toml` in your working directory or home directory to define named servers:
-
-```toml
-[local]
-endpoint = "http://localhost:3030/ds/sparql"
-
-[archive]
-endpoint = "http://localhost:3030/archive/sparql"
-auth     = "Basic YWRtaW46cGFzc3dvcmQ="
-```
-
-Reference named servers with `-s local` or `-d ds` (Fuseki shorthand) in any command that connects to a triplestore.
-
-## Updating
-
-Run `git pull`, then `npm install && npm link` again.
-
-## Uninstalling
+Needs Python 3.10 or later. Use a virtual environment, so that nothing else on your computer changes:
 
 ```bash
-npm unlink -g databook-cli
+python -m venv .venv
+. .venv/bin/activate            # Windows: .venv\Scripts\activate
+pip install './python[validate]'
+databook --version
 ```
+
+| Install | What you get |
+| --- | --- |
+| `./python` | The library and the command-line tool |
+| `./python[validate]` | The same, with pySHACL for `databook validate` |
+| `./python[mcp]` | All of that, and [the MCP server](mcp-server.md) |
+
+## Both at once
+
+Both tools install a command called `databook`, and the first one on your `PATH` runs. `python -m databook` always runs the Python one.
+
+## Optional tools
+
+| Tool | Needed for | How it is found |
+| --- | --- | --- |
+| [Apache Jena](https://jena.apache.org) | `validate` with RDF 1.2, and `process` | `JENA_HOME`, or `shacl` on the `PATH`. `process` uses [`processors.toml`](configuration.md#tools-for-process) |
+| [pySHACL](https://github.com/RDFLib/pySHACL) | `validate`, when Jena is not there | Python: the `validate` extra. Node.js: `pyshacl` on the `PATH` |
+| [Saxon-HE](https://www.saxonica.com) | `transform` with XSLT 2 or 3 | `SAXON_JAR`, or `saxon` on the `PATH` |
+| xsltproc | `transform` with XSLT 1 | on the `PATH` |
+
+pySHACL reads RDF 1.1 only. Shapes or data in RDF 1.2 need Jena.
+
+Everything else works without them. That includes queries over a DataBook's own data, conversion between RDF formats, and RDF 1.2.
+
+## Try it
+
+```bash
+databook head examples/minimal.databook.md
+databook to-rdf examples/minimal.databook.md
+databook view examples/skos-taxonomy.databook.md
+```
+
+Next, [name your servers](configuration.md), if you use any.
+
+## Update or remove
+
+| | Node.js | Python |
+| --- | --- | --- |
+| Update | `git pull`, then `npm install` | `git pull`, then `pip install --upgrade './python[validate]'` |
+| Remove | `npm unlink -g databook-cli` | `pip uninstall databook` |

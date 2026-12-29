@@ -16,7 +16,7 @@ databook store <file> [options]
 
 This is not [`push`](push.md), which sends only the triples in the RDF blocks, straight to a triplestore. It is not [`land`](land.md) either, which puts those triples in a graph through HolonBridge.
 
-HolonBridge reads only the current form, so a document in an older form is sent in the current one. The file is not changed.
+Some versions of HolonBridge read only the current form, so a document in an older form is sent in the current one. The file is not changed.
 
 The address of HolonBridge comes from `--endpoint`, from a `[bridges.NAME]` entry in `processors.toml` that `--server` names, or from `DATABOOK_BRIDGE_ENDPOINT`. The access token comes from `--auth`, from that entry, or from `DATABOOK_BRIDGE_AUTH`. It is never printed, and `--dry-run` only says whether there is one.
 

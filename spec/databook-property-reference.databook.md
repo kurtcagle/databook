@@ -78,7 +78,7 @@ The frontmatter is a single YAML document delimited by `---` ... `---` at the op
 | `version` | `databook:version` | `xsd:string` — semver `MAJOR.MINOR.PATCH` | exactly 1 |
 | `created` | `databook:created` | `xsd:date` (`YYYY-MM-DD`) | exactly 1 |
 
-**`id`** — A stable, globally unique IRI identifying this DataBook. Used as the subject IRI in all RDF representations of the document's metadata. Should remain stable across revisions; use versioned IRIs (`-v1`, `-v1.1`) for variant releases. Use an address you control, or a `urn:`.
+**`id`** — A stable, globally unique IRI identifying this DataBook. Used as the subject IRI in all RDF representations of the document's metadata. Should remain stable across revisions; use versioned IRIs (`-v1`, `-v1.1`) for variant releases. Constructed from `https://w3id.org/databook/{slug}-v{version}` when no external IRI is available.
 
 **`title`** — A human-readable name for the DataBook. Quote in YAML if the value contains a colon. Used as `rdfs:label` in graph representations.
 
@@ -160,7 +160,7 @@ The optional `graph:` block carries metadata about the primary RDF graph payload
 
 **`graph.namespace`** — The primary ontology namespace IRI for the graph content. Typically the value of the default prefix in the Turtle blocks.
 
-**`graph.named_graph`** — The named graph IRI under which this DataBook's content should be loaded in a quad-aware triplestore. Conventionally formed as `{document-id}#graph`. `land` and HolonBridge use it as the target when the request names none. For `push`, `query` and `to-rdf --payloads`, a block-level `databook:graph` overrides it.
+**`graph.named_graph`** — The named graph IRI under which this DataBook's content should be loaded in a quad-aware triplestore. Conventionally formed as `{document-id}#graph`. `land` and HolonBridge use it as the target when the request names none. A block-level `databook:graph` overrides it for `query` and `to-rdf --payloads`; `push` and `land` do not read that annotation.
 
 **`graph.triple_count`** — The total number of triples in the DataBook's primary data block(s). Used for integrity checking on load and for catalogue metadata. Should be accurate; update on every revision.
 
@@ -287,7 +287,7 @@ Block annotation keys carry named metadata properties attached to the immediatel
 
 **`databook:id`** — The fragment identifier of this block within the DataBook. Must be unique within the document and in kebab-case. Enables fragment addressing: `{document-id}#{block-id}`. Required when the block is referenced from another DataBook or pipeline.
 
-**`databook:graph`** — Overrides the document-level `graph.named_graph` for this specific block. Use when a DataBook carries content for multiple named graphs.
+**`databook:graph`** — Overrides the document-level `graph.named_graph` for this specific block. Use when a DataBook carries content for multiple named graphs. `query` and `to-rdf --payloads` use it; `push` does not, and takes `--graph` for a single block instead.
 
 **`databook:param`** — Declares a substitutable parameter for SPARQL query or LLM prompt blocks. Syntax: `<!-- databook:param: VARNAME [type=TYPE] [default=DEFAULT] [required] -->`. May appear multiple times (once per parameter). Sub-attributes:
 

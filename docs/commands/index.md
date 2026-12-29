@@ -12,13 +12,15 @@ databook index [options]
 
 ## Description
 
+This command is in the Node.js CLI only.
+
 `push` adds a record to the dataset's index graph and `delete` removes it. The two can drift apart when graphs are changed by other means. Give one of:
 
 | Option | Effect |
 |---|---|
-| `--show` | Print the index graph |
-| `--repair` | Remove records whose graphs no longer exist |
-| `--rebuild` | Write the index again from the `#meta` graphs. Use it once for a dataset filled before the index existed |
+| `--show` | Print the index graph, as [`list`](list.md) does |
+| `--repair` | Remove records whose graph no longer exists. It checks only DataBooks that have `graph.named_graph` in their frontmatter |
+| `--rebuild` | Write the index again from the `#meta` graphs. Use it once for a dataset filled before the index existed. It reads only `#meta` graphs in the form used up to August 2026. To index a newer DataBook again, `push` it again |
 
 ## Options
 

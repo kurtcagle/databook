@@ -16,9 +16,15 @@ databook fetch <source> [options]
 
 - A full HTTP(S) URL: `https://example.org/databooks/shapes-v1`
 - A URL with fragment: `https://example.org/databooks/shapes-v1#person-shape`
-- A registry alias: `@my-shapes` (resolved via local registry)
+- A registry alias: `@my-shapes`, set under `[databook_registry]` in `processors.toml`
 
-By default the fetched document is written to a file named from the URL slug. Use `-o -` to write to stdout.
+By default the fetched document is written to a file named from the URL slug, and a block to a file named from its id. Use `-o -` to write to stdout.
+
+`--format` converts the block in the Python CLI. In the Node.js CLI it only changes the extension of the output file, so use [`convert`](convert.md) there.
+
+The Node.js CLI does not use `--server` here. Give the credential with `--auth`, or in the `DATABOOK_AUTH` environment variable.
+
+Fetched documents are cached only if `cache_dir` is set under `[databook_registry]`.
 
 ## Options
 
@@ -59,8 +65,8 @@ By default the fetched document is written to a file named from the URL slug. Us
 # Fetch a DataBook by URL
 databook fetch https://w3id.org/databook/specs/cli-conventions -o conventions.databook.md
 
-# Fetch a specific block as Turtle
-databook fetch https://example.org/databooks/shapes-v1#person-shape --format turtle
+# Fetch a specific block (writes person-shape.ttl)
+databook fetch https://example.org/databooks/shapes-v1#person-shape
 
 # Fetch a registry alias
 databook fetch @my-shapes -o shapes.databook.md

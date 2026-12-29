@@ -78,14 +78,8 @@ export DATABOOK_BRIDGE_AUTH=...
 databook store notes.databook.md --graph urn:example:notes
 ```
 
-or name it in `processors.toml` and use `--server home`:
-
-```toml
-[bridges.home]
-endpoint = "https://bridge.example.org"
-auth_env = "HOME_BRIDGE_TOKEN"
-dataset = "notes"
-```
+or name it in `processors.toml` and use `--server`. See
+[Configuration](../docs/configuration.md).
 
 The token is never printed, and never sent on to another server.
 
@@ -100,60 +94,8 @@ with `SERVICE` is refused before it runs.
 ## The MCP server
 
 `databook-mcp` lets Claude, or any other MCP client, work with the DataBook files in
-one folder of your computer. Install it with its extra, and name the folder:
-
-```sh
-pip install './python[mcp]'
-databook-mcp ~/databooks               # --read-only saves nothing
-```
-
-A client starts it for you. For Claude Desktop, put this in
-`claude_desktop_config.json`, with full paths:
-
-```json
-{
-  "mcpServers": {
-    "databook-files": {
-      "command": "/path/to/.venv/bin/databook-mcp",
-      "args": ["/path/to/databooks"]
-    }
-  }
-}
-```
-
-For Claude Code:
-
-```sh
-claude mcp add databook-files -- /path/to/.venv/bin/databook-mcp /path/to/databooks
-```
-
-| Tool | What it does |
-|---|---|
-| `inspect_databook` | lists the DataBooks in the folder, or shows one's header and blocks, or one block |
-| `create_databook` | writes a new DataBook from prose and blocks |
-| `validate_databook` | checks its data against SHACL shapes, or its header |
-| `format_databook` | rewrites it in canonical form |
-| `migrate_databook` | rewrites it from an older form |
-| `convert_databook_block` | writes a block in another format |
-| `fetch_databook` | gets a DataBook from a public web address |
-| `write_databook_as_rdf` | describes the whole document as RDF |
-| `read_databook_from_rdf` | rebuilds the document from that RDF |
-| `query_databook` | runs SPARQL on the data inside one DataBook |
-
-Each takes a file in the folder or the text itself, and returns the result or saves it.
-HolonBridge's tools store DataBooks in a dataset. These store nothing, and their
-descriptions say when to use the bridge's instead, so both servers can be connected.
-
-What it can reach:
-
-- It opens and saves only inside the folder. A link that leads outside is refused, and
-  so are hidden files and folders. Without a folder it takes text only.
-- It replaces a file only when told to, and saves only documents and data, never
-  scripts or web pages.
-- Only `fetch_databook` uses the network. It sends no credentials and refuses addresses
-  on your computer or your own network.
-- Queries run in memory, cannot call another server, and are stopped after a minute.
-  Nothing else in a DataBook is run.
+one folder of your computer. [Its page](../docs/mcp-server.md) says how to set it up and
+what it can reach.
 
 ## Develop
 

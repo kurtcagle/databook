@@ -12,9 +12,14 @@ databook delete [file] [options]
 
 ## Description
 
-`delete` takes a local file, whose `id` says which DataBook to remove, or an IRI with `--databook-id`. It drops each block's named graph, the `#meta` graph and the record in the index graph. The local file is not touched.
+`delete` takes a local file, whose `id` says which DataBook to remove, or an IRI with `--databook-id`. It drops the graphs, the `#meta` graph and the record in the index graph. The local file is not touched.
 
-There is no undo. `--dry-run` prints what would be dropped.
+- With a file, the graphs are `graph.named_graph` from the frontmatter and `{document id}#{block id}` for each block that has an id.
+- With `--databook-id`, they are the graphs in the triplestore whose names start with `{databook id}#`.
+
+Data in any other graph stays, for example after `push --graph`, and so does data in the default graph. With `--databook-id`, a graph named by `graph.named_graph` stays too. Use [`clear --graph`](clear.md) to delete such a graph.
+
+There is no undo. `--dry-run` prints what would be dropped. With `--databook-id` it still asks the triplestore for its graphs.
 
 ## Options
 

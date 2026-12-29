@@ -12,14 +12,23 @@ databook shacl2sparql <source> [options]
 
 ## Description
 
-`shacl2sparql` reads a SHACL shapes graph (from a DataBook block or a plain `.ttl`/`.shacl` file) and compiles each `sh:NodeShape` into a SPARQL query that retrieves all focus nodes satisfying that shape.
+This command is in the Node.js CLI only.
+
+`shacl2sparql` reads a SHACL shapes graph (from a DataBook block or a plain `.ttl`/`.shacl` file) and compiles each `sh:NodeShape` into a SPARQL query that retrieves focus nodes satisfying that shape. A DataBook's file name must end in `.databook.md`.
 
 This reflects a key insight: a SHACL `sh:NodeShape` targeting a class with `sh:property` constraints is simultaneously a retrieval specification. The constraint graph and the retrieval graph are duals. `shacl2sparql` makes this relationship explicit and executable.
 
-**SELECT queries** return focus nodes (IRIs) that would pass SHACL validation.  
-**CONSTRUCT queries** return all triples for those focus nodes.
+**SELECT queries** return the focus nodes that match the shape.  
+**CONSTRUCT queries** return the triples that have those focus nodes as their subject.
 
-Use `--insert` to write the generated SPARQL blocks back into the source DataBook in-place.
+The result is close to SHACL validation but not the same. Use [`validate`](validate.md) to check data. The main differences:
+
+- A node with no value for a property is usually left out, even where SHACL would pass it. For example, `sh:maxCount 1` finds only nodes with exactly one value.
+- One value that meets a constraint is enough. SHACL wants every value to meet it.
+- When a property has `sh:minCount` or `sh:maxCount`, its `sh:hasValue`, `sh:node`, `sh:values`, and logical constraints are not used.
+- A shape with several targets finds only nodes that match all of them.
+
+Use `--insert` to write the generated SPARQL blocks back into the source DataBook in-place. A block whose id is already there is not replaced.
 
 ## SHACL 1.2 support
 
@@ -39,10 +48,10 @@ Use `--insert` to write the generated SPARQL blocks back into the source DataBoo
 | `sh:and` | inline join |
 | `sh:or` | `UNION` |
 | `sh:xone` | comment (cannot be faithfully compiled) |
-| `sh:node` (nested shape) | inlined constraint patterns |
+| `sh:node` (nested shape) | inlined constraint patterns, on a property only |
 | `sh:values` + Node Expressions | `sh:this`, `sh:path`, `sh:filterShape`, `sh:intersection`, `sh:union`, `sh:distinct`, `sh:limit`, `sh:offset` |
 
-**Note:** `sh:maxCount` uses a subquery + `HAVING`. `sh:xone` emits a `#` comment and requires manual review.
+**Note:** `sh:maxCount` uses a subquery + `HAVING`. `sh:xone` emits a `#` comment and requires manual review. In `sh:not`, `sh:and`, `sh:or`, and `sh:node`, refer to a shape by its IRI. A shape written in place, in square brackets, is not compiled.
 
 ## Options
 
@@ -81,7 +90,7 @@ databook shacl2sparql shapes.databook.md -b person-shapes --type construct
 # Insert generated queries back into the DataBook
 databook shacl2sparql shapes.databook.md --insert
 
-# Generate queries with a FROM clause derived from a data block
+# Generate queries with a FROM clause, {document id}#{block id}, for a data block
 databook shacl2sparql shapes.databook.md --data-block primary-graph --insert
 
 # Compile only one shape

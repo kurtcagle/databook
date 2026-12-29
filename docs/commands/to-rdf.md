@@ -14,7 +14,7 @@ databook to-rdf [input] [options]
 
 `to-rdf` describes the whole document in RDF: its header, each passage of prose, and each block with its annotations and content, in order. Nothing is lost, so [`from-rdf`](from-rdf.md) can write the document again. The description is the same one that HolonBridge stores.
 
-The data in RDF blocks stays as text in that description. With `--payloads` it is also parsed, and each block's triples go in a named graph: the one in its `databook:graph` annotation, or else the document's IRI, `#` and the block's id. The output is then TriG, unless JSON-LD is asked for. A block that does not parse gives a warning and is left out.
+The data in RDF blocks stays as text in that description. With `--payloads` it is also parsed, except in blocks marked `printed`, `hidden` or `reference`, and each block's triples go in a named graph: the one in its `databook:graph` annotation, or else the document's IRI, `#` and the block's id. The output is then TriG, unless JSON-LD is asked for. A block that does not parse gives a warning and is left out.
 
 The document's IRI is the header's `id`. A document without one gets an IRI made from its content, so set an id or use `--doc-iri` to keep the IRI the same when the text changes.
 

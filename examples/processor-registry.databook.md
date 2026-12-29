@@ -118,7 +118,7 @@ ORDER BY ?type ?title
 <!-- databook:param: processorType type=xsd:string default="sparql" -->
 ```sparql
 PREFIX build: <https://w3id.org/databook/ns#>
-PREFIX dct:   <http://purl.org/dc/terms/> .
+PREFIX dct:   <http://purl.org/dc/terms/>
 
 SELECT ?processor ?title ?serviceIRI WHERE {
     VALUES ?processorType { "sparql" }

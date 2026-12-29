@@ -12,15 +12,15 @@ databook list [options]
 
 ## Description
 
-`list` reads the dataset's index graph, which `push` keeps up to date. For a dataset filled before the index existed, use `--index-graph none` to look through the `#meta` graphs instead, or [`index --rebuild`](index.md) once.
+`list` reads the dataset's index graph, which `push` keeps up to date. If a DataBook is missing from the index, use `--index-graph none` to look through the `#meta` graphs instead. That finds only DataBooks pushed since the terms in the `#meta` graph changed in September 2026, and it ignores `--path`. For older ones, run [`index --rebuild`](index.md) once.
 
 It doesn't look at local files. To see the blocks in a file, use [`extract --list`](extract.md).
 
 | Format | Output |
 |---|---|
-| `table` | Aligned columns: id, title, version, when it was pushed, triples |
+| `table` | Aligned columns: id, title, version, path, when it was pushed. With `--index-graph none` there is no path |
 | `json` | An array with full IRIs, for scripts |
-| `turtle` | The catalogue as RDF |
+| `turtle` | The catalogue as RDF: title, version, date, and path |
 | `sparql` | The query itself, without running it |
 
 ## Options
@@ -63,4 +63,4 @@ databook list -e http://localhost:3030/ds/sparql -f json | jq -r '.[0].id'
 
 - [`push`](push.md) — send a DataBook and record it in the index
 - [`pull`](pull.md) — recover one with `--databook-id`
-- [`index`](index.md) — repair or rebuild the index
+- [`index`](index.md) — repair or rebuild the index (Node.js CLI only)

@@ -24,7 +24,7 @@
       {"id":"select-dependents","label":"sparql","role":null,"display_only":false,"meta":{"param":"changedSource type=IRI default=db:raw-vocabulary-csv"},"directives":{},"lines":7,"sha256":"0d004fe8756384dc"},
       {"id":"select-closure","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":7,"sha256":"6b6e688939064a48"},
       {"id":"validate-type-compat","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":8,"sha256":"ca742b18fef1f003"},
-      {"id":null,"label":"bash","role":null,"display_only":true,"meta":{},"directives":{},"lines":2,"sha256":"37f45ed1452e769c"}
+      {"id":null,"label":"bash","role":null,"display_only":true,"meta":{},"directives":{},"lines":1,"sha256":"925ac11a4f1c8392"}
     ]
   },
   "examples/processor-registry.databook.md": {
@@ -33,7 +33,7 @@
     "blocks": [
       {"id":"processor-catalogue","label":"processor-registry","role":null,"display_only":false,"meta":{},"directives":{},"lines":48,"sha256":"7d2b9501a4cdaef1"},
       {"id":"select-active-processors","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":10,"sha256":"03fb88f0c7c70f35"},
-      {"id":"select-by-type","label":"sparql","role":null,"display_only":false,"meta":{"param":"processorType type=xsd:string default=\"sparql\""},"directives":{},"lines":11,"sha256":"587bf412aee39d7b"},
+      {"id":"select-by-type","label":"sparql","role":null,"display_only":false,"meta":{"param":"processorType type=xsd:string default=\"sparql\""},"directives":{},"lines":11,"sha256":"a014079404dfe65e"},
       {"id":null,"label":"yaml","role":null,"display_only":false,"meta":{},"directives":{},"lines":7,"sha256":"1e6cc3f3070889b8"}
     ]
   },
@@ -42,7 +42,7 @@
     "frontmatter_keys": 12,
     "blocks": [
       {"id":"colour-taxonomy-annotated","label":"turtle12","role":null,"display_only":false,"meta":{"graph":"https://w3id.org/databook/examples/rdf12-reification-v1#graph"},"directives":{},"lines":59,"sha256":"f235e3706a790e1a"},
-      {"id":"select-annotations","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":14,"sha256":"82562f07e76b9956"}
+      {"id":"select-annotations","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":11,"sha256":"14d11fb3811f378b"}
     ]
   },
   "examples/shacl-shapes.databook.md": {

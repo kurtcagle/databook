@@ -19,6 +19,8 @@ Query source (one required):
 - `-i / --id <id>` — block id within the source DataBook
 - `-Q / --query <file>` — external `.sparql` or `.ru` file
 
+A block must have the label `sparql-update`. One with the label `sparql` is refused.
+
 ## Options
 
 <!-- contract:options -->

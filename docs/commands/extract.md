@@ -18,6 +18,8 @@ Blocks are addressed by id using either the `--block-id` flag or the `#fragment`
 
 Use `--list` to enumerate all named blocks without extracting content.
 
+The lines that `--with-metadata` adds are not valid Turtle or SPARQL, so leave it out when another tool reads the output. It works with `--to` only if `--fence` is there too.
+
 ## Options
 
 <!-- contract:options -->

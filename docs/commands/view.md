@@ -33,6 +33,8 @@ Each block is shown for what it is:
 
 A block marked `printed` never gets a **Run** button. One marked `reference` is behind a link. One marked `hidden` is not in the page at all. **Run** refuses updates and queries that call another server.
 
+A query marked `mode=executed` with an `endpoint` runs on the document's own data too, and the page says so. Nothing is sent to the endpoint.
+
 The page is written to the temporary folder. To keep it or send it to someone, use `-o`. It has the whole document in it, so treat it like the DataBook itself.
 
 ## Options

@@ -130,11 +130,10 @@ SELECT ?consumer ?producer ?expects ?produces WHERE {
 
 ## Pipeline Configuration
 
-When running this pipeline with the DataBook CLI, point the `process` command at this manifest:
+A manifest like this one describes a pipeline, and no command runs it. To ask it the questions above, save it as Turtle and load it where you run SPARQL:
 
 ```bash
-databook process pipeline-manifest.databook.md \
-  --endpoint http://localhost:3030/ds/sparql
+databook extract pipeline-manifest.databook.md#pipeline-manifest -o manifest.ttl
 ```
 
-The CLI resolves the `build:dependsOn` graph, determines execution order, and runs each stage in dependency order, pushing outputs to the SPARQL endpoint between stages.
+[`databook process`](../docs/commands/process.md) runs a pipeline whose stages name processors. Its page shows one.

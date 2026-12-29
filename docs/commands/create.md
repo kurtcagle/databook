@@ -12,11 +12,13 @@ databook create [inputs...] [options]
 
 ## Description
 
-`create` is the primary entry point for building a DataBook from raw data. It accepts one or more input files (Turtle, SHACL, SPARQL, JSON-LD, TriG, JSON, YAML, CSV, XML, XSLT, prompt files, or existing DataBooks), infers the fence label from each file extension, counts triples for RDF blocks, and emits a well-formed `.databook.md` document.
+`create` is the primary entry point for building a DataBook from raw data. It accepts one or more input files (Turtle, SHACL, SPARQL, JSON-LD, TriG, JSON, YAML, CSV, XML, XSLT, prompt files, or existing DataBooks), infers the fence label from each file extension, counts triples for Turtle, SHACL and TriG blocks (not for JSON-LD), and emits a well-formed `.databook.md` document.
 
-Input files may also be fragment references (`file.databook.md#block-id`) to extract individual blocks from existing DataBooks.
+From an existing DataBook, `create` takes every named block. To take only one, save it with [`extract`](extract.md) first: a reference such as `file.databook.md#block-id` does not work here.
 
-A databook with just a data input file will use the name of that input as the base name for the output file, unless otherwise specified. If used with no input files, then the output option -o MUST be used.
+A databook with just a data input file will use the name of that input as the base name for the output file, unless otherwise specified. With no input files, `--body` or `--body-file` is needed, and the result goes to stdout unless `-o` or `--filepath` names a file.
+
+`--set` only changes keys that are there already, either generated or from the config. It cannot add a key.
 
 ## Options
 
@@ -56,6 +58,8 @@ Templates are resolved in this order:
 2. `template:` field in config YAML
 3. Built-in minimal template
 
+A template path in the config is read from the folder you run the command in. The paths under `inputs:` are read from the folder that the config is in.
+
 ## Extension → fence label mapping
 
 | Extension | Label |
@@ -69,10 +73,15 @@ Templates are resolved in this order:
 | `.jsonld`, `.json-ld` | `json-ld` |
 | `.json` | `json` |
 | `.yaml`, `.yml` | `yaml` |
+| `.csv`, `.tsv` | `csv` |
 | `.xml` | `xml` |
 | `.xsl`, `.xslt` | `xslt` |
+| `.xq`, `.xquery` | `xquery` |
+| `.txt` | `text` |
 | `.prompt` | `prompt` |
 | `.md`, `.databook.md` | (existing DataBook — blocks extracted) |
+
+For any other extension, such as `.nt`, name the label with `--format`.
 
 ## Examples
 
@@ -89,8 +98,8 @@ databook create papers.ttl \
 # Wrap multiple files with a config
 databook create ontology.ttl shapes.shacl.ttl -C project.yaml -o output.databook.md
 
-# Override frontmatter fields
-databook create ontology.ttl --set version=2.0.0 --set author.name="Alice"
+# Override frontmatter fields (author.name has to be in the config)
+databook create ontology.ttl -C project.yaml --set version=2.0.0 --set author.name="Alice"
 
 # Build from a config only (all inputs declared in config)
 databook create -C pipeline/stage1.yaml -o output/stage1.databook.md
@@ -98,12 +107,12 @@ databook create -C pipeline/stage1.yaml -o output/stage1.databook.md
 # Preview without writing
 databook create ontology.ttl shapes.ttl --dry-run --verbose
 
-# Assemble blocks from multiple existing DataBooks
-databook create onto.databook.md#primary-graph shapes.databook.md#person-shapes -o combined.databook.md
+# Assemble all blocks from multiple existing DataBooks (block ids must differ)
+databook create onto.databook.md shapes.databook.md -o combined.databook.md
 ```
 
 ## Related commands
 
 - [`insert`](insert.md) — add blocks to an existing DataBook
-- [`ingest`](ingest.md) — convert a plain Markdown document to a DataBook
+- [`from-markdown`](from-markdown.md) — convert a plain Markdown document to a DataBook
 - [`head`](head.md) — inspect or patch frontmatter

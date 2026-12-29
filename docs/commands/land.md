@@ -12,11 +12,11 @@ databook land <file> [options]
 
 ## Description
 
-`land` sends a DataBook to HolonBridge, which puts the triples of its RDF blocks in a graph. HolonBridge checks that you may write there, and checks the data against the dataset's shapes before it lands anything. The receipt it returns is printed as JSON: the graph, how many triples landed, and what the check found.
+`land` sends a DataBook to HolonBridge, which puts the triples of one block in a graph: the first `turtle`, `turtle12` or `json-ld` block that has content and is not marked `printed`, `hidden` or `reference`. To land another block, put it in a DataBook of its own. A `json-ld` block fails here in the current HolonBridge, so [`convert`](convert.md) it to Turtle first. HolonBridge checks that you may write there, and checks the data against the dataset's shapes before it lands anything. The receipt it returns is printed as JSON: the graph, how many triples landed, and what the check found.
 
 [`push`](push.md) writes straight to a triplestore and checks neither.
 
-Without `--graph`, HolonBridge takes the graph from the document. Data is merged with what the graph holds, unless `--replace` is given.
+Without `--graph`, the graph is the one in the header's `graph.named_graph`. Data is merged with what the graph holds, unless `--replace` is given.
 
 The address of HolonBridge comes from `--endpoint`, from a `[bridges.NAME]` entry in `processors.toml` that `--server` names, or from `DATABOOK_BRIDGE_ENDPOINT`. The access token comes from `--auth`, from that entry, or from `DATABOOK_BRIDGE_AUTH`. It is never printed, and `--dry-run` only says whether there is one.
 

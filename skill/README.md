@@ -52,27 +52,19 @@ Alternatively, if you are building on the Anthropic API, you can inject the skil
 
 The skill file is plain Markdown and works as a context injection with any model that supports document or system-prompt injection. Prepend the contents to your system prompt, or include it as a retrieved document in a RAG pipeline.
 
+## Install it in Claude
+
+Put `SKILL.md` in a folder called `databook`, zip the folder, and upload the zip under Skills in Claude's settings. In Claude Code, put the folder in `~/.claude/skills/` instead.
+
+If you installed an earlier version, upload this one over it. A new version of this repository does not update your copy.
+
 ## What the Skill Covers
 
-| Section | Content |
-|---|---|
-| Quick Orientation | Task routing table — which section to use for which operation |
-| Creating DataBooks | Minimum viable structure, document type vocabulary, standard workflow |
-| Frontmatter Reference | All required and recommended fields, graph metadata, process stamp |
-| Fenced Block Types | Labels, `databook:id` conventions, all block-level comment keys |
-| Manifests | `build:` vocabulary, pipeline stage declarations, DAG execution |
-| Transformer Libraries | Named reusable transforms, `build:NamedTransform` pattern |
-| Processor Registries | Named processors, capability declarations, `build:Processor` pattern |
-| Parameterised Queries | `databook:param` syntax, VALUES substitution, block naming conventions |
-| Validation Checklist | Pre-publish checks for structure, metadata, graph consistency, block conventions |
-| HGA Integration Notes | DataBook ↔ holonic graph layer mapping (scene / domain / context) |
-| Admonitions | Blockquote convention: Note, Warning, Deprecated, Example, See also, Important |
+The rules that matter most, a DataBook to start from, the command-line tools, a small reader for when they are not there, block labels, annotations and directives, the header, the RDF description, parameterised queries, manifests, libraries and registries, profiles, the older forms, and a checklist.
 
 ## Versioning
 
-The skill file tracks the DataBook spec version it describes. The current skill targets **DataBook spec v1.1**.
-
-When the spec advances, the skill file will be updated in the same pull request as the spec changes that affect LLM-observable behaviour (new fields, new block types, changed conventions). Patch changes that don't affect authoring behaviour (clarifications, examples) may update the skill independently.
+The skill is at version 2.0, for version 2 of the specification. Its version is in the first lines of `SKILL.md`. Changes to the specification that affect how a DataBook is written come with a change to the skill.
 
 ## Contributing
 
@@ -80,4 +72,4 @@ If you find the skill file gives incorrect guidance, produces invalid DataBooks,
 
 ## Relationship to the Spec
 
-The skill file is *derived from* the spec, not authoritative over it. In any conflict between the skill file and [`README.md`](../../README.md) or the formal spec documents, the spec takes precedence. The skill file is optimised for LLM consumption — compact, example-heavy, decision-table-oriented — rather than for human reference, where the full spec is more appropriate.
+The skill file is *derived from* the spec, not authoritative over it. In any conflict between the skill file and the [formal spec documents](../spec/), the spec takes precedence. The skill file is optimised for LLM consumption — compact, example-heavy, decision-table-oriented — rather than for human reference, where the full spec is more appropriate.
