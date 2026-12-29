@@ -40,8 +40,8 @@ This DataBook is a `processor-registry` — a catalogue of named processing serv
 
 ## Processor Catalogue (RDF)
 
-```processor-registry
 <!-- databook:id: processor-catalogue -->
+```processor-registry
 @prefix build: <https://w3id.org/databook/ns#> .
 @prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
 @prefix dct:   <http://purl.org/dc/terms/> .
@@ -96,8 +96,8 @@ reg:shacl-validator a build:Processor ;
 
 ### List all active processors
 
-```sparql
 <!-- databook:id: select-active-processors -->
+```sparql
 PREFIX build: <https://w3id.org/databook/ns#>
 PREFIX dct:   <http://purl.org/dc/terms/>
 
@@ -112,9 +112,9 @@ ORDER BY ?type ?title
 
 ### Find processors by type
 
-```sparql
 <!-- databook:id: select-by-type -->
 <!-- databook:param: processorType type=xsd:string default="sparql" -->
+```sparql
 PREFIX build: <https://w3id.org/databook/ns#>
 PREFIX dct:   <http://purl.org/dc/terms/> .
 

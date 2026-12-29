@@ -1,5 +1,3 @@
-<script language="application/yaml">
-
 ---
 id: https://w3id.org/databook/untitled-v1.0.0
 title: Sensors
@@ -24,8 +22,6 @@ graph:
   subjects: 4
   rdf_version: "1.1"
 ---
-
-</script>
 
 # Sensors
 

@@ -19,8 +19,8 @@ process:
 
 This is the smallest valid DataBook: five required identity fields, a process stamp, and one fenced data block.
 
-```turtle
 <!-- databook:id: primary-block -->
+```turtle
 @prefix ex: <https://example.org/> .
 ex:Thing a ex:Class ;
     ex:label "A thing" .

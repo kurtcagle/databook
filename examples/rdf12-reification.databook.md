@@ -63,9 +63,9 @@ The `turtle12` fence label signals that a Turtle 1.2-capable parser is required 
 
 The colour taxonomy from the DataBook examples, annotated with provenance metadata on selected triples:
 
-```turtle12
 <!-- databook:id: colour-taxonomy-annotated -->
 <!-- databook:graph: https://w3id.org/databook/examples/rdf12-reification-v1#graph -->
+```turtle12
 @prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
 @prefix colour: <https://example.org/taxonomy/colour/> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
@@ -131,8 +131,8 @@ colour:Blue skos:broader colour:CoolColour
 
 With Jena 6.0, query annotation metadata using the `rdf:reifies` predicate:
 
-```sparql
 <!-- databook:id: select-annotations -->
+```sparql
 PREFIX rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#>
 PREFIX dcterms: <http://purl.org/dc/terms/>
 PREFIX prov:    <http://www.w3.org/ns/prov#>

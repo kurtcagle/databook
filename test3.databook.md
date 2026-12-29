@@ -63,8 +63,8 @@ type and provides embedded SPARQL blocks for pull testing.
 
 Observatory, instruments, and observations as RDF 1.1 Turtle.
 
-```turtle
 <!-- databook:id: primary-graph -->
+```turtle
 PREFIX build: <https://w3id.org/databook/ns#>
 PREFIX dct:   <http://purl.org/dc/terms/>
 PREFIX foaf:  <http://xmlns.com/foaf/0.1/>
@@ -176,8 +176,8 @@ PREFIX xsd:   <http://www.w3.org/2001/XMLSchema#>
 
 Shapes constraining observatory and sensor entities.
 
-```shacl
 <!-- databook:id: observatory-shapes -->
+```shacl
 @prefix sh:   <http://www.w3.org/ns/shacl#> .
 @prefix sosa: <http://www.w3.org/ns/sosa/> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
@@ -249,8 +249,8 @@ obs:ObservationShape a sh:NodeShape ;
 SPARQL CONSTRUCT to fetch the full sensor graph from the store.
 Used for `databook pull --fragment` testing.
 
-```sparql
 <!-- databook:id: sensor-construct -->
+```sparql
 PREFIX sosa: <http://www.w3.org/ns/sosa/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX obs:  <https://w3id.org/databook/test/observatory-v1#>
@@ -278,8 +278,8 @@ WHERE {
 SPARQL SELECT that supports `<<db:inject>>` for VALUES-based type filtering.
 Used for `databook process --sparql` parameterised testing.
 
-```sparql
 <!-- databook:id: typed-select -->
+```sparql
 PREFIX sosa: <http://www.w3.org/ns/sosa/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX obs:  <https://w3id.org/databook/test/observatory-v1#>
@@ -299,8 +299,8 @@ ORDER BY ?label
 SPARQL UPDATE to refresh calibration timestamps.
 Used for `databook push` sparql-update block testing.
 
-```sparql-update
 <!-- databook:id: refresh-calibration -->
+```sparql-update
 PREFIX obs: <https://w3id.org/databook/test/observatory-v1#>
 PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 

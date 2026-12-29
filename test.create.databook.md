@@ -42,9 +42,9 @@ to related DataBooks here.*
 
 SHACL validation layer for schema v2.
 
-```json
 <!-- databook:id: ttl-block-1 -->
 <!-- databook:source: package.json -->
+```json
 {
   "name": "databook-cli",
   "version": "1.2.0",
