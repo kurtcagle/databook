@@ -101,3 +101,11 @@ test('the shapes index exposes typeTokenToClass for all three core types', () =>
   assert.equal(typeTokenToClass['transformer-library'], 'https://w3id.org/databook/header#TransformerLibraryHeader');
   assert.equal(typeTokenToClass['processor-registry'], 'https://w3id.org/databook/header#ProcessorRegistryHeader');
 });
+
+test('a part of a part of the header has an IRI with one #', () => {
+  const process = { transformer: 'm', inputs: [{ iri: 'urn:in', role: 'primary' }] };
+  for (const [id, part] of [['https://example.org/d', '#process'], ['https://example.org/d#x', '-process'], ['https://example.org/d#', 'process']]) {
+    const turtle = frontmatterToTurtle({ id, type: 'databook', process }, 'd.md');
+    assert.ok(turtle.includes(`<${id}${part}> <https://w3id.org/databook/header#input> <${id}${part}-inputs-0> .`), turtle);
+  }
+});

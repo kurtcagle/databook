@@ -204,15 +204,19 @@ function relativeKey(codeIdentifier, parentCodeId) {
   return rel.replace(/\[\]$/, '');
 }
 
-/** Deterministic, dereferenceable fragment IRI for a nested container node. */
+/**
+ * Deterministic fragment IRI for a nested container node: `<doc>#process`, and
+ * `<doc>#process-inputs-0` inside it. An IRI has at most one `#`, or Turtle
+ * that names it does not parse.
+ */
 function withFragment(baseIri, fragment) {
-  const trimmed = baseIri.endsWith('#') ? baseIri.slice(0, -1) : baseIri;
-  return `${trimmed}#${fragment}`;
+  const joint = baseIri.endsWith('#') ? '' : baseIri.includes('#') ? '-' : '#';
+  return `${baseIri}${joint}${fragment}`;
 }
 
 function fragmentName(codeIdentifier, index = null) {
-  const base = codeIdentifier.replace(/\[\]$/, '').replace(/\./g, '-');
-  return index === null ? base : `${base}-${index}`;
+  const name = codeIdentifier.replace(/\[\]$/, '').split('.').pop();
+  return index === null ? name : `${name}-${index}`;
 }
 
 function looksLikeIri(v) {
