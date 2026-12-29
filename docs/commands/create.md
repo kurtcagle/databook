@@ -21,6 +21,9 @@ A databook with just a data input file will use the name of that input as the ba
 | Option | Description |
 |---|---|
 | `-C, --config <file>` | Config YAML supplying metabindings, per-input annotations, and optional template path |
+| `--id <iri>` | Document id, used as the subject IRI when the DataBook is pushed (default: generated under `https://w3id.org/databook/`) |
+| `--title <text>` | DataBook title and `#` heading |
+| `--description <text>` | Frontmatter `description`, which also opens the body |
 | `--set <k=v>` | Frontmatter key-value override (repeatable; dot-path notation) |
 | `--template <file>` | Markdown prose template to wrap the generated content |
 | `--format <blocktype>` | Global format fallback for inputs where the extension is ambiguous |
@@ -63,6 +66,12 @@ Templates are resolved in this order:
 ```bash
 # Wrap a single Turtle file
 databook create ontology.ttl
+
+# Name and describe it
+databook create papers.ttl \
+  --id https://example.org/databooks/papers-v1 \
+  --title "Papers" --description "Submitted papers." \
+  -o papers.databook.md
 
 # Wrap multiple files with a config
 databook create ontology.ttl shapes.shacl.ttl -C project.yaml -o output.databook.md

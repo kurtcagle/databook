@@ -14,6 +14,7 @@ import { tmpdir } from 'os';
 import { join, dirname, resolve } from 'path';
 import { spawn } from 'child_process';
 import { loadDataBookFile, fetchFragmentBlock, blockPayload, RDF_LABELS } from '../lib/parser.js';
+import { renderBlock, renderFrontmatter } from '../lib/writer.js';
 import { getProcessor, loadProcessorsConfig } from '../lib/config.js';
 import { frontmatterToTurtle } from '../lib/reify.js';
 import { Parser as N3Parser, Store } from 'n3';
@@ -412,6 +413,11 @@ function toJenaPath(p) {
   return p.replace(/\\/g, '/');
 }
 
+// A stage id is an IRI, so it cannot be used in a file name as it stands.
+function stageSlug(stage) {
+  return stage.id.replace(/[^A-Za-z0-9._-]+/g, '-');
+}
+
 async function executeJenaSparql(stage, inputContent, query, config, tempDir, verbose) {
   if (!config?.command) {
     throw new Error(
@@ -424,8 +430,8 @@ async function executeJenaSparql(stage, inputContent, query, config, tempDir, ve
     );
   }
 
-  const inputFile  = join(tempDir, `${stage.id}-input.ttl`);
-  const queryFile  = join(tempDir, `${stage.id}-query.sparql`);
+  const inputFile  = join(tempDir, `${stageSlug(stage)}-input.ttl`);
+  const queryFile  = join(tempDir, `${stageSlug(stage)}-query.sparql`);
   writeFileSync(inputFile, inputContent ?? '', 'utf8');
   writeFileSync(queryFile, query, 'utf8');
 
@@ -457,8 +463,8 @@ async function executeJenaShacl(stage, inputContent, shapes, config, tempDir, ve
     );
   }
 
-  const inputFile  = join(tempDir, `${stage.id}-input.ttl`);
-  const shapesFile = join(tempDir, `${stage.id}-shapes.ttl`);
+  const inputFile  = join(tempDir, `${stageSlug(stage)}-input.ttl`);
+  const shapesFile = join(tempDir, `${stageSlug(stage)}-shapes.ttl`);
   writeFileSync(inputFile, inputContent ?? '', 'utf8');
   writeFileSync(shapesFile, shapes, 'utf8');
 
@@ -481,9 +487,9 @@ async function executeSaxon(stage, inputContent, payload, config, tempDir, verbo
     );
   }
 
-  const inputFile   = join(tempDir, `${stage.id}-input.xml`);
-  const payloadFile = join(tempDir, `${stage.id}-payload.${mode === 'xslt' ? 'xsl' : 'xq'}`);
-  const outputFile  = join(tempDir, `${stage.id}-output.${stage.outputType ?? 'xml'}`);
+  const inputFile   = join(tempDir, `${stageSlug(stage)}-input.xml`);
+  const payloadFile = join(tempDir, `${stageSlug(stage)}-payload.${mode === 'xslt' ? 'xsl' : 'xq'}`);
+  const outputFile  = join(tempDir, `${stageSlug(stage)}-output.${stage.outputType ?? 'xml'}`);
   writeFileSync(inputFile, inputContent ?? '', 'utf8');
   writeFileSync(payloadFile, payload, 'utf8');
 
@@ -508,7 +514,7 @@ async function executeSparqlAnything(stage, inputContent, query, config, tempDir
     if (!result.ok) throw new Error(`E_PROC_SA_UNREACHABLE: SA endpoint returned ${result.status}`);
     return result.body;
   } else {
-    const queryFile = join(tempDir, `${stage.id}-sa-query.sparql`);
+    const queryFile = join(tempDir, `${stageSlug(stage)}-sa-query.sparql`);
     writeFileSync(queryFile, query, 'utf8');
     const jvmFlags = (config.jvm_flags ?? '-Xmx4g').split(/\s+/).filter(Boolean);
     const args = [...jvmFlags, '-jar', config.jar, '-q', queryFile, '-f', 'Turtle'];
@@ -547,13 +553,7 @@ function assembleOutputDataBook(stages, stageOutputs, sourceDb, processFile, opt
 
   const fmYaml = yaml.dump(frontmatter, { lineWidth: 100 });
   const lines = [
-    '<script language="application/yaml">',
-    '',
-    '---',
-    fmYaml.trimEnd(),
-    '---',
-    '',
-    '</script>',
+    renderFrontmatter(fmYaml),
     '',
     '# Process Output',
     '',
@@ -567,10 +567,7 @@ function assembleOutputDataBook(stages, stageOutputs, sourceDb, processFile, opt
       const label = stage.outputType ?? 'turtle';
       lines.push(`## ${stage.title ?? stage.outputBlock}`);
       lines.push('');
-      lines.push(`\`\`\`${label}`);
-      lines.push(`<!-- databook:id: ${stage.outputBlock} -->`);
-      lines.push(content.trim());
-      lines.push('```');
+      lines.push(renderBlock({ id: stage.outputBlock, label, content: content.trim() }));
       lines.push('');
     }
   }

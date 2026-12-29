@@ -16,6 +16,7 @@ import { basename, resolve }                                   from 'path';
 import crypto                                                  from 'crypto';
 import { writeOutput, atomicWriteEncoded, resolveEncoding }    from '../lib/encoding.js';
 import { loadDataBookFile, blockPayload }                      from '../lib/parser.js';
+import { renderBlock, fileIri } from '../lib/writer.js';
 import { getDefaultEndpoint }                                  from '../lib/config.js';
 import { resolveAuth }                                         from '../lib/auth.js';
 import { resolveServer, listServers, LOCALHOST_FUSEKI, datasetToEndpoints } from '../lib/serverConfig.js';
@@ -165,7 +166,7 @@ function buildWrappedDataBook({ sourceFile, sourceFm, sparqlEndpoint, querySourc
     '  transformer_type: service',
     `  transformer_iri: ${sparqlEndpoint}`,
     '  inputs:',
-    `    - iri: ${sourceFile ? `file://${resolve(sourceFile)}` : 'urn:input:inline'}`,
+    `    - iri: ${sourceFile ? fileIri(resolve(sourceFile)) : 'urn:input:inline'}`,
     '      role: primary',
     `      description: "SPARQL ${queryType} from ${querySourceDesc}"`,
     `  timestamp: ${isoTs}`,
@@ -182,10 +183,7 @@ function buildWrappedDataBook({ sourceFile, sourceFm, sparqlEndpoint, querySourc
     '',
     `Query: \`${querySourceDesc}\` against \`${sparqlEndpoint}\` on ${isoDate}.`,
     '',
-    '```' + blockLabel,
-    `<!-- databook:id: ${blockId} -->`,
-    resultBody.trimEnd(),
-    '```',
+    renderBlock({ id: blockId, label: blockLabel, content: resultBody.trimEnd() }),
     '',
   ].join('\n');
 

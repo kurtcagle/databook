@@ -21,7 +21,7 @@
 import { readFileSync, existsSync } from 'fs';
 import { extname }                  from 'path';
 import { writeOutput, resolveEncoding, atomicWriteEncoded } from '../lib/encoding.js';
-import { loadDataBookFile, parseDataBook } from '../lib/parser.js';
+import { loadDataBookFile, parseDataBook, matchLineEndings } from '../lib/parser.js';
 import yaml from 'js-yaml';
 
 const BUILD_NS = 'https://w3id.org/databook/ns#';
@@ -105,9 +105,12 @@ async function runHeadRead(inputArg, opts) {
     if (!block) die(`E_HEAD_BLOCK_NOT_FOUND: no block with id '${blockId}'`);
     result = blockMetadataResult(block);
   } else {
-    const unresolvedBlocks = db.blocks.filter(b => b.id && !b.role);
-    if (unresolvedBlocks.length > 0 && !quiet) {
-      warn('W_HEAD_ROLE_UNRESOLVED: one or more blocks have no role in process.inputs');
+    // Roles are optional. A block without one is worth mentioning only when
+    // the document gives roles to its other blocks.
+    const givesRoles = (db.frontmatter.process?.inputs ?? []).some(inp => inp?.block_id);
+    const withoutRole = db.blocks.filter(b => b.id && !b.role).map(b => b.id);
+    if (givesRoles && withoutRole.length > 0 && !quiet) {
+      warn(`W_HEAD_ROLE_UNRESOLVED: process.inputs gives no role for: ${withoutRole.join(', ')}`);
     }
     if (!db.frontmatter.id && format === 'turtle' && !quiet) {
       warn('W_HEAD_TURTLE_NO_ID: DataBook has no id field; Turtle output uses file:// URI as subject');
@@ -207,7 +210,7 @@ async function runHeadUpdate(inputArg, opts) {
     quotingType: '"',
   });
 
-  const newDoc = reconstructDocument(raw, newYaml, db);
+  const newDoc = matchLineEndings(reconstructDocument(raw, newYaml, db), raw);
 
   // ── Output ────────────────────────────────────────────────────────────────
   if (dryRun) {
@@ -466,7 +469,7 @@ function escXml(s) {
 function toTurtle(result, databookId, filePath, isBlockMode) {
   const subject = databookId
     ? `<${databookId}>`
-    : `<file://${filePath ?? 'unknown'}>`;
+    : `<file://${encodeURI(filePath ?? 'unknown')}>`;
 
   const prefixes = [
     `@prefix build: <${BUILD_NS}> .`,
@@ -481,7 +484,7 @@ function toTurtle(result, databookId, filePath, isBlockMode) {
     const b = result;
     const blockSubject = databookId
       ? `<${databookId}#${b.id}>`
-      : `<file://${filePath ?? 'unknown'}#${b.id}>`;
+      : `<file://${encodeURI(filePath ?? 'unknown')}#${b.id}>`;
     const triples = [
       `${blockSubject}`,
       `    a build:Block ;`,

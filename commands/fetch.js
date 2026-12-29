@@ -13,6 +13,7 @@ import { writeFileSync } from 'fs';
 import { basename } from 'path';
 import { fetchDatabook, loadRegistry } from '../lib/fetchDatabook.js';
 import { blockPayload } from '../lib/parser.js';
+import { renderBlock } from '../lib/writer.js';
 import { writeOutput, resolveEncoding } from '../lib/encoding.js';
 
 // MIME type → fence label mapping (for --wrap block label inference)
@@ -130,10 +131,10 @@ export async function runFetch(source, opts) {
       '',
       `Source: <${documentIri}#${blockId}>`,
       '',
-      `\`\`\`${block.label}`,
-      `<!-- databook:id: ${blockId} -->`,
-      payload,
-      '```',
+      renderBlock({
+        id: blockId, label: block.info, content: payload,
+        meta: block.all_meta, directives: block.directives,
+      }),
       '',
     ].join('\n');
 

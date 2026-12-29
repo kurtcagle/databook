@@ -11,9 +11,12 @@ import { readFileSync, existsSync } from 'fs';
 import { writeOutput, resolveEncoding } from '../lib/encoding.js';
 import { resolve, basename, extname, dirname } from 'path';
 import { randomUUID } from 'crypto';
+import { fileURLToPath } from 'url';
 import yaml from 'js-yaml';
 import { computeStats } from '../lib/stats.js';
 import { loadDataBookFile } from '../lib/parser.js';
+import { splitBlock } from '../lib/core/read.js';
+import { renderBlock as renderFence, renderFrontmatter, fileIri } from '../lib/writer.js';
 
 // ─── Format detection ─────────────────────────────────────────────────────────
 
@@ -99,7 +102,9 @@ export async function runCreate(inputArgs, opts) {
     quiet       = false,
     force       = false,
     encoding:   encOpt,
+    id:         idOpt,        // --id: explicit document id
     title:      titleOpt,     // --title: explicit title
+    description: descriptionOpt, // --description: frontmatter description
   } = opts;
 
   let enc;
@@ -170,7 +175,9 @@ export async function runCreate(inputArgs, opts) {
             label:       block.label,
             blockId:     block.id,
             role:        block.role ?? inp.role,
-            content:     block.content,
+            content:     splitBlock(block).source,
+            meta:        block.all_meta,
+            directives:  block.directives,
             displayOnly: block.display_only,
           });
         }
@@ -251,7 +258,7 @@ export async function runCreate(inputArgs, opts) {
   defaults.process.inputs = resolvedInputs
     .filter(inp => inp.label !== 'databook')
     .map(inp => ({
-      iri:         `file://${inp.path}`,
+      iri:         fileIri(inp.path),
       role:        inp.role,
       block_id:    inp.blockId,
       description: `Input file: ${basename(inp.path)}`,
@@ -260,6 +267,16 @@ export async function runCreate(inputArgs, opts) {
   // Deep-merge: defaults → config → --set
   const frontmatter = deepMerge(defaults, configFieldsOnly(config));
   applySetOverrides(frontmatter, setOverrides);
+  if (idOpt !== undefined) {
+    if (!/^[^\s<>"{}|\\^`]+$/.test(idOpt)) {
+      die(`E_ID_INVALID: --id '${idOpt}' cannot be used as an IRI; it is empty or has a space or one of <>"{}|\\^\``);
+    }
+    if (!/^[A-Za-z][A-Za-z0-9+.-]*:/.test(idOpt) && !quiet) {
+      warn(`W_ID_NOT_IRI: --id '${idOpt}' is not an absolute IRI, e.g. https://example.org/databooks/${idOpt}`);
+    }
+    frontmatter.id = idOpt;
+  }
+  if (descriptionOpt !== undefined) frontmatter.description = descriptionOpt;
 
   // ── Apply --filepath (or derive from -o) ──────────────────────────────────
   if (filepathOpt) {
@@ -292,7 +309,7 @@ export async function runCreate(inputArgs, opts) {
           : 'untitled';
     const generatedId = `https://w3id.org/databook/${titleSlug}-${uniqueSuffix}-v${frontmatter.version}`;
     frontmatter.id = generatedId;
-    if (!quiet) warn(`W_ID_GENERATED: no id provided; using generated IRI: ${generatedId}`);
+    if (!quiet) warn(`W_ID_GENERATED: no --id option provided; using generated ID (as an IRI): ${generatedId}`);
   }
   if (!frontmatter.title) {
     if (titleOpt) {
@@ -370,7 +387,7 @@ function resolveInputList(cliArgs, configInputs, configFile, globalFormat, noInf
 
   // 1. Config inputs: (in declaration order)
   for (const inp of configInputs) {
-    const absPath = resolve(configDir, inp.path ?? inp.iri?.replace('file://', '') ?? '');
+    const absPath = resolve(configDir, inp.path ?? pathFromIri(inp.iri) ?? '');
     if (!existsSync(absPath)) {
       die(`E_UNRESOLVED_INPUT: input file not found: ${absPath}`);
     }
@@ -422,6 +439,14 @@ function resolveInputList(cliArgs, configInputs, configFile, globalFormat, noInf
   return inputs;
 }
 
+/** The path in a file: IRI, written either encoded or, as older configs do, raw. */
+function pathFromIri(iri) {
+  if (!iri) return null;
+  const raw = iri.replace('file://', '');
+  if (existsSync(raw)) return raw;
+  try { return fileURLToPath(iri); } catch { return raw; }
+}
+
 function generateBlockId(absPath, seen) {
   const stem = basename(absPath, extname(absPath))
     .toLowerCase()
@@ -460,26 +485,21 @@ function assembleDataBook(frontmatter, blocks, templateBody, quiet, bodyContent)
   const cleanFm = orderFrontmatter(removeNulls(frontmatter));
   const fmYaml  = yaml.dump(cleanFm, { lineWidth: 100, quotingType: '"' }).trimEnd();
 
-  const fmBlock = [
-    '---',
-    fmYaml,
-    '---',
-    '',
-  ].join('\n');
+  const fmBlock = renderFrontmatter(fmYaml) + '\n';
 
   // Render template — substitute {{variable}} from frontmatter and
   // {{blocks}} / {{block:id}} / {{body}} markers
   let body = templateBody;
   body = body.replace(/\{\{(\w[\w.]*)\}\}/g, (_, key) => {
     if (key === 'body') return bodyContent ?? '';
-    if (key === 'blocks') return null;  // handled below
+    if (key === 'blocks') return '{{blocks}}';  // handled below
     const val = getNestedValue(cleanFm, key);
     return val != null ? String(val) : `{{${key}}}`;
   });
 
   // Substitute {{blocks}} — all blocks in order
   const allBlocksText = blocks.map(b => renderBlock(b)).join('\n\n');
-  body = body.replace(/\{\{blocks\}\}/g, allBlocksText);
+  body = body.replace(/\{\{blocks\}\}/g, () => allBlocksText);
 
   // Substitute {{block:id}} — specific block by id
   body = body.replace(/\{\{block:([^}]+)\}\}/g, (_, id) => {
@@ -503,13 +523,13 @@ function assembleDataBook(frontmatter, blocks, templateBody, quiet, bodyContent)
 }
 
 function renderBlock(block) {
-  const lines = [
-    `\`\`\`${block.label}`,
-    `<!-- databook:id: ${block.blockId} -->`,
-    block.content,
-    '```',
-  ];
-  return lines.join('\n');
+  return renderFence({
+    id:         block.blockId,
+    label:      block.label,
+    content:    block.content,
+    meta:       block.meta,
+    directives: block.directives,
+  });
 }
 
 function buildDefaultTemplate(blocks, frontmatter, bodyContent) {

@@ -28,6 +28,9 @@ import { readFileSync } from 'fs';
 import { writeOutput, resolveEncoding } from '../lib/encoding.js';
 import { resolve, extname } from 'path';
 import { loadDataBookFile, parseDataBook, blockPayload } from '../lib/parser.js';
+import { renderBlock } from '../lib/writer.js';
+import { annotationLines } from '../lib/core/write.js';
+import { splitBlock } from '../lib/core/read.js';
 import { convert, resolveFormat } from '../lib/convert.js';
 
 // Map fence labels to conventional file extensions
@@ -172,7 +175,8 @@ export async function runExtract(inputArg, opts) {
   }
 
   // ── Extract content ────────────────────────────────────────────────────────
-  const content = withMetadata ? block.content : blockPayload(block);
+  // With --fence the annotations go above the fence, not into the content.
+  const content = withMetadata && !fence ? withAnnotations(block) : blockPayload(block);
 
   // ── Info to stderr ─────────────────────────────────────────────────────────
   if (!quiet) {
@@ -212,10 +216,10 @@ export async function runExtract(inputArg, opts) {
   if (!output.endsWith('\n')) output += '\n';
 
   if (fence) {
-    output = `\`\`\`${block.label}\n` +
-             `<!-- databook:id: ${blockId} -->\n` +
-             content2.trimEnd() + '\n' +
-             '```\n';
+    output = renderBlock({
+      id: blockId, label: outputLabel, content: content2.trimEnd(),
+      ...(withMetadata ? { meta: block.all_meta, directives: block.directives } : {}),
+    }) + '\n';
   }
 
   // ── Write output ───────────────────────────────────────────────────────────
@@ -230,6 +234,12 @@ export async function runExtract(inputArg, opts) {
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
+
+/** The block's annotation lines and source, wherever the annotations stand. */
+function withAnnotations(block) {
+  if (block.lines.start === block.lines.open) return block.content;
+  return [...annotationLines(block.all_meta), splitBlock(block).source].join('\n');
+}
 
 /**
  * Resolve the output file path.

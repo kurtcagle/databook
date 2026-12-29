@@ -29,7 +29,8 @@
 import { readFileSync, existsSync } from 'fs';
 import { extname }                  from 'path';
 import { writeOutput, resolveEncoding, atomicWriteEncoded } from '../lib/encoding.js';
-import { parseDataBook }            from '../lib/parser.js';
+import { parseDataBook, documentLines, matchLineEndings, namedRanges } from '../lib/parser.js';
+import { renderBlock }              from '../lib/writer.js';
 
 // ─── Extension → fence-language map ──────────────────────────────────────────
 
@@ -142,30 +143,31 @@ export async function runInsert(inputArg, dataFile, opts) {
 
   // ── Build block lines ─────────────────────────────────────────────────────
   // Annotations go BEFORE the opening fence (spec-canonical form).
-  const blockLines = [
-    `<!-- databook:id: ${blockId} -->`,
-    `<!-- databook:source: ${dataFile} -->`,
-    `\`\`\`${lang}`,
-    dataContent.trimEnd(),
-    '```',
-  ];
+  // Overwriting keeps the annotations and directives the block already had.
+  const blockLines = renderBlock({
+    id:         blockId,
+    label:      lang,
+    content:    dataContent.trimEnd(),
+    meta:       { ...collision?.all_meta, source: dataFile },
+    directives: collision?.directives,
+  }).split('\n');
 
   // ── Build prose lines ─────────────────────────────────────────────────────
   const proseLines = prose ? ['', prose, ''] : [];
 
   // ── Apply to document ─────────────────────────────────────────────────────
-  const lines = raw.split('\n');
-  const bodyStart = findBodyStart(lines);
+  const lines = documentLines(raw);
+  const { bodyStart } = db;
   let result;
 
   if (collision && force) {
-    result = overwriteBlock(lines, blockId, blockLines, proseLines, bodyStart, quiet);
+    result = overwriteBlock(lines, blockId, blockLines, proseLines, db, quiet);
   } else {
-    result = spliceBlock(lines, blockLines, proseLines, db, beforeId, afterId, bodyStart);
+    result = spliceBlock(lines, blockLines, proseLines, db, beforeId, afterId);
   }
 
   // ── Output ────────────────────────────────────────────────────────────────
-  writeResult(result, outputOpt ?? inputArg, dryRun, enc);
+  writeResult(matchLineEndings(result, raw), outputOpt ?? inputArg, dryRun, enc);
   if (!dryRun && !quiet) {
     const verb = collision ? 'replaced' : 'inserted';
     process.stderr.write(`info: block '${blockId}' ${verb} in ${outputOpt ?? inputArg}\n`);
@@ -213,17 +215,17 @@ async function runProseInsert(inputArg, opts, enc) {
   if (!db) die(`E_INSERT_NO_FRONTMATTER: not a valid DataBook: ${inputArg}`);
 
   const prose = resolveProse(markdownOpt);
-  const lines = raw.split('\n');
-  const bodyStart = findBodyStart(lines);
+  const lines = documentLines(raw);
+  const { bodyStart } = db;
 
   let result;
   switch (mode) {
     case 'prepend': result = proseModePrepend(lines, prose, bodyStart); break;
-    case 'replace': result = proseModeReplace(lines, prose, bodyStart); break;
+    case 'replace': result = proseModeReplace(lines, prose, bodyStart, db); break;
     default:        result = proseModeAppend(lines, prose, bodyStart);  break;
   }
 
-  writeResult(result, outputOpt ?? inputArg, dryRun, enc);
+  writeResult(matchLineEndings(result, raw), outputOpt ?? inputArg, dryRun, enc);
   if (!dryRun && !quiet) {
     process.stderr.write(`info: prose ${mode}ed in ${outputOpt ?? inputArg}\n`);
   }
@@ -263,11 +265,10 @@ function proseModePrepend(lines, prose, bodyStart) {
  * Replace: strip all non-block prose; reconstruct body as new prose followed
  * by all named blocks in their original order.
  *
- * Named blocks include their adjacent annotation lines (<!-- databook:* -->)
- * immediately preceding the fence.
+ * Named blocks include the annotation and directive lines above the fence.
  */
-function proseModeReplace(lines, prose, bodyStart) {
-  const ranges = scanBlockRanges(lines, bodyStart);
+function proseModeReplace(lines, prose, bodyStart, db) {
+  const ranges = namedRanges(db);
   const header = lines.slice(0, bodyStart);
 
   const blockChunks = ranges.map(r =>
@@ -314,8 +315,8 @@ function writeResult(result, outPath, dryRun, enc) {
  * Splice a new block into the document at the correct position.
  * Position is determined by --before, --after, or end-of-body (default).
  */
-function spliceBlock(lines, blockLines, proseLines, db, beforeId, afterId, bodyStart) {
-  const ranges = scanBlockRanges(lines, bodyStart);
+function spliceBlock(lines, blockLines, proseLines, db, beforeId, afterId) {
+  const ranges = namedRanges(db);
 
   if (beforeId) {
     const r = ranges.find(x => x.id === beforeId);
@@ -346,8 +347,8 @@ function spliceBlock(lines, blockLines, proseLines, db, beforeId, afterId, bodyS
  * Replaces from the first annotation line through the closing fence.
  * If proseLines are provided they are prepended immediately before the annotations.
  */
-function overwriteBlock(lines, blockId, blockLines, proseLines, bodyStart, quiet) {
-  const ranges = scanBlockRanges(lines, bodyStart);
+function overwriteBlock(lines, blockId, blockLines, proseLines, db, quiet) {
+  const ranges = namedRanges(db);
   const r = ranges.find(x => x.id === blockId);
   if (!r) {
     die(`E_INSERT_BLOCK_NOT_FOUND: block '${blockId}' not found for overwrite`);
@@ -365,100 +366,6 @@ function overwriteBlock(lines, blockId, blockLines, proseLines, bodyStart, quiet
   }
 
   return [...before, ...insert, '', ...after].join('\n');
-}
-
-// ─── Document scanning ────────────────────────────────────────────────────────
-
-const RE_FENCE_OPEN  = /^```([\w][\w.\-+]*)\s*$/;
-const RE_FENCE_CLOSE = /^```\s*$/;
-const RE_META        = /^<!--\s*databook:([\w-]+):\s*(.*?)\s*-->\s*$/;
-const RE_YAML_DELIM  = /^---\s*$/;
-const RE_SCRIPT_OPEN = /^<script\s+language=["']application\/yaml["']\s*>\s*$/;
-const RE_SCRIPT_CLOSE= /^<\/script>\s*$/;
-
-/**
- * Scan body lines and return an array of { id, startLine, endLine }
- * for all named blocks.  Line numbers are absolute (0-indexed from document start).
- *
- * Annotations are now the spec-canonical form: <!-- databook:key: value -->
- * on lines immediately BEFORE the opening fence, not inside the block.
- *
- * For backwards compatibility, annotations inside the block (old format) are
- * also recognised and the block is still identified, but startLine in that
- * case points to the fence opener itself.
- *
- * startLine = first adjacent annotation line (or fence line if none)
- * endLine   = closing fence line
- */
-function scanBlockRanges(lines, bodyStart) {
-  const ranges = [];
-  let i = bodyStart;
-
-  while (i < lines.length) {
-    const fenceMatch = RE_FENCE_OPEN.exec(lines[i]);
-    if (!fenceMatch) { i++; continue; }
-
-    const fenceLine = i;
-
-    // ── Look backwards for adjacent annotations (canonical form) ───────────
-    let annotStart = fenceLine;
-    const outerMeta = {};
-    let j = fenceLine - 1;
-    while (j >= bodyStart) {
-      const m = RE_META.exec(lines[j]);
-      if (!m) break;
-      outerMeta[m[1]] = m[2].trim();
-      annotStart = j;
-      j--;
-    }
-
-    // ── Scan inside fence for annotations (legacy compatibility) ───────────
-    i = fenceLine + 1;
-    const innerMeta = {};
-    while (i < lines.length) {
-      if (RE_FENCE_CLOSE.test(lines[i])) break;
-      const m = RE_META.exec(lines[i]);
-      if (m) innerMeta[m[1]] = m[2].trim();
-      i++;
-    }
-
-    const endLine = i; // closing ``` line
-    i++;               // advance past closing fence
-
-    // Outer annotations take precedence over inner ones
-    const meta = { ...innerMeta, ...outerMeta };
-
-    if (meta['id']) {
-      ranges.push({ id: meta['id'], startLine: annotStart, endLine });
-    }
-  }
-
-  return ranges;
-}
-
-/**
- * Find the 0-indexed line number of the first body line (after frontmatter).
- * Mirrors the logic in lib/parser.js.
- */
-function findBodyStart(lines) {
-  let i = 0;
-  while (i < lines.length && lines[i].trim() === '') i++;
-
-  if (i < lines.length && RE_YAML_DELIM.test(lines[i])) {
-    i++;
-    while (i < lines.length && !RE_YAML_DELIM.test(lines[i])) i++;
-    return i + 1; // line after closing ---
-  }
-
-  for (let j = 0; j < lines.length; j++) {
-    if (RE_SCRIPT_OPEN.test(lines[j].trim())) {
-      for (let k = j + 1; k < lines.length; k++) {
-        if (RE_SCRIPT_CLOSE.test(lines[k].trim())) return k + 1;
-      }
-    }
-  }
-
-  return 0; // no frontmatter: treat whole file as body
 }
 
 // ─── Utilities ────────────────────────────────────────────────────────────────

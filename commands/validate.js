@@ -19,6 +19,7 @@ import { execFileSync }                                          from 'child_pro
 import crypto                                                    from 'crypto';
 import { writeOutput, atomicWriteEncoded, resolveEncoding }      from '../lib/encoding.js';
 import { loadDataBookFile, blockPayload, PUSHABLE_LABELS }       from '../lib/parser.js';
+import { renderBlock, fileIri } from '../lib/writer.js';
 import { resolveAuth }                                           from '../lib/auth.js';
 import { resolveServer, LOCALHOST_FUSEKI, datasetToEndpoints }   from '../lib/serverConfig.js';
 import { sparqlQuery, checkResponse }                             from '../lib/gsp.js';
@@ -289,10 +290,10 @@ function buildWrappedDataBook({ source, fm, shapesRef, reportText, formatOpt, ha
     '  transformer_type: service',
     '  transformer_iri: urn:shacl:local',
     '  inputs:',
-    `    - iri: file://${resolve(source)}`,
+    `    - iri: ${fileIri(resolve(source))}`,
     '      role: primary',
     `      description: "Source DataBook: ${fm.title ?? basename(source)}"`,
-    `    - iri: ${shapesRef.includes('://') ? shapesRef : `file://${resolve(shapesRef.split('#')[0])}`}`,
+    `    - iri: ${shapesRef.includes('://') ? shapesRef : fileIri(resolve(shapesRef.split('#')[0]))}`,
     '      role: constraint',
     `      description: "SHACL shapes: ${shapesRef}"`,
     `  timestamp: ${isoTs}`,
@@ -310,10 +311,7 @@ function buildWrappedDataBook({ source, fm, shapesRef, reportText, formatOpt, ha
     `Status: **${status}**`,
     `Validated: \`${source}\` against \`${shapesRef}\` on ${isoDate}.`,
     '',
-    '```' + blockLabel,
-    '<!-- databook:id: shacl-report -->',
-    reportText.trimEnd(),
-    '```',
+    renderBlock({ id: 'shacl-report', label: blockLabel, content: reportText.trimEnd() }),
     '',
   ].join('\n');
 

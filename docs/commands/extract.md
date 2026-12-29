@@ -23,7 +23,7 @@ Use `--list` to enumerate all named blocks without extracting content.
 | `-b, --block-id <id>` | Block to extract (overridden by `#fragment` syntax in input path) |
 | `-o, --output <path>` | Output file. Use `"."` to auto-name from block-id + label extension |
 | `--with-metadata` | Include `<!-- databook:* -->` annotation comment lines in output |
-| `--fence` | Wrap output in fence markers (` ``` label ``` `) |
+| `--fence` | Wrap output in fence markers, with the block id above them, ready to paste into a DataBook |
 | `--type` | Print the block's Content-Type to stderr |
 | `--encoding <enc>` | Output encoding: `utf8` (default), `utf8bom`, `utf16` |
 | `--to <format>` | Convert extracted content to another format before output |

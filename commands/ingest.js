@@ -27,6 +27,7 @@ import yaml   from 'js-yaml';
 import { Parser as N3Parser } from 'n3';
 import { writeOutput, atomicWriteEncoded, resolveEncoding } from '../lib/encoding.js';
 import { parseAdjacentAnnotation, serializeAdjacentAnnotation } from '../lib/parser.js';
+import { fileIri } from '../lib/writer.js';
 
 // ── Content-type table ────────────────────────────────────────────────────────
 
@@ -447,7 +448,7 @@ function buildFrontmatter(sourceFm, blocks, sourceName, opts) {
     transformer_iri: 'https://w3id.org/databook/cli#ingest',
     timestamp: isoTs,
     inputs: [{
-      iri: opts.sourceIri ?? `file://${path.resolve(sourceName !== 'stdin' ? sourceName : 'stdin')}`,
+      iri: opts.sourceIri ?? fileIri(path.resolve(sourceName !== 'stdin' ? sourceName : 'stdin')),
       role: 'primary',
       description: `Source Markdown file: ${sourceName}`,
     }],
