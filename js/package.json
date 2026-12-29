@@ -1,6 +1,6 @@
 {
   "name": "databook-cli",
-  "version": "1.5.0",
+  "version": "2.0.0-dev.0",
   "description": "DataBook CLI — inspect, push, pull, and process DataBook semantic documents",
   "type": "module",
   "bin": {
@@ -16,7 +16,8 @@
     "commander": "^12.1.0",
     "js-yaml": "^4.1.0",
     "jsonld": "^9.0.0",
-    "n3": "^1.22.0"
+    "n3": "^2.13.0",
+    "oxigraph": "^0.5.14"
   },
   "engines": {
     "node": ">=18.0.0"

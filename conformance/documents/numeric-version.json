@@ -1,0 +1,10 @@
+{
+  "document": "https://example.org/databooks/numeric-version",
+  "frontmatter": "id: https://example.org/databooks/numeric-version\ntitle: 12:30\ntype: databook\nversion: 2.0",
+  "segments": [
+    {
+      "iri": "https://example.org/databooks/numeric-version#p-f752d73d48",
+      "prose": "The version is a number, and keeps its point. The title is not a string in YAML 1.1, so the description has none."
+    }
+  ]
+}
