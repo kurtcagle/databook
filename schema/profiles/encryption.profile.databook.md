@@ -30,7 +30,7 @@ process:
   transformer_type: llm
   transformer_iri: https://api.anthropic.com/v1/models/claude-sonnet-5
   inputs:
-    - iri: https://github.com/kurtcagle/databook/blob/main/SPEC.md
+    - iri: https://github.com/kurtcagle/databook/blob/main/spec/SPEC.md
       role: template
       description: "SPEC.md S13, Encryption Profile -- the design this descriptor documents; already the first profile the spec defines, per the primer S4.7."
   timestamp: 2026-09-07T23:00:00Z

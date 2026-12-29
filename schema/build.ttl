@@ -16,7 +16,7 @@
     dct:created    "2026-04-25"^^xsd:date ;
     dct:creator    <https://holongraph.com/people/kurt-cagle> ;
     owl:versionIRI <https://w3id.org/databook/ns/1.1#> ;
-    rdfs:seeAlso   <https://github.com/kurtcagle/databook/blob/main/SPEC.md> .
+    rdfs:seeAlso   <https://github.com/kurtcagle/databook/blob/main/spec/SPEC.md> .
 
 # ── Document classes ───────────────────────────────────────────────────────────
 

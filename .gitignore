@@ -1,6 +1,10 @@
 node_modules/
-implementations/js/node_modules/
-implementations/js/processors.toml
+# npm pack copies these into js/ and takes them out again
+js/schema/
+js/LICENSE
+__pycache__/
+*.egg-info/
+.venv/
 .DS_Store
 *.env
 *.log

@@ -1,0 +1,246 @@
+{
+  "examples/minimal.databook.md": {
+    "id": "https://w3id.org/databook/examples/minimal-v1",
+    "frontmatter_keys": 6,
+    "blocks": [
+      {"id":"primary-block","label":"turtle","role":null,"display_only":false,"meta":{},"directives":{},"lines":3,"sha256":"ce0d660c2f64ca5c"}
+    ]
+  },
+  "examples/parameterised-queries.databook.md": {
+    "id": "https://w3id.org/databook/examples/parameterised-queries-v1",
+    "frontmatter_keys": 12,
+    "blocks": [
+      {"id":"colour-taxonomy-block","label":"turtle","role":null,"display_only":false,"meta":{},"directives":{},"lines":25,"sha256":"b65e465fb5f4c94f"},
+      {"id":"select-by-broader","label":"sparql","role":null,"display_only":false,"meta":{"param":"broaderConcept type=IRI default=colour:WarmColour"},"directives":{},"lines":9,"sha256":"0f9acac86718b765"},
+      {"id":"describe-concept","label":"sparql","role":null,"display_only":false,"meta":{"param":"conceptIRI type=IRI required"},"directives":{},"lines":10,"sha256":"a9c66b76141f1bbe"},
+      {"id":"select-by-multiple-broader","label":"sparql","role":null,"display_only":false,"meta":{"param":"broaderConcept type=IRI default=colour:WarmColour"},"directives":{},"lines":9,"sha256":"f1aefec6adce117b"}
+    ]
+  },
+  "examples/pipeline-manifest.databook.md": {
+    "id": "https://w3id.org/databook/examples/pipeline-manifest-v1",
+    "frontmatter_keys": 11,
+    "blocks": [
+      {"id":"pipeline-manifest","label":"manifest","role":null,"display_only":false,"meta":{},"directives":{},"lines":34,"sha256":"03b1a98eac21681a"},
+      {"id":"select-dependents","label":"sparql","role":null,"display_only":false,"meta":{"param":"changedSource type=IRI default=db:raw-vocabulary-csv"},"directives":{},"lines":7,"sha256":"0d004fe8756384dc"},
+      {"id":"select-closure","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":7,"sha256":"6b6e688939064a48"},
+      {"id":"validate-type-compat","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":8,"sha256":"ca742b18fef1f003"},
+      {"id":null,"label":"bash","role":null,"display_only":true,"meta":{},"directives":{},"lines":2,"sha256":"37f45ed1452e769c"}
+    ]
+  },
+  "examples/processor-registry.databook.md": {
+    "id": "https://w3id.org/databook/examples/processor-registry-v1",
+    "frontmatter_keys": 11,
+    "blocks": [
+      {"id":"processor-catalogue","label":"processor-registry","role":null,"display_only":false,"meta":{},"directives":{},"lines":48,"sha256":"7d2b9501a4cdaef1"},
+      {"id":"select-active-processors","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":10,"sha256":"03fb88f0c7c70f35"},
+      {"id":"select-by-type","label":"sparql","role":null,"display_only":false,"meta":{"param":"processorType type=xsd:string default=\"sparql\""},"directives":{},"lines":11,"sha256":"587bf412aee39d7b"},
+      {"id":null,"label":"yaml","role":null,"display_only":false,"meta":{},"directives":{},"lines":7,"sha256":"1e6cc3f3070889b8"}
+    ]
+  },
+  "examples/rdf12-reification.databook.md": {
+    "id": "https://w3id.org/databook/examples/rdf12-reification-v1",
+    "frontmatter_keys": 12,
+    "blocks": [
+      {"id":"colour-taxonomy-annotated","label":"turtle12","role":null,"display_only":false,"meta":{"graph":"https://w3id.org/databook/examples/rdf12-reification-v1#graph"},"directives":{},"lines":59,"sha256":"f235e3706a790e1a"},
+      {"id":"select-annotations","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":14,"sha256":"82562f07e76b9956"}
+    ]
+  },
+  "examples/shacl-shapes.databook.md": {
+    "id": "https://w3id.org/databook/examples/shacl-shapes-v1",
+    "frontmatter_keys": 12,
+    "blocks": [
+      {"id":"core-shapes","label":"shacl","role":null,"display_only":false,"meta":{},"directives":{},"lines":68,"sha256":"9ecf25271cbd7652"},
+      {"id":"select-violations","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":10,"sha256":"1da906b41a0d3ead"},
+      {"id":"ask-conforms","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":5,"sha256":"ec8e585cef2470f7"},
+      {"id":null,"label":"yaml","role":null,"display_only":false,"meta":{},"directives":{},"lines":4,"sha256":"e68283d19f3cf874"}
+    ]
+  },
+  "examples/skos-taxonomy.databook.md": {
+    "id": "https://w3id.org/databook/examples/colour-taxonomy-v1",
+    "frontmatter_keys": 12,
+    "blocks": [
+      {"id":"colour-taxonomy-block","label":"turtle","role":null,"display_only":false,"meta":{"graph":"https://w3id.org/databook/examples/colour-taxonomy-v1#graph"},"directives":{},"lines":26,"sha256":"fe5c11f512f21c1d"},
+      {"id":"select-all-concepts","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":12,"sha256":"0121061386dd696d"},
+      {"id":"construct-hierarchy","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":13,"sha256":"e243e104bce2afa1"}
+    ]
+  },
+  "examples/transformer-library.databook.md": {
+    "id": "https://w3id.org/databook/examples/transformer-library-v1",
+    "frontmatter_keys": 11,
+    "blocks": [
+      {"id":"transform-catalogue","label":"transformer-library","role":null,"display_only":false,"meta":{},"directives":{},"lines":32,"sha256":"d879b8b62737ac1f"},
+      {"id":"extract-top-concepts","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":16,"sha256":"e64a7e0c16ddfccd"},
+      {"id":"flatten-hierarchy","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":15,"sha256":"94929e0b0365e648"},
+      {"id":"extract-labels-csv","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":8,"sha256":"61fed7f67183c149"},
+      {"id":"add-skos-inscheme","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":10,"sha256":"18c075a1ddcabe8a"},
+      {"id":null,"label":"yaml","role":null,"display_only":false,"meta":{},"directives":{},"lines":7,"sha256":"ccca978695418669"}
+    ]
+  },
+  "conformance/older-forms/calibration-gap-analysis.databook.md": {
+    "id": "urn:databook:prompt-response:c06892d9",
+    "frontmatter_keys": 7,
+    "blocks": [
+      {"id":"source-prompt","label":"prompt","role":null,"display_only":false,"meta":{},"directives":{},"lines":1,"sha256":"0cfb7bc306af2580"},
+      {"id":"prompt-response","label":"markdown","role":null,"display_only":false,"meta":{},"directives":{},"lines":38,"sha256":"7b369add15659b25"},
+      {"id":null,"label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":20,"sha256":"652d43179b2d4688"},
+      {"id":null,"label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":15,"sha256":"712291bfe1813689"},
+      {"id":null,"label":"turtle","role":null,"display_only":false,"meta":{},"directives":{},"lines":12,"sha256":"93456add66f17abc"}
+    ]
+  },
+  "conformance/older-forms/directives.databook.md": {
+    "id": "https://w3id.org/databook/test/directives",
+    "frontmatter_keys": 7,
+    "blocks": [
+      {"id":"conventional","label":"turtle","role":null,"display_only":true,"meta":{"label":"Conventional zone ordering"},"directives":{"mode":"printed"},"lines":2,"sha256":"053170084bf394d8"},
+      {"id":"multi","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{"mode":"executed","endpoint":"<urn:jena:local>","cache":"true","authority":"<urn:org:test>","version":"1.2.0"},"lines":1,"sha256":"d7c535ba6bdaf5bd"},
+      {"id":"unordered","label":"turtle","role":null,"display_only":true,"meta":{},"directives":{"mode":"hidden"},"lines":2,"sha256":"10813237ce3d6644"},
+      {"id":"plain","label":"turtle","role":null,"display_only":false,"meta":{},"directives":{},"lines":2,"sha256":"11fe82c6e007df82"},
+      {"id":null,"label":"turtle","role":null,"display_only":false,"meta":{},"directives":{},"lines":2,"sha256":"9204b3c4a1ca2189"},
+      {"id":"inside","label":"turtle","role":null,"display_only":false,"meta":{},"directives":{},"lines":3,"sha256":"27f49ebd4cfbf75a"}
+    ]
+  },
+  "conformance/older-forms/mode-display-only.databook.md": {
+    "id": "https://w3id.org/databook/test/mode-display-only",
+    "frontmatter_keys": 7,
+    "blocks": [
+      {"id":"printed-turtle","label":"turtle","role":null,"display_only":true,"meta":{},"directives":{"mode":"printed"},"lines":2,"sha256":"053170084bf394d8"},
+      {"id":"hidden-sparql","label":"sparql","role":null,"display_only":true,"meta":{},"directives":{"mode":"hidden"},"lines":1,"sha256":"dab3891081bcd398"},
+      {"id":"reference-shacl","label":"shacl","role":null,"display_only":true,"meta":{},"directives":{"mode":"reference"},"lines":1,"sha256":"00d454715c5d88f0"},
+      {"id":"executed-sparql","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{"mode":"executed","endpoint":"<urn:jena:local>"},"lines":1,"sha256":"d7c535ba6bdaf5bd"},
+      {"id":"rendered-mermaid","label":"mermaid","role":null,"display_only":false,"meta":{},"directives":{"mode":"rendered"},"lines":1,"sha256":"2092198992edae9c"},
+      {"id":"legacy-key","label":"turtle","role":null,"display_only":true,"meta":{"display-only":"true"},"directives":{},"lines":2,"sha256":"10813237ce3d6644"},
+      {"id":"python-no-mode","label":"python","role":null,"display_only":true,"meta":{},"directives":{},"lines":1,"sha256":"957e13c0732e48fd"}
+    ]
+  },
+  "conformance/older-forms/observatory-output.databook-output.md": {
+    "id": "https://w3id.org/databook/test/observatory-v1-output",
+    "frontmatter_keys": 6,
+    "blocks": [
+      {"id":"output","label":"turtle","role":null,"display_only":false,"meta":{},"directives":{},"lines":8,"sha256":"cabecff4ca0d3223"}
+    ]
+  },
+  "conformance/older-forms/observatory.2.databook.md": {
+    "id": "https://w3id.org/databook/test/observatory-v1#reconstructed-2026-04-27T17-50-00-239Z",
+    "frontmatter_keys": 8,
+    "blocks": [
+      {"id":"reconstructed-payload","label":"turtle","role":null,"display_only":false,"meta":{"graph":"https://w3id.org/databook/test/observatory-v1#primary-graph"},"directives":{},"lines":104,"sha256":"1e5f1c5a3272868a"}
+    ]
+  },
+  "conformance/older-forms/observatory.3.databook.md": {
+    "id": "https://w3id.org/databook/test/observatory-v1",
+    "frontmatter_keys": 12,
+    "blocks": [
+      {"id":"primary-graph","label":"turtle","role":"primary","display_only":false,"meta":{},"directives":{},"lines":69,"sha256":"fadbc7f08f059a66"},
+      {"id":"observatory-shapes","label":"shacl","role":"constraint","display_only":false,"meta":{},"directives":{},"lines":62,"sha256":"112d0ca1854386e8"},
+      {"id":"sensor-construct","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":18,"sha256":"15195735e06faff3"},
+      {"id":"typed-select","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":13,"sha256":"3a1fceeedba28f6e"},
+      {"id":"refresh-calibration","label":"sparql-update","role":null,"display_only":false,"meta":{},"directives":{},"lines":12,"sha256":"843033963e9e2b20"}
+    ]
+  },
+  "conformance/older-forms/observatory.databook.md": {
+    "id": "https://w3id.org/databook/test/observatory-v1",
+    "frontmatter_keys": 12,
+    "blocks": [
+      {"id":"primary-graph","label":"turtle","role":"primary","display_only":false,"meta":{},"directives":{},"lines":69,"sha256":"fadbc7f08f059a66"},
+      {"id":"observatory-shapes","label":"shacl","role":"constraint","display_only":false,"meta":{},"directives":{},"lines":62,"sha256":"112d0ca1854386e8"},
+      {"id":"sensor-construct","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":18,"sha256":"15195735e06faff3"},
+      {"id":"typed-select","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":10,"sha256":"acaef7ada6c56e54"},
+      {"id":"refresh-calibration","label":"sparql-update","role":null,"display_only":false,"meta":{},"directives":{},"lines":12,"sha256":"843033963e9e2b20"}
+    ]
+  },
+  "conformance/older-forms/pipeline.databook.md": {
+    "id": "https://w3id.org/databook/test/pipeline-v1",
+    "frontmatter_keys": 10,
+    "blocks": [
+      {"id":null,"label":"bash","role":null,"display_only":true,"meta":{},"directives":{},"lines":2,"sha256":"2f7fd0d5dac99e04"},
+      {"id":"stage-catalogue","label":"processor-registry","role":null,"display_only":false,"meta":{},"directives":{},"lines":47,"sha256":"f119f7a83b0f0a5b"},
+      {"id":"extract-sensors-query","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":20,"sha256":"ba8e587d32cde51e"},
+      {"id":"sensor-validation-shapes","label":"shacl","role":null,"display_only":false,"meta":{},"directives":{},"lines":29,"sha256":"9293705674d75b48"}
+    ]
+  },
+  "conformance/older-forms/pre-v1.databook.md": {
+    "id": "https://w3id.org/databook/test/pre-v1-legacy",
+    "frontmatter_keys": 8,
+    "blocks": [
+      {"id":"legacy-graph","label":"turtle","role":null,"display_only":false,"meta":{},"directives":{},"lines":9,"sha256":"c99832a6e853b40b"}
+    ]
+  },
+  "conformance/older-forms/prefixed-keys.databook.md": {
+    "id": "https://w3id.org/databook/test/prefixed-keys",
+    "frontmatter_keys": 7,
+    "blocks": [
+      {"id":"core-and-holon","label":"turtle","role":null,"display_only":false,"meta":{"holon:layer":"L2"},"directives":{},"lines":2,"sha256":"053170084bf394d8"},
+      {"id":"two-prefixes","label":"turtle","role":null,"display_only":false,"meta":{"holon:layer":"L3","okf:something":"value"},"directives":{},"lines":2,"sha256":"10813237ce3d6644"},
+      {"id":"prefix-then-directive","label":"turtle","role":null,"display_only":true,"meta":{"holon:layer":"L2"},"directives":{"mode":"hidden"},"lines":2,"sha256":"11fe82c6e007df82"},
+      {"id":"core-only","label":"turtle","role":null,"display_only":false,"meta":{"label":"plain core block"},"directives":{},"lines":2,"sha256":"9204b3c4a1ca2189"}
+    ]
+  },
+  "conformance/older-forms/queries.databook.md": {
+    "id": "https://w3id.org/databook/test/queries-v1",
+    "frontmatter_keys": 10,
+    "blocks": [
+      {"id":"all-sensors","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":20,"sha256":"0e959b1d9f41cbe1"},
+      {"id":"all-observations","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":18,"sha256":"32e446b1b0920990"},
+      {"id":"sensor-summary","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":13,"sha256":"17860df869d271a1"},
+      {"id":"sensors-by-property","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":10,"sha256":"c936516ae26b6838"},
+      {"id":"uncalibrated-sensors","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":11,"sha256":"c3604f12696ef218"},
+      {"id":"graph-stats","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":9,"sha256":"259544fa8672d8db"}
+    ]
+  },
+  "conformance/older-forms/rdfxml-to-html-xslt.databook.md": {
+    "id": "https://w3id.org/databook/test/rdfxml-to-html-xslt-v1",
+    "frontmatter_keys": 11,
+    "blocks": [
+      {"id":null,"label":"bash","role":null,"display_only":true,"meta":{},"directives":{},"lines":6,"sha256":"9eb75bc7616ffaac"},
+      {"id":"transform-catalogue","label":"transformer-library","role":null,"display_only":false,"meta":{},"directives":{},"lines":14,"sha256":"f69063f528b36af6"},
+      {"id":"rdfxml-to-html","label":"xslt","role":null,"display_only":false,"meta":{},"directives":{},"lines":456,"sha256":"03c93b2250758b9f"}
+    ]
+  },
+  "conformance/older-forms/sensors-v1.databook.md": {
+    "id": "https://w3id.org/databook/test/sensors-v1",
+    "frontmatter_keys": 11,
+    "blocks": [
+      {"id":"sensor-graph","label":"turtle","role":null,"display_only":false,"meta":{},"directives":{},"lines":20,"sha256":"f3551574888d8eef"},
+      {"id":"sensor-shapes","label":"shacl","role":null,"display_only":false,"meta":{},"directives":{},"lines":16,"sha256":"00b503cc7d25aae1"},
+      {"id":"sensor-construct","label":"sparql","role":null,"display_only":false,"meta":{},"directives":{},"lines":13,"sha256":"84278a2a3bcdce1b"}
+    ]
+  },
+  "conformance/older-forms/shapes.databook.md": {
+    "id": "https://w3id.org/databook/test/shapes-v1",
+    "frontmatter_keys": 10,
+    "blocks": [
+      {"id":"observatory-shapes","label":"shacl","role":null,"display_only":false,"meta":{},"directives":{},"lines":67,"sha256":"ff3016166bb4b72e"},
+      {"id":"sensor-shapes","label":"shacl","role":null,"display_only":false,"meta":{},"directives":{},"lines":22,"sha256":"2bf6539a46410c5b"},
+      {"id":"calibration-shapes","label":"shacl","role":null,"display_only":false,"meta":{},"directives":{},"lines":15,"sha256":"8a6200c867712f9c"}
+    ]
+  },
+  "conformance/older-forms/sparql-output.databook.md": {
+    "id": "https://w3id.org/databook/test/observatory-v1-output",
+    "frontmatter_keys": 6,
+    "blocks": [
+      {"id":"output","label":"turtle","role":null,"display_only":false,"meta":{},"directives":{},"lines":99,"sha256":"304c0492bf4c34a3"}
+    ]
+  },
+  "conformance/older-forms/test-rdfxml.databook.md": {
+    "id": "https://w3id.org/databook/test/rdfxml-hga-vocab-v1",
+    "frontmatter_keys": 12,
+    "blocks": [
+      {"id":null,"label":"bash","role":null,"display_only":true,"meta":{},"directives":{},"lines":33,"sha256":"f5275da51f5332cd"},
+      {"id":"hga-vocab-rdfxml","label":"xml","role":null,"display_only":false,"meta":{},"directives":{},"lines":106,"sha256":"d9399256a9893882"}
+    ]
+  },
+  "conformance/older-forms/test.create.databook.md": {
+    "id": "https://w3id.org/databook/untitled-v1.0.0",
+    "frontmatter_keys": 7,
+    "blocks": [
+      {"id":"json-block-1","label":"json","role":null,"display_only":false,"meta":{"source":"package.json"},"directives":{},"lines":31,"sha256":"c6baa7feee4a2980"}
+    ]
+  },
+  "conformance/older-forms/typed-select-output.databook.md": {
+    "id": "https://w3id.org/databook/test/observatory-v1-output",
+    "frontmatter_keys": 6,
+    "blocks": [
+      {"id":"output","label":"turtle","role":null,"display_only":false,"meta":{},"directives":{},"lines":242,"sha256":"32a484ead96f4eac"}
+    ]
+  }
+}

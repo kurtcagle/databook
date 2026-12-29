@@ -1,15 +1,31 @@
-# databook-cli
+# DataBook
 
-Node.js CLI for **DataBook** semantic documents — Markdown files that carry typed RDF/SPARQL/SHACL payloads alongside human-readable prose and self-describing YAML frontmatter.
+The specification, schemas and command-line tools for **DataBook** semantic documents: Markdown files that carry typed RDF/SPARQL/SHACL payloads alongside human-readable prose and self-describing YAML frontmatter.
 
-Spec: [github.com/kurtcagle/databook](https://github.com/kurtcagle/databook) · Namespace: `https://w3id.org/databook/ns#`
+Namespace: `https://w3id.org/databook/ns#`
+
+## What is here
+
+| Folder | Contents |
+|---|---|
+| [`spec/`](spec/) | The specification, the primer and the property reference |
+| [`schema/`](schema/) | SHACL shapes for the header and for the document model, profiles, the build vocabulary |
+| [`contract/`](contract/) | The list of commands and options that every DataBook CLI follows |
+| [`conformance/`](conformance/) | The shared test set: DataBooks, and what a reader has to make of each |
+| [`js/`](js/) | The Node.js CLI |
+| [`docs/`](docs/) | A page for each command, and installation |
+| [`examples/`](examples/) | DataBooks to start from |
+| [`viewer/`](viewer/) | A browser extension that shows a DataBook as a formatted page |
+| [`skill/`](skill/) | The DataBook skill for LLMs |
+
+The rest of this page is about the Node.js CLI.
 
 ---
 
 ## Installation
 
 ```bash
-# From the package directory
+# From a copy of this repository
 npm install -g .
 
 # Or run directly
@@ -22,7 +38,7 @@ node bin/databook.js <command>
 
 ## Databook Property Reference Guide
 
-A guide to the YAML Front Matter and data block properties for databooks is available [here](databook-property-reference.databook.md).
+A guide to the YAML Front Matter and data block properties for databooks is available [here](spec/databook-property-reference.databook.md).
 
 ---
 
@@ -107,7 +123,7 @@ Retrieves RDF from a SPARQL endpoint into a DataBook. Operates in three modes:
 |---|---|---|
 | Named graph fetch | Default | GSP GET |
 | External query | `--query <file>` | SPARQL POST |
-| Fragment-ref | `--fragment <block-id>` | SPARQL POST using embedded block |
+| Embedded query | `--id <block-id>` | SPARQL POST using embedded block |
 
 ```bash
 # Fetch named graph to stdout
@@ -122,10 +138,10 @@ databook pull sensors.databook.md \
 # Execute embedded SPARQL block and replace data block in-place
 databook pull sensors.databook.md \
   --endpoint http://localhost:3030/ds/sparql \
-  --fragment sensor-construct \
-  --block-id sensor-graph \
+  --id sensor-construct \
+  --replace-block sensor-graph \
   --stats \
-  --out sensors.databook.md       # same path = atomic in-place update
+  --output sensors.databook.md       # same path = atomic in-place update
 
 # External .sparql/.rq file
 databook pull onto.databook.md \
@@ -135,7 +151,7 @@ databook pull onto.databook.md \
 
 # Dry-run shows the extracted SPARQL query
 databook pull sensors.databook.md \
-  --fragment sensor-construct \
+  --id sensor-construct \
   --dry-run
 ```
 
@@ -229,7 +245,7 @@ version   = "12.0"
 jvm_flags = "-Xmx2g"
 ```
 
-See `processors.default.toml` for the full schema with all supported keys.
+See `js/processors.default.toml` for the full schema with all supported keys.
 
 ### Authentication
 
@@ -270,10 +286,10 @@ databook push sensors.databook.md --endpoint http://host/ds/sparql
 # ... external store transformations ...
 databook pull sensors.databook.md \
   --endpoint http://host/ds/sparql \
-  --fragment sensor-construct \
-  --block-id sensor-graph \
+  --id sensor-construct \
+  --replace-block sensor-graph \
   --stats \
-  --out sensors.databook.md
+  --output sensors.databook.md
 ```
 
 ---
@@ -284,7 +300,7 @@ The CLI reads every form a DataBook has been written in, in full: block ids insi
 
 It writes the current form only: plain `---` frontmatter, and annotations above the fence.
 
-- **To convert a file:** `node scripts/modernise.mjs FILE...`, or `--check` to list the files that would change. This is optional. Each result is read back and compared before it is saved.
+- **To convert a file:** `node js/scripts/modernise.mjs FILE...`, or `--check` to list the files that would change. This is optional. Each result is read back and compared before it is saved.
 - **To exchange files with an old copy of the CLI:** copies from before 19 May 2026 cannot read ids above the fence. Set `DATABOOK_BLOCK_STYLE=inline` to write them inside it. HolonBridge cannot read those, so leave it unset otherwise.
 
 ---
@@ -301,7 +317,7 @@ Any payload reference uses the form `{document}#{block-id}`:
 --sparql /data/queries.databook.md#construct-graph
 
 # Current document (same-document fragment)
---fragment sensor-construct
+--id sensor-construct
 
 # Full IRI
 --sparql https://example.org/queries-v1#select-all
@@ -319,6 +335,12 @@ Any payload reference uses the form `{document}#{block-id}`:
 | `n3` | Turtle parsing for stats; process DataBook catalogue parsing |
 
 Requires **Node.js ≥ 18** for native `fetch`.
+
+---
+
+## Licence
+
+Code, schemas and the test set are under the [Apache License 2.0](LICENSE). The specification, documentation, examples and skill are under [CC BY 4.0](LICENSE-docs.md).
 
 ---
 

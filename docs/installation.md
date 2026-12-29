@@ -2,19 +2,18 @@
 
 ## Version
 
-This is Version 1.4.0 of the Databook specification
+This page covers version 1.5.0 of the CLI.
 
 ## Requirements
 
 - **Node.js** v18 or later (ESM support required)
 - **npm** v9 or later (bundled with Node.js)
 
-## Install from the zip archive
+## Install from a copy of the repository
 
 ```bash
-# Unzip the archive
-unzip databook-cli.zip
-cd databook-cli
+git clone https://github.com/kurtcagle/databook.git
+cd databook
 
 # Install dependencies
 npm install
@@ -23,7 +22,7 @@ npm install
 npm link
 ```
 
-After linking, `databook --version` should print `1.4.0`.
+After linking, `databook --version` should print `1.5.0`.
 
 ## Verify the installation
 
@@ -62,8 +61,8 @@ Place `processors.toml` in your working directory or home directory to define na
 [local]
 endpoint = "http://localhost:3030/ds/sparql"
 
-[ggsc]
-endpoint = "http://localhost:3030/ggsc/sparql"
+[archive]
+endpoint = "http://localhost:3030/archive/sparql"
 auth     = "Basic YWRtaW46cGFzc3dvcmQ="
 ```
 
@@ -71,7 +70,7 @@ Reference named servers with `-s local` or `-d ds` (Fuseki shorthand) in any com
 
 ## Updating
 
-Replace the `databook-cli` directory with the new archive and re-run `npm install && npm link`.
+Run `git pull`, then `npm install && npm link` again.
 
 ## Uninstalling
 
