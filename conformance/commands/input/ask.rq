@@ -1,0 +1,2 @@
+PREFIX ex: <https://example.org/ns#>
+ASK { ex:ann ex:name "SERVICE" }

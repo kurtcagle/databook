@@ -33,22 +33,19 @@ function exitCodes(c, contract) {
 const LANGUAGES = { js: 'Node.js', python: 'Python' };
 
 function index(contract) {
-  const byGroup = (commands, link) => Object.entries(contract.groups).flatMap(([group, title]) => {
-    const rows = Object.entries(commands).filter(([, c]) => c.group === group).map(([name, c]) => [
-      link ? `[\`${name}\`](${name}.md)` : `\`${cell(synopsis(name, c))}\``, cell(c.summary), c.clis.map(l => LANGUAGES[l]).join(', '),
+  const groups = Object.entries(contract.groups).flatMap(([group, title]) => {
+    const rows = Object.entries(contract.commands).filter(([, c]) => c.group === group).map(([name, c]) => [
+      `[\`${name}\`](${name}.md)`, cell(c.summary) + (c.since ? ` (new in ${c.since})` : ''), c.clis.map(l => LANGUAGES[l]).join(', '),
     ]);
-    return rows.length ? [`### ${title}`, table(['Command', 'What it does', 'CLIs'], rows)] : [];
+    return rows.length ? [`## ${title}`, table(['Command', 'What it does', 'CLIs'], rows)] : [];
   });
   const renamed = Object.entries(contract.renamed).map(([from, r]) =>
-    `- \`${from}\` becomes \`${r.to}\`. The old name keeps working. ${r.why}`);
+    `\`${from}\` is now called \`${r.to}\`. The old name keeps working. ${r.why}`);
   return [
     '# Commands',
-    'Generated from [`contract/commands.yaml`](../../contract/commands.yaml), which every DataBook CLI follows. The Node.js CLI has all the commands under "Today". The Python CLI has all but five of them, and those under "Planned" too.',
-    '## Today', ...byGroup(contract.commands, true),
-    '## Planned for version 2',
-    'A draft. Names and options can still change.',
-    ...byGroup(contract.planned, false),
-    renamed.join('\n'),
+    'Generated from [`contract/commands.yaml`](../../contract/commands.yaml), which every DataBook CLI follows.',
+    ...groups,
+    ...renamed,
     '## Exit codes',
     table(['Code', 'Meaning'], Object.entries(contract.exit_codes).map(([code, meaning]) => [`\`${code}\``, cell(meaning)])),
     'A few commands give a code another meaning. Their own pages say so.',

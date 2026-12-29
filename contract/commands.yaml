@@ -7,9 +7,9 @@
 #   node js/scripts/command-docs.mjs            rewrite the pages
 #   node js/scripts/command-docs.mjs --check    fail if a page is out of date
 #
-# `commands` is what the released Node.js CLI has today. A test compares the two,
-# so an entry can't change by accident, and within version 2 nothing is removed.
-# `planned` is a draft of what version 2 adds. It binds nobody yet.
+# Each CLI has a test that compares it with this file, so an entry can't change by
+# accident, and within version 2 nothing is removed. An entry with `since: "2.0"`
+# is new in version 2 and can still change until that is released.
 #
 # An argument is written as in the synopsis: <required>, [optional], and `...`
 # when it repeats. `repeatable`, `required` and `default` describe an option.
@@ -444,7 +444,7 @@ commands:
       - flags: --encoding <enc>
         description: 'Output encoding: `utf8` (default), `utf8bom`, `utf16`'
 
-  ingest:
+  from-markdown:
     summary: Convert a plain Markdown document to a DataBook
     group: edit
     clis: [js, python]
@@ -780,15 +780,9 @@ commands:
       - flags: -q, --quiet
         description: Suppress summary
 
-# A command that gets a new name in version 2. The old name keeps working.
-renamed:
-  ingest:
-    to: from-markdown
-    why: In HolonBridge, "ingest" means landing a DataBook's data in a graph.
-
-planned:
 
   format:
+    since: '2.0'
     summary: Rewrite a DataBook in canonical form
     group: document
     arguments: [<files...>]
@@ -808,6 +802,7 @@ planned:
     clis: [js, python]
 
   migrate:
+    since: '2.0'
     summary: Rewrite a DataBook from an older form in the current one, changing nothing else
     group: document
     arguments: [<files...>]
@@ -827,6 +822,7 @@ planned:
     clis: [js, python]
 
   to-rdf:
+    since: '2.0'
     summary: 'Describe a whole DataBook as RDF: header, prose and blocks, in order'
     group: document
     arguments: ['[input]']
@@ -847,6 +843,7 @@ planned:
     clis: [js, python]
 
   from-rdf:
+    since: '2.0'
     summary: Write the DataBook that an RDF description stands for
     group: document
     arguments: ['[input]']
@@ -864,6 +861,7 @@ planned:
     clis: [js, python]
 
   query:
+    since: '2.0'
     summary: Run a SPARQL query on a DataBook's own data, with no server
     group: document
     arguments: [<source>]
@@ -891,6 +889,7 @@ planned:
     clis: [js, python]
 
   view:
+    since: '2.0'
     summary: Open a DataBook in the web browser as a formatted page
     group: document
     arguments: [<file>]
@@ -906,6 +905,7 @@ planned:
     clis: [js, python]
 
   store:
+    since: '2.0'
     summary: Store a whole DataBook in HolonBridge, replacing its earlier version
     group: bridge
     arguments: [<file>]
@@ -930,6 +930,7 @@ planned:
     clis: [js, python]
 
   render:
+    since: '2.0'
     summary: Write out a DataBook stored in HolonBridge
     group: bridge
     options:
@@ -955,6 +956,7 @@ planned:
     clis: [js, python]
 
   sequence:
+    since: '2.0'
     summary: List the passages and blocks of a DataBook stored in HolonBridge, in order
     group: bridge
     options:
@@ -981,6 +983,7 @@ planned:
     clis: [js, python]
 
   land:
+    since: '2.0'
     summary: Land a DataBook's data in a graph through HolonBridge, which checks it and returns a receipt
     group: bridge
     arguments: [<file>]
@@ -1006,3 +1009,9 @@ planned:
       - flags: -q, --quiet
         description: Suppress warnings
     clis: [js, python]
+
+# Commands with a new name in version 2. The old name keeps working.
+renamed:
+  ingest:
+    to: from-markdown
+    why: In HolonBridge, "ingest" means landing a DataBook's data in a graph.

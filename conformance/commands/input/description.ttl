@@ -1,0 +1,64 @@
+@prefix dbk: <https://w3id.org/databook/doc#> .
+@prefix lang: <https://w3id.org/databook/lang#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+
+<https://example.org/databooks/current> a dbk:DataBook ;
+    dbk:frontmatter """id: https://example.org/databooks/current
+title: People and places
+type: databook
+version: 1.2.0
+created: 2026-06-01
+author:
+  - name: A. Writer
+    role: orchestrator
+subject: [people, places]
+graph:
+  named_graph: https://example.org/graphs/people"""^^lang:yaml ;
+    dcterms:title "People and places" ;
+    dcterms:identifier "https://example.org/databooks/current" ;
+    owl:versionInfo "1.2.0" ;
+    dbk:type "databook" ;
+    dbk:sequence (
+        <https://example.org/databooks/current#p-0657c5fc5b>
+        <https://example.org/databooks/current#people>
+        <https://example.org/databooks/current#p-e8ca2fb43c>
+        <https://example.org/databooks/current#names>
+        <https://example.org/databooks/current#person-shape> ) .
+
+<https://example.org/databooks/current#p-0657c5fc5b> a dbk:Prose ;
+    dbk:inDocument <https://example.org/databooks/current> ;
+    dbk:text "# People and places"^^lang:markdown .
+
+<https://example.org/databooks/current#people> a dbk:Block ;
+    dbk:inDocument <https://example.org/databooks/current> ;
+    dbk:blockId "people" ;
+    dbk:info "turtle" ;
+    dbk:meta <https://example.org/databooks/current#people/meta/label> ;
+    dbk:source """@prefix ex: <https://example.org/ns#> .
+ex:ann a ex:Person ; ex:name "Ann" ; ex:lives ex:leeds .
+ex:leeds a ex:Place ."""^^lang:turtle .
+
+<https://example.org/databooks/current#people/meta/label> a dbk:Meta ;
+    dbk:key "label" ;
+    dbk:value "Who is who" .
+
+<https://example.org/databooks/current#p-e8ca2fb43c> a dbk:Prose ;
+    dbk:inDocument <https://example.org/databooks/current> ;
+    dbk:text "## Query"^^lang:markdown .
+
+<https://example.org/databooks/current#names> a dbk:Block ;
+    dbk:inDocument <https://example.org/databooks/current> ;
+    dbk:blockId "names" ;
+    dbk:info "sparql" ;
+    dbk:source """PREFIX ex: <https://example.org/ns#>
+SELECT ?name WHERE { ?who ex:name ?name }"""^^lang:sparql .
+
+<https://example.org/databooks/current#person-shape> a dbk:Block ;
+    dbk:inDocument <https://example.org/databooks/current> ;
+    dbk:blockId "person-shape" ;
+    dbk:info "shacl" ;
+    dbk:source """@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix ex: <https://example.org/ns#> .
+ex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person ;
+  sh:property [ sh:path ex:name ; sh:minCount 1 ] ."""^^lang:shacl .

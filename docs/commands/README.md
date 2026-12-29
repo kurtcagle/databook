@@ -1,10 +1,8 @@
 # Commands
 
-Generated from [`contract/commands.yaml`](../../contract/commands.yaml), which every DataBook CLI follows. The Node.js CLI has all the commands under "Today". The Python CLI has all but five of them, and those under "Planned" too.
+Generated from [`contract/commands.yaml`](../../contract/commands.yaml), which every DataBook CLI follows.
 
-## Today
-
-### Read and edit a file
+## Read and edit a file
 
 | Command | What it does | CLIs |
 | --- | --- | --- |
@@ -14,16 +12,27 @@ Generated from [`contract/commands.yaml`](../../contract/commands.yaml), which e
 | [`convert`](convert.md) | Convert a DataBook block to another format | Node.js, Python |
 | [`extract`](extract.md) | Emit raw block content to stdout or a file | Node.js, Python |
 | [`create`](create.md) | Wrap data files into a DataBook document | Node.js, Python |
-| [`ingest`](ingest.md) | Convert a plain Markdown document to a DataBook | Node.js, Python |
+| [`from-markdown`](from-markdown.md) | Convert a plain Markdown document to a DataBook | Node.js, Python |
 | [`fetch`](fetch.md) | Retrieve a DataBook or block from an HTTP URL or registry alias | Node.js, Python |
 
-### Validate
+## The whole document
+
+| Command | What it does | CLIs |
+| --- | --- | --- |
+| [`format`](format.md) | Rewrite a DataBook in canonical form (new in 2.0) | Node.js, Python |
+| [`migrate`](migrate.md) | Rewrite a DataBook from an older form in the current one, changing nothing else (new in 2.0) | Node.js, Python |
+| [`to-rdf`](to-rdf.md) | Describe a whole DataBook as RDF: header, prose and blocks, in order (new in 2.0) | Node.js, Python |
+| [`from-rdf`](from-rdf.md) | Write the DataBook that an RDF description stands for (new in 2.0) | Node.js, Python |
+| [`query`](query.md) | Run a SPARQL query on a DataBook's own data, with no server (new in 2.0) | Node.js, Python |
+| [`view`](view.md) | Open a DataBook in the web browser as a formatted page (new in 2.0) | Node.js, Python |
+
+## Validate
 
 | Command | What it does | CLIs |
 | --- | --- | --- |
 | [`validate`](validate.md) | Run SHACL validation against RDF blocks in a DataBook, or its frontmatter header (--header) | Node.js, Python |
 
-### Talk to a triplestore
+## Talk to a triplestore
 
 | Command | What it does | CLIs |
 | --- | --- | --- |
@@ -37,7 +46,16 @@ Generated from [`contract/commands.yaml`](../../contract/commands.yaml), which e
 | [`delete`](delete.md) | Delete a DataBook's named graphs and index record from the triplestore | Node.js, Python |
 | [`index`](index.md) | Manage the dataset index named graph (repair, rebuild, show) | Node.js |
 
-### Pipelines and generation
+## Talk to HolonBridge
+
+| Command | What it does | CLIs |
+| --- | --- | --- |
+| [`store`](store.md) | Store a whole DataBook in HolonBridge, replacing its earlier version (new in 2.0) | Node.js, Python |
+| [`render`](render.md) | Write out a DataBook stored in HolonBridge (new in 2.0) | Node.js, Python |
+| [`sequence`](sequence.md) | List the passages and blocks of a DataBook stored in HolonBridge, in order (new in 2.0) | Node.js, Python |
+| [`land`](land.md) | Land a DataBook's data in a graph through HolonBridge, which checks it and returns a receipt (new in 2.0) | Node.js, Python |
+
+## Pipelines and generation
 
 | Command | What it does | CLIs |
 | --- | --- | --- |
@@ -46,31 +64,7 @@ Generated from [`contract/commands.yaml`](../../contract/commands.yaml), which e
 | [`prompt`](prompt.md) | Send a DataBook (or block) as context to an LLM and write the response to an output DataBook | Node.js |
 | [`shacl2sparql`](shacl2sparql.md) | Compile SHACL shapes to SPARQL SELECT/CONSTRUCT retrieval queries | Node.js |
 
-## Planned for version 2
-
-A draft. Names and options can still change.
-
-### The whole document
-
-| Command | What it does | CLIs |
-| --- | --- | --- |
-| `databook format <files...> [options]` | Rewrite a DataBook in canonical form | Node.js, Python |
-| `databook migrate <files...> [options]` | Rewrite a DataBook from an older form in the current one, changing nothing else | Node.js, Python |
-| `databook to-rdf [input] [options]` | Describe a whole DataBook as RDF: header, prose and blocks, in order | Node.js, Python |
-| `databook from-rdf [input] [options]` | Write the DataBook that an RDF description stands for | Node.js, Python |
-| `databook query <source> [options]` | Run a SPARQL query on a DataBook's own data, with no server | Node.js, Python |
-| `databook view <file> [options]` | Open a DataBook in the web browser as a formatted page | Node.js, Python |
-
-### Talk to HolonBridge
-
-| Command | What it does | CLIs |
-| --- | --- | --- |
-| `databook store <file> [options]` | Store a whole DataBook in HolonBridge, replacing its earlier version | Node.js, Python |
-| `databook render [options]` | Write out a DataBook stored in HolonBridge | Node.js, Python |
-| `databook sequence [options]` | List the passages and blocks of a DataBook stored in HolonBridge, in order | Node.js, Python |
-| `databook land <file> [options]` | Land a DataBook's data in a graph through HolonBridge, which checks it and returns a receipt | Node.js, Python |
-
-- `ingest` becomes `from-markdown`. The old name keeps working. In HolonBridge, "ingest" means landing a DataBook's data in a graph.
+`ingest` is now called `from-markdown`. The old name keeps working. In HolonBridge, "ingest" means landing a DataBook's data in a graph.
 
 ## Exit codes
 

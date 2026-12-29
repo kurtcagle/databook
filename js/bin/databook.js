@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * databook — CLI for DataBook semantic documents. v1.5.0
+ * databook — CLI for DataBook semantic documents. v2.0.0-dev.0
  */
 
 import { program } from 'commander';
@@ -26,6 +26,11 @@ import { runShacl2Sparql }        from '../commands/shacl2sparql.js';
 import { runList }          from '../commands/list.js';
 import { runDelete }        from '../commands/delete.js';
 import { runIndex }         from '../commands/index-graph.js';
+import { runFormat, runMigrate } from '../commands/rewrite.js';
+import { runToRdf, runFromRdf }  from '../commands/document-rdf.js';
+import { runQuery }         from '../commands/query.js';
+import { runView }          from '../commands/view.js';
+import { runStore, runRender, runSequence, runLand } from '../commands/bridge.js';
 import { setLegacyNotes }   from '../lib/parser.js';
 
 // Commands say once per file when a DataBook uses an older form. -q silences it.
@@ -34,7 +39,9 @@ program.hook('preAction', (_, command) => setLegacyNotes(!command.opts().quiet))
 program
   .name('databook')
   .description('DataBook CLI — inspect, extract, push, pull, process, query, and validate DataBook semantic documents')
-  .version('1.5.0');
+  .version('2.0.0-dev.0')
+  // Options before a command are the program's own, so from-markdown can have a --version.
+  .enablePositionalOptions();
 
 // ─── databook head ────────────────────────────────────────────────────────────────
 program
@@ -352,9 +359,10 @@ program
   .addHelpText('after', `\nPhase 2 (SHACL-guided CONSTRUCT) is planned. --shapes currently falls back to standard DESCRIBE.\n\nExamples:\n  databook describe -d ggsc --iri https://example.org/ns#Observatory\n  databook describe -d ggsc --iri https://example.org/ns#Observatory --iri https://example.org/ns#Station\n  databook describe -d ggsc --iri https://example.org/ns#Observatory --graph https://example.org/graphs/geodetic\n  databook describe -d ggsc --iri https://example.org/ns#Observatory --no-wrap\n  databook describe data.databook.md -d ggsc --iri https://example.org/ns#Observatory -o desc.databook.md\n  `)
   .action(async (file, opts) => { await runDescribe(file ?? null, opts); });
 
-// ─── databook ingest ──────────────────────────────────────────────────────────────
+// ─── databook from-markdown, once databook ingest ─────────────────────────────────
 program
-  .command('ingest [input]')
+  .command('from-markdown [input]')
+  .alias('ingest')
   .description('Convert a plain Markdown document to a DataBook')
   .option('-o, --output <file>',    'Output file (default: stdout)')
   .option('--base-iri <iri>',       'Base IRI for RDF triple counting', 'https://example.org/')
@@ -367,7 +375,7 @@ program
   .option('--dry-run',              'Print block scan summary without writing output')
   .option('-v, --verbose',          'Emit per-block classification details')
   .option('-q, --quiet',            'Suppress progress messages')
-  .addHelpText('after', `\nUplifted fence labels: turtle, turtle12, trig, json-ld, shacl, sparql, sparql-update, prompt, manifest\n\nPhase 2 enrichment:\n  databook prompt output.databook.md --prompt "Write a concise description" --patch frontmatter.description\n\nExamples:\n  databook ingest article.md -o article.databook.md\n  databook ingest article.md --base-iri https://vocab.example.org/ -o article.databook.md\n  databook ingest article.md --dry-run\n  cat article.md | databook ingest - -o article.databook.md\n  `)
+  .addHelpText('after', `\nUplifted fence labels: turtle, turtle12, trig, json-ld, shacl, sparql, sparql-update, prompt, manifest\n\nPhase 2 enrichment:\n  databook prompt output.databook.md --prompt "Write a concise description" --patch frontmatter.description\n\nExamples:\n  databook from-markdown article.md -o article.databook.md\n  databook from-markdown article.md --base-iri https://vocab.example.org/ -o article.databook.md\n  databook from-markdown article.md --dry-run\n  cat article.md | databook from-markdown - -o article.databook.md\n  `)
   .action(async (input, opts) => { await runIngest(input ?? null, opts); });
 
 // ─── databook process ─────────────────────────────────────────────────────────────
@@ -592,6 +600,135 @@ program
   .option('-v, --verbose',              'Verbose output')
   .option('-q, --quiet',                'Suppress summary')
   .action(async (opts) => { await runIndex(opts); });
+
+// ─── databook format ────────────────────────────────────────────────────────────
+program
+  .command('format <files...>')
+  .description('Rewrite a DataBook in canonical form')
+  .option('--check',                   'List the files that are not in canonical form and exit with code 1, without writing')
+  .option('-o, --output <file>',       'Output file, for a single input (default: overwrites the input)')
+  .option('--dry-run',                 'Print the result without writing')
+  .option('--encoding <enc>',          'Output encoding: utf8 (default), utf8bom, utf16')
+  .option('-q, --quiet',               'Suppress warnings')
+  .action((files, opts) => runFormat(files, opts));
+
+// ─── databook migrate ───────────────────────────────────────────────────────────
+program
+  .command('migrate <files...>')
+  .description('Rewrite a DataBook from an older form in the current one, changing nothing else')
+  .option('--check',                   'List the files in an older form and exit with code 1, without writing')
+  .option('-o, --output <file>',       'Output file, for a single input (default: overwrites the input)')
+  .option('--dry-run',                 'Print the result without writing')
+  .option('--encoding <enc>',          'Output encoding: utf8 (default), utf8bom, utf16')
+  .option('-q, --quiet',               'Suppress warnings')
+  .action((files, opts) => runMigrate(files, opts));
+
+// ─── databook to-rdf ────────────────────────────────────────────────────────────
+program
+  .command('to-rdf [input]')
+  .description('Describe a whole DataBook as RDF: header, prose and blocks, in order')
+  .option('-f, --format <fmt>',        'Output format: turtle (default), trig, n-triples, json-ld', 'turtle')
+  .option('--doc-iri <iri>',           'Document IRI (default: the frontmatter id)')
+  .option('--payloads',                'Also parse each RDF block into a named graph. The output is then TriG')
+  .option('-o, --output <file>',       'Output file (default: stdout)')
+  .option('--encoding <enc>',          'Output encoding: utf8 (default), utf8bom, utf16')
+  .option('-q, --quiet',               'Suppress warnings')
+  .action((input, opts) => runToRdf(input, opts));
+
+// ─── databook from-rdf ──────────────────────────────────────────────────────────
+program
+  .command('from-rdf [input]')
+  .description('Write the DataBook that an RDF description stands for')
+  .option('--from <format>',           'Input format (default: from the file name)')
+  .option('--doc-iri <iri>',           'Which document to write, when the RDF describes more than one')
+  .option('-o, --output <file>',       'Output file (default: stdout)')
+  .option('--encoding <enc>',          'Output encoding: utf8 (default), utf8bom, utf16')
+  .option('-q, --quiet',               'Suppress warnings')
+  .action((input, opts) => runFromRdf(input, opts));
+
+// ─── databook query ─────────────────────────────────────────────────────────────
+program
+  .command('query <source>')
+  .description('Run a SPARQL query on a DataBook\'s own data, with no server')
+  .option('-i, --id <id>',             'Embedded sparql block to run (or use source#id)')
+  .option('-Q, --query <file>',        'External .sparql or .rq query file')
+  .option('-b, --block-id <id>',       'Load only this RDF block (default: every RDF block that is not a sample)', collect, [])
+  .option('-f, --format <fmt>',        'Output format: json, csv, tsv, markdown, turtle')
+  .option('--wrap',                    'Wrap the result in a DataBook')
+  .option('-o, --output <file>',       'Output file (default: stdout)')
+  .option('--encoding <enc>',          'Output encoding: utf8 (default), utf8bom, utf16')
+  .option('-q, --quiet',               'Suppress warnings')
+  .action(async (source, opts) => { await runQuery(source, opts); });
+
+// ─── databook view ──────────────────────────────────────────────────────────────
+program
+  .command('view <file>')
+  .description('Open a DataBook in the web browser as a formatted page')
+  .option('--header',                  'Open the page with the header showing (default: hidden, with a button to show it)')
+  .option('-o, --output <file>',       'Write the page to this file instead of opening it')
+  .option('--no-open',                 'Write the page to a temporary file and print its path')
+  .option('-q, --quiet',               'Suppress warnings')
+  .action((file, opts) => runView(file, opts));
+
+// ─── databook store ─────────────────────────────────────────────────────────────
+program
+  .command('store <file>')
+  .description('Store a whole DataBook in HolonBridge, replacing its earlier version')
+  .requiredOption('-g, --graph <iri>',         'Graph to store it in. The graph can hold nothing else')
+  .option('--doc-iri <iri>',           'Document IRI (default: the frontmatter id)')
+  .option('-s, --server <n>',          'Named HolonBridge from the configuration file')
+  .option('-e, --endpoint <url>',      'HolonBridge REST address')
+  .option('-d, --dataset <n>',         'Dataset to use, when it is not the bridge\'s default')
+  .option('-a, --auth <credential>',   'Access token, better given in DATABOOK_BRIDGE_AUTH')
+  .option('--dry-run',                 'Print the request without sending it')
+  .option('-q, --quiet',               'Suppress warnings')
+  .action(async (file, opts) => { await runStore(file, opts); });
+
+// ─── databook render ────────────────────────────────────────────────────────────
+program
+  .command('render')
+  .description('Write out a DataBook stored in HolonBridge')
+  .requiredOption('-g, --graph <iri>',         'Graph it is stored in')
+  .option('--doc-iri <iri>',           'Which document, when the graph names more than one')
+  .option('-s, --server <n>',          'Named HolonBridge from the configuration file')
+  .option('-e, --endpoint <url>',      'HolonBridge REST address')
+  .option('-d, --dataset <n>',         'Dataset to use, when it is not the bridge\'s default')
+  .option('-a, --auth <credential>',   'Access token, better given in DATABOOK_BRIDGE_AUTH')
+  .option('-o, --output <file>',       'Output file (default: stdout)')
+  .option('--encoding <enc>',          'Output encoding: utf8 (default), utf8bom, utf16')
+  .option('-q, --quiet',               'Suppress warnings')
+  .action(async (opts) => { await runRender(opts); });
+
+// ─── databook sequence ──────────────────────────────────────────────────────────
+program
+  .command('sequence')
+  .description('List the passages and blocks of a DataBook stored in HolonBridge, in order')
+  .requiredOption('-g, --graph <iri>',         'Graph it is stored in')
+  .option('--doc-iri <iri>',           'Which document, when the graph names more than one')
+  .option('-f, --format <fmt>',        'Output format: table (default), json', 'table')
+  .option('-s, --server <n>',          'Named HolonBridge from the configuration file')
+  .option('-e, --endpoint <url>',      'HolonBridge REST address')
+  .option('-d, --dataset <n>',         'Dataset to use, when it is not the bridge\'s default')
+  .option('-a, --auth <credential>',   'Access token, better given in DATABOOK_BRIDGE_AUTH')
+  .option('-o, --output <file>',       'Output file (default: stdout)')
+  .option('-q, --quiet',               'Suppress warnings')
+  .action(async (opts) => { await runSequence(opts); });
+
+// ─── databook land ──────────────────────────────────────────────────────────────
+program
+  .command('land <file>')
+  .description('Land a DataBook\'s data in a graph through HolonBridge, which checks it and returns a receipt')
+  .option('-g, --graph <iri>',         'Target graph (default: graph.named_graph in the header)')
+  .option('--shapes-graph <iri>',      'Validate against this shapes graph instead of the dataset\'s own')
+  .option('--replace',                 'Replace what the graph holds (default: merge into it)')
+  .option('--pipeline <n>',            'Pipeline to run once the data has landed')
+  .option('-s, --server <n>',          'Named HolonBridge from the configuration file')
+  .option('-e, --endpoint <url>',      'HolonBridge REST address')
+  .option('-d, --dataset <n>',         'Dataset to use, when it is not the bridge\'s default')
+  .option('-a, --auth <credential>',   'Access token, better given in DATABOOK_BRIDGE_AUTH')
+  .option('--dry-run',                 'Print the request without sending it')
+  .option('-q, --quiet',               'Suppress warnings')
+  .action(async (file, opts) => { await runLand(file, opts); });
 
 process.on('uncaughtException', (err) => {
   if (err.code === 'E_UNREACHABLE') { process.stderr.write(`error: ${err.message}\n`); process.exit(4); }
