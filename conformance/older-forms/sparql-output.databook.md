@@ -2,7 +2,7 @@
 
 ---
 id: https://w3id.org/databook/test/observatory-v1-output
-title: 'Output: GGSC Test: Geodetic Observatory Knowledge Graph v1'
+title: 'Output: Test: Geodetic Observatory Knowledge Graph v1'
 type: databook
 version: 1.0.0
 created: '2026-04-26'

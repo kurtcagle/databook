@@ -15,6 +15,8 @@ import { fetchDatabook, loadRegistry } from '../lib/fetchDatabook.js';
 import { blockPayload } from '../lib/parser.js';
 import { renderBlock } from '../lib/writer.js';
 import { writeOutput, resolveEncoding } from '../lib/encoding.js';
+import { resolveServer } from '../lib/serverConfig.js';
+import { convert, resolveFormat, validTargets } from '../lib/convert.js';
 
 // MIME type → fence label mapping (for --wrap block label inference)
 const MIME_TO_LABEL = {
@@ -64,7 +66,12 @@ export async function runFetch(source, opts) {
   }
 
   // ── Resolve auth ─────────────────────────────────────────────────────────
-  const auth = authOpt ?? process.env.DATABOOK_AUTH ?? null;
+  // --auth, then the named server's, then the environment.
+  let serverAuth = null;
+  if (serverName) {
+    try { serverAuth = resolveServer(serverName).auth; } catch (e) { die(e.message, 2); }
+  }
+  const auth = authOpt ?? serverAuth ?? process.env.DATABOOK_AUTH ?? null;
 
   // ── Fetch ─────────────────────────────────────────────────────────────────
   let result;
@@ -145,11 +152,20 @@ export async function runFetch(source, opts) {
   }
 
   // Raw block content
-  const format   = formatOpt ?? block.label;
+  const { content, label: format } = await inFormat(payload, block.label, formatOpt);
   const outFile  = outPath ?? (blockId ? `${blockId}.${LABEL_EXT[format] ?? format}` : '-');
   if (verbose) process.stderr.write(`[fetch] block label: ${block.label}, output format: ${format}\n`);
-  writeOutput(outFile, payload, enc);
+  writeOutput(outFile, content, enc);
   if (outFile !== '-') process.stderr.write(`fetched: ${documentIri}#${blockId} → ${outFile}\n`);
+}
+
+/** The block in another format, or as it is under that name if there is no conversion. */
+async function inFormat(content, label, format) {
+  if (!format || format === label) return { content, label };
+  let target;
+  try { target = resolveFormat(format); } catch { /* only a name for the file */ }
+  if (!validTargets(label).includes(target)) return { content, label: format };
+  try { return await convert(content, label, target); } catch (e) { die(e.message, 1); }
 }
 
 // ── Helpers ────────────────────────────────────────────────────────────────

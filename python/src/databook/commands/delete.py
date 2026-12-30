@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from .. import web
 from ..config import index_graph, triplestore
-from ..graphs import block_graphs
+from ..graphs import graphs_in_store, graphs_of_file, named_graph, warn_shared
 from ..support import CommandError, Stop, check_iri, load_blocks, log, plural, warn
 
 
@@ -14,7 +14,7 @@ def run(file: str | None, options) -> None:
     verbose = options.verbose or options.dry_run
     if options.databook_id:
         doc_id = check_iri(options.databook_id, "--databook-id")
-        graphs = block_graphs(target, doc_id)
+        graphs = list(graphs_in_store(target, doc_id))
     elif not file:
         raise CommandError("delete requires a source DataBook file or --databook-id <iri>")
     else:
@@ -22,10 +22,10 @@ def run(file: str | None, options) -> None:
         if not book.frontmatter.get("id"):
             raise CommandError("DataBook has no id — cannot determine graphs to delete")
         doc_id = check_iri(book.frontmatter["id"], "the document's id")
-        graph = book.frontmatter.get("graph")
-        named = graph.get("named_graph") if isinstance(graph, dict) else None
-        found = [*([named] if named else []), *(f"{doc_id}#{b.id}" for b in book.named)]
-        graphs = list(dict.fromkeys(found)) or block_graphs(target, doc_id)
+        named, found = named_graph(book.frontmatter), graphs_of_file(book)
+        warn_shared(found.shared)
+        graphs = list(dict.fromkeys([*([named] if named else []), *found.own, *found.earlier]))
+        graphs = graphs or list(graphs_in_store(target, doc_id))
     if not graphs and not options.meta:
         if not options.quiet:
             log("No named graphs found to delete.")
@@ -51,6 +51,7 @@ def run(file: str | None, options) -> None:
                 raise
             log(f"error: {exc}")
             failed += 1
+            refused = exc.code == 3
 
     if options.meta:
         graph = f"{doc_id}#meta"
@@ -71,7 +72,7 @@ def run(file: str | None, options) -> None:
         ending = f", {failed} failed" if failed else ""
         log(f"{'[dry-run] ' if options.dry_run else ''}{plural(deleted, 'graph')} deleted{ending}")
     if failed:
-        raise Stop(1)
+        raise Stop(3 if refused and not deleted else 1)
 
 
 def _forget(target, index: str, doc_id: str, verbose) -> None:

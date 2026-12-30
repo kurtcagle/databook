@@ -20,7 +20,7 @@ process:
   inputs:
     - iri: https://w3id.org/databook/test/observatory-v1
       role: primary
-      description: "Full DataBook: GGSC Test: Geodetic Observatory Knowledge Graph v1"
+      description: "Full DataBook: Test: Geodetic Observatory Knowledge Graph v1"
     - iri: urn:prompt:inline
       role: context
       description: "Review the sensor records in the primary-graph block. Identify which sensors lack a lastCalibrated date or have a calibration date before 2026-01-01. For each gap, suggest a corrective SPARQL UPDATE s"

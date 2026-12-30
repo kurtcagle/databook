@@ -55,7 +55,7 @@ Requires `ANTHROPIC_API_KEY` environment variable, even with `--dry-run`.
 | `0` | Success |
 | `1` | `ANTHROPIC_API_KEY` is not set |
 | `2` | Usage or configuration error: bad arguments, a missing file, no such block |
-| `3` | The API call failed |
+| `3` | The API answered with an error |
 | `4` | Endpoint unreachable |
 | `5` | Nothing found: the query or graph returned no data |
 <!-- /contract -->

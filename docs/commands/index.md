@@ -19,8 +19,12 @@ This command is in the Node.js CLI only.
 | Option | Effect |
 |---|---|
 | `--show` | Print the index graph, as [`list`](list.md) does |
-| `--repair` | Remove records whose graph no longer exists. It checks only DataBooks that have `graph.named_graph` in their frontmatter |
-| `--rebuild` | Write the index again from the `#meta` graphs. Use it once for a dataset filled before the index existed. It reads only `#meta` graphs in the form used up to August 2026. To index a newer DataBook again, `push` it again |
+| `--repair` | Remove records of DataBooks that are gone. A record goes only if the graph it names is empty and no graph of the DataBook's own, `{document id}#...`, is left, the `#meta` graph included. A record that names no graph, or that could not be checked, stays |
+| `--rebuild` | Write the index again from the `#meta` graphs. Use it for a dataset filled before the index existed, or when records are missing. It reads the `#meta` graphs of every version. Records of DataBooks without one stay as they are |
+
+If only the `#meta` graph of a DataBook is left, `--repair` keeps its record. Use [`delete`](delete.md) to remove both.
+
+> **Version 1.5.** There, `--repair` can remove the record of a DataBook that is still in the triplestore: one with `graph.named_graph` in its header and more than one block. The data is not touched, and `push` writes the record again. Use `--dry-run` first, or version 2.
 
 ## Options
 

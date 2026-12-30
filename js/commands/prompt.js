@@ -381,7 +381,7 @@ async function callAnthropicApi(apiKey, model, maxTokens, context, promptText, s
       body,
     });
   } catch (e) {
-    die(`API request failed: ${e.message}`, 3);
+    die(`cannot reach the API: ${e.cause?.message ?? e.message}`, 4);
   }
 
   if (!res.ok) {

@@ -14,6 +14,8 @@ databook create [inputs...] [options]
 
 `create` is the primary entry point for building a DataBook from raw data. It accepts one or more input files (Turtle, SHACL, SPARQL, JSON-LD, TriG, JSON, YAML, CSV, XML, XSLT, prompt files, or existing DataBooks), infers the fence label from each file extension, counts triples for Turtle, SHACL and TriG blocks (not for JSON-LD), and emits a well-formed `.databook.md` document.
 
+If two inputs give a block the same id, `create` stops with `E_DUPLICATE_ID`. Give one of them another id, with `block_id` in a `--config` file or by editing the DataBook it comes from.
+
 From an existing DataBook, `create` takes every named block. To take only one, save it with [`extract`](extract.md) first: a reference such as `file.databook.md#block-id` does not work here.
 
 A databook with just a data input file will use the name of that input as the base name for the output file, unless otherwise specified. With no input files, `--body` or `--body-file` is needed, and the result goes to stdout unless `-o` or `--filepath` names a file.

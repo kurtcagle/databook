@@ -250,7 +250,7 @@
     ],
     "exit": 0,
     "stdout": "",
-    "stderr": "[push] PUT  http://localhost:3030/ds/data\n[push]       ?graph=https://example.org/databooks/older#people\n[push]       Content-Type: text/turtle\n[push]       Lines: ~2\n[push]       Status: [not sent]\n[push] PUT  http://localhost:3030/ds/data\n[push]       ?graph=https://example.org/databooks/older#meta\n[push]       Content-Type: text/turtle\n[push]       Lines: ~6\n[push]       Status: [not sent]\n[push] dry-run: would upsert index record → urn:ds:databook:index#graph\n[push] 1 block pushed, 0 skipped, 0 failed  (1 meta graph)\n"
+    "stderr": "[push] PUT  http://localhost:3030/ds/data\n[push]       ?graph=https://example.org/graphs/people\n[push]       Content-Type: text/turtle\n[push]       Lines: ~2\n[push]       Status: [not sent]\n[push] PUT  http://localhost:3030/ds/data\n[push]       ?graph=https://example.org/databooks/older#meta\n[push]       Content-Type: text/turtle\n[push]       Lines: ~7\n[push]       Status: [not sent]\n[push] dry-run: would upsert index record → urn:ds:databook:index#graph\n[push] 1 block pushed, 0 skipped, 0 failed  (1 meta graph)\n"
   },
   {
     "name": "sparql from a block, dry run",
@@ -442,7 +442,7 @@
     "args": [
       "nonsense"
     ],
-    "exit": 1,
+    "exit": 2,
     "stdout": ""
   },
   {
@@ -452,7 +452,7 @@
       "current.databook.md",
       "--nonsense"
     ],
-    "exit": 1,
+    "exit": 2,
     "stdout": ""
   },
   {
@@ -850,7 +850,7 @@
       "http://localhost:9"
     ],
     "since": "2.0",
-    "exit": 1,
+    "exit": 2,
     "stdout": ""
   }
 ]

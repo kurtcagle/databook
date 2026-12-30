@@ -55,23 +55,23 @@ The [usual exit codes](README.md#exit-codes).
 
 ```bash
 # Describe a single resource
-databook describe -d ggsc --iri https://example.org/ns#Observatory
+databook describe -d ds --iri https://example.org/ns#Observatory
 
 # Describe multiple resources
-databook describe -d ggsc \
+databook describe -d ds \
   --iri https://example.org/ns#Observatory \
   --iri https://example.org/ns#Station
 
 # Restrict to a specific named graph
-databook describe -d ggsc \
+databook describe -d ds \
   --iri https://example.org/ns#Observatory \
   --graph https://example.org/graphs/geodetic
 
 # Emit raw Turtle
-databook describe -d ggsc --iri https://example.org/ns#Observatory --no-wrap
+databook describe -d ds --iri https://example.org/ns#Observatory --no-wrap
 
 # Write result to a DataBook
-databook describe data.databook.md -d ggsc \
+databook describe data.databook.md -d ds \
   --iri https://example.org/ns#Observatory -o desc.databook.md
 ```
 

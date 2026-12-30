@@ -2,7 +2,7 @@
 
 ---
 id: https://w3id.org/databook/test/observatory-v1
-title: "GGSC Test: Geodetic Observatory Knowledge Graph v1"
+title: "Test: Geodetic Observatory Knowledge Graph v1"
 type: databook
 version: 1.0.0
 created: 2026-04-22
@@ -17,7 +17,7 @@ license: CC-BY-4.0
 domain: https://w3id.org/databook/test/observatory-v1#
 subject:
   - geodetic observatory
-  - GGSC
+  - geodesy
   - sensor ontology
   - SOSA
 description: >
@@ -37,7 +37,7 @@ process:
   transformer_type: llm
   transformer_iri: https://api.anthropic.com/v1/models/claude-sonnet-4-6
   inputs:
-    - iri: urn:input:ggsc-design-2026-04-22
+    - iri: urn:input:observatory-design-2026-04-22
       role: primary
       block_id: primary-graph
       description: "Observatory graph — manually authored for testing"
@@ -54,7 +54,7 @@ process:
 
 </script>
 
-# GGSC Test: Geodetic Observatory Knowledge Graph
+# Test: Geodetic Observatory Knowledge Graph
 
 This DataBook carries the core observatory knowledge graph used for
 `databook-cli` integration testing. It exercises every pushable block

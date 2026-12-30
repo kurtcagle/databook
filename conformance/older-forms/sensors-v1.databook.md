@@ -2,7 +2,7 @@
 
 ---
 id: https://w3id.org/databook/test/sensors-v1
-title: "GGSC Test: Observatory Sensor Ontology"
+title: "Test: Observatory Sensor Ontology"
 type: databook
 version: 1.0.0
 created: 2026-04-22
@@ -40,7 +40,7 @@ process:
 
 </script>
 
-# GGSC Test: Observatory Sensor Ontology
+# Test: Observatory Sensor Ontology
 
 A small test DataBook used to validate the `databook-cli` implementation.
 

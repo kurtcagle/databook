@@ -491,9 +491,9 @@ commands:
       - flags: --source-block <id>
         description: Use only this source block as input
       - flags: -C, --config <file>
-        description: Config YAML for output DataBook frontmatter
+        description: YAML file with keys for the output's frontmatter
       - flags: --set <k=v>
-        description: Frontmatter NVP override (repeatable)
+        description: Set one key of the output's frontmatter (repeatable)
         repeatable: true
       - flags: -o, --output <file>
         description: 'Output DataBook path (default: `{source-stem}-output.databook.md`)'
@@ -592,7 +592,7 @@ commands:
         description: Suppress spinner and completion summary
     exit_codes:
       1: '`ANTHROPIC_API_KEY` is not set'
-      3: The API call failed
+      3: The API answered with an error
 
   clear:
     summary: Remove named graphs from a triplestore via GSP DELETE, or DROP ALL graphs in a dataset

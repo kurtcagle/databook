@@ -70,9 +70,9 @@ def test_no_options():
         (["shacl2sparql", "x"], "unknown command 'shacl2sparql'"),
     ],
 )
-def test_a_command_line_that_does_not_parse_exits_with_1(words, message):
+def test_a_command_line_that_does_not_parse_exits_with_2(words, message):
     result = databook(*words)
-    assert (result.code, result.stdout) == (1, "")
+    assert (result.code, result.stdout) == (2, "")
     assert f"error: {message}" in result.stderr
 
 

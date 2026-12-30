@@ -9,7 +9,7 @@
 
 import { readFileSync, existsSync } from 'fs';
 import { writeOutput, resolveEncoding } from '../lib/encoding.js';
-import { resolve, basename, extname, dirname } from 'path';
+import { resolve, basename, extname, dirname, isAbsolute } from 'path';
 import { randomUUID } from 'crypto';
 import { fileURLToPath } from 'url';
 import yaml from 'js-yaml';
@@ -22,9 +22,10 @@ import { renderBlock as renderFence, renderFrontmatter, fileIri } from '../lib/w
 
 // Extension → fence label
 const EXT_TO_LABEL = {
-  // Double extensions (checked first in resolveExt)
+  // Double extensions (the longest ending that fits is used)
   '.shacl.ttl':  'shacl',
   '.shapes.ttl': 'shacl',
+  '.manifest.ttl': 'manifest',
   '.databook.md': 'databook',
   // Single extensions
   '.ttl':     'turtle',
@@ -139,6 +140,9 @@ export async function runCreate(inputArgs, opts) {
     die('E_NO_INPUT: no inputs resolved from CLI args or config inputs. Provide at least one data file, or use --body / --body-file to create a scaffold DataBook.');
   }
 
+  // Default filename: --filepath terminal segment > first input stem > null (stdout)
+  const defaultFilename = filepathOpt ? `${filepathOpt.split('/').pop()}.databook.md` : null;
+
   // ── Dry-run: print resolution plan ───────────────────────────────────────
   if (dryRun) {
     log('\n[create] Resolved inputs:');
@@ -148,7 +152,7 @@ export async function runCreate(inputArgs, opts) {
     }
     log('\n[create] Config merging chain:');
     log(`  auto-derived → config${configFile ? ` (${configFile})` : ''} → --set overrides`);
-    const outPath = resolveOutputPath(outputArg, resolvedInputs[0]?.path, force);
+    const outPath = resolveOutputPath(outputArg, resolvedInputs[0]?.path, defaultFilename);
     log(`\n[create] Output: ${outPath ?? 'stdout'}`);
     return;
   }
@@ -195,6 +199,10 @@ export async function runCreate(inputArgs, opts) {
       displayOnly: inp.displayOnly,
     });
   }
+
+  const ids   = processedBlocks.map(b => b.blockId);
+  const twice = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))].sort();
+  if (twice.length > 0) die(`E_DUPLICATE_ID: more than one input gives a block the id ${twice.join(', ')}`);
 
   // ── Count RDF triples ─────────────────────────────────────────────────────
   let totalTriples = 0, totalSubjects = 0;
@@ -289,12 +297,11 @@ export async function runCreate(inputArgs, opts) {
       }
     }
   } else if (outputArg && outputArg !== '-') {
-    // Derive path from -o: strip .databook.md/.md, normalise separators
-    const derivedPath = outputArg
-      .replace(/\.databook\.md$/i, '')
-      .replace(/\.md$/i, '')
-      .replace(/\\/g, '/');
-    frontmatter.path = derivedPath;
+    // Derive path from -o: strip .databook.md/.md, normalise separators.
+    // A path on this computer says nothing to anyone else, so only a relative one is kept.
+    const parts = outputArg.replace(/(\.databook)?\.md$/i, '').replace(/\\/g, '/').split('/');
+    frontmatter.path = isAbsolute(outputArg) || parts.includes('..')
+      ? parts.pop() : parts.filter(p => p && p !== '.').join('/');
   }
 
   // Validate protected fields not overwritten
@@ -340,11 +347,7 @@ export async function runCreate(inputArgs, opts) {
   const output = assembleDataBook(frontmatter, processedBlocks, templateBody, quiet, bodyContent);
 
   // ── Write output ──────────────────────────────────────────────────────────
-  // Default filename: --filepath terminal segment > first input stem > null (stdout)
-  const defaultFilename = filepathOpt
-    ? `${filepathOpt.split('/').pop()}.databook.md`
-    : null;
-  const outPath = resolveOutputPath(outputArg, resolvedInputs[0]?.path, force, defaultFilename);
+  const outPath = resolveOutputPath(outputArg, resolvedInputs[0]?.path, defaultFilename);
 
   if (!outPath || outPath === '-') {
     writeOutput(null, output, enc);
@@ -358,25 +361,11 @@ export async function runCreate(inputArgs, opts) {
 }
 
 
-/**
- * Resolve fence label extension from a file path.
- * Handles double extensions like .shacl.ttl, .sparql.rq etc.
- */
-function resolveExt(filePath) {
+/** The fence label for a file name, by its longest known ending, such as .shacl.ttl. */
+function labelForFile(filePath) {
   const name = basename(filePath).toLowerCase();
-  // Check double extensions (longest match wins)
-  const doublePairs = [
-    ['.shacl.ttl',   'shacl'],
-    ['.shapes.ttl',  'shacl'],
-    ['.sparql.rq',   'sparql'],
-    ['.update.ru',   'sparql-update'],
-    ['.manifest.ttl','manifest'],
-    ['.databook.md', 'databook'],
-  ];
-  for (const [suffix, label] of doublePairs) {
-    if (name.endsWith(suffix)) return suffix;
-  }
-  return extname(filePath).toLowerCase();
+  const ending = Object.keys(EXT_TO_LABEL).filter(e => name.endsWith(e)).sort((a, b) => b.length - a.length)[0];
+  return EXT_TO_LABEL[ending];
 }
 
 // ─── Input resolution ─────────────────────────────────────────────────────────
@@ -391,8 +380,7 @@ function resolveInputList(cliArgs, configInputs, configFile, globalFormat, noInf
     if (!existsSync(absPath)) {
       die(`E_UNRESOLVED_INPUT: input file not found: ${absPath}`);
     }
-    const ext   = resolveExt(absPath);
-    const label = inp.format ?? EXT_TO_LABEL[ext] ?? globalFormat ?? null;
+    const label = inp.format ?? labelForFile(absPath) ?? globalFormat ?? null;
     if (!label) {
       die(`E_UNRESOLVED_INPUT: cannot detect format for ${absPath}; use --format or annotate in config`);
     }
@@ -410,8 +398,7 @@ function resolveInputList(cliArgs, configInputs, configFile, globalFormat, noInf
     const absPath = resolve(arg);
     if (seen.has(absPath)) continue;
     if (!existsSync(absPath)) die(`E_UNRESOLVED_INPUT: input file not found: ${absPath}`);
-    const ext   = resolveExt(absPath);
-    const label = EXT_TO_LABEL[ext] ?? globalFormat ?? null;
+    const label = labelForFile(absPath) ?? globalFormat ?? null;
     if (!label && noInfer) {
       die(`E_UNRESOLVED_INPUT_NOINFER: no format annotation for ${absPath} and --no-infer is set`);
     }
@@ -556,11 +543,11 @@ function buildDefaultTemplate(blocks, frontmatter, bodyContent) {
 
 // ─── Output path resolution ───────────────────────────────────────────────────
 
-function resolveOutputPath(outputArg, firstInputPath, force, defaultFilename) {
+function resolveOutputPath(outputArg, firstInputPath, defaultFilename) {
   if (!outputArg) {
     if (defaultFilename) return defaultFilename;
     if (!firstInputPath) return null;
-    const stem = basename(firstInputPath, extname(firstInputPath));
+    const stem = basename(firstInputPath).replace(/(\.databook\.md|\.[^.]*)$/i, '');
     return `${stem}.databook.md`;
   }
   if (outputArg === '-') return null;  // stdout

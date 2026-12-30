@@ -9,7 +9,7 @@ from .. import web, yamlio
 from ..blocks import BlockDocument, document_lines, match_line_endings, render_frontmatter, replace_block
 from ..config import default_named_graph, triplestore
 from ..convert import ConversionError, count
-from ..graphs import block_graphs, select
+from ..graphs import annotated_graph, graphs_in_store, select
 from ..queries import LABELS, QUERY_ACCEPT, load_query, query_type, result_format
 from ..support import (
     CommandError,
@@ -102,7 +102,7 @@ def _graphs(book: BlockDocument, options) -> list[str]:
     graph = book.frontmatter.get("graph")
     found = (graph.get("named_graph") if isinstance(graph, dict) else None) or default_named_graph()
     if not found and book.frontmatter.get("id") and book.named:
-        found = f"{book.frontmatter['id']}#{book.named[0].id}"
+        found = annotated_graph(book.named[0]) or f"{book.frontmatter['id']}#{book.named[0].id}"
     if not found:
         raise CommandError("no graph IRI — supply --graph or add graph.named_graph to frontmatter")
     return [found]
@@ -188,13 +188,13 @@ def _recover(databook_id: str, target, options) -> None:
     meta_graph = f"{databook_id}#meta"
     if options.dry_run:
         log(f"[pull] [dry-run] Would query meta graph: {meta_graph}")
-        log(f"[pull] [dry-run] Would enumerate graphs with prefix {databook_id}#")
+        log(f"[pull] [dry-run] Would enumerate graphs with prefix {databook_id}#, and those its meta graph names")
         log("[pull] [dry-run] Would pull each block and assemble DataBook")
         log(f"[pull] [dry-run] Output: {options.output or 'stdout'}")
         return
 
     facts = _header_facts(databook_id, target)
-    graphs = block_graphs(target, databook_id)
+    graphs = graphs_in_store(target, databook_id)
     if not graphs:
         raise CommandError(
             f"no block graphs found for <{databook_id}>.\n"
@@ -205,7 +205,7 @@ def _recover(databook_id: str, target, options) -> None:
     if options.verbose:
         log(f"[pull] Found {plural(len(graphs), 'block graph')}")
     blocks = []
-    for graph in graphs:
+    for graph, block_id in graphs.items():
         answer = web.graph_store(target, "GET", graph, type=QUERY_ACCEPT[kind])
         if options.verbose:
             log(f"[pull] GET  {target.gsp}  ?graph={graph}\n[pull]   Status: {answer.status}")
@@ -213,7 +213,9 @@ def _recover(databook_id: str, target, options) -> None:
             warn(f"block graph not found: {graph} (skipped)")
             continue
         body = web.check(answer, f"block graph {graph}").body
-        blocks.append((graph, render_block(id=graph[len(databook_id) + 1 :], label=kind, content=body.rstrip())))
+        name = block_id or re.sub(r"[^A-Za-z0-9_-]", "-", graph)
+        meta = {} if graph.startswith(f"{databook_id}#") else {"graph": graph}
+        blocks.append((graph, render_block(id=name, label=kind, content=body.rstrip(), meta=meta)))
     if not blocks:
         raise CommandError("all block graphs returned 404 — DataBook may have been cleared", 5)
 

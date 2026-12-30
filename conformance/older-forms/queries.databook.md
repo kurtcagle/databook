@@ -2,7 +2,7 @@
 
 ---
 id: https://w3id.org/databook/test/queries-v1
-title: "GGSC Test: SPARQL Query Library"
+title: "Test: SPARQL Query Library"
 type: databook
 version: 1.0.0
 created: 2026-04-22
@@ -14,7 +14,7 @@ license: CC-BY-4.0
 subject:
   - SPARQL
   - query library
-  - GGSC
+  - geodesy
 description: >
   SPARQL query library DataBook for databook-cli testing.
   Provides named query blocks addressable via fragment reference
@@ -32,7 +32,7 @@ process:
 
 </script>
 
-# GGSC Test: SPARQL Query Library
+# Test: SPARQL Query Library
 
 Named SPARQL blocks for use as fragment references in `push`, `pull`,
 and `process` command tests. Reference any block as:

@@ -105,6 +105,6 @@ test('a document with errors is not sent', async t => {
   const { s, server, run } = await setUp(t);
   s.write('bad.md', `---\nid: x\n---\n${FENCE}turtle\n`);
   assert.equal((await run(['store', 'bad.md', '-g', 'urn:g'])).code, 1);
-  assert.equal((await run(['store', 'x.md'])).code, 1, '--graph is required');
+  assert.equal((await run(['store', 'x.md'])).code, 2, '--graph is required');
   assert.deepEqual(server.requests, []);
 });

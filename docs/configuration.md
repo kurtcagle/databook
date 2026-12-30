@@ -62,12 +62,12 @@ An `[endpoints."…"]` entry holds for every address that begins with it.
 
 | For | In this order |
 | --- | --- |
-| A triplestore | `--auth`, the named server's `auth`, `DATABOOK_FUSEKI_AUTH`, the `[endpoints]` entry |
+| A triplestore | `--auth`, the named server's `auth` or `auth_env`, `DATABOOK_FUSEKI_AUTH`, the `[endpoints]` entry |
 | HolonBridge | `--auth`, the bridge's `auth` or `auth_env`, `DATABOOK_BRIDGE_AUTH` |
 
 A credential is `Basic BASE64` or `Bearer TOKEN`. A bare one is sent as Basic to a triplestore, and as Bearer to HolonBridge.
 
-`auth_env` names an environment variable, so the credential itself stays out of the file. It works in `[bridges]` and `[endpoints]` in both tools. In `[servers]` only the Python one reads it. Don't commit a `processors.toml` that has a credential in it.
+`auth_env` names an environment variable, so the credential itself stays out of the file. It works in `[servers]`, `[bridges]` and `[endpoints]`. Don't commit a `processors.toml` that has a credential in it.
 
 ## Tools for `process`
 

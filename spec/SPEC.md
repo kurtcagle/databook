@@ -539,7 +539,7 @@ Recognised block-level metadata keys:
 | Key | Description |
 | --- | --- |
 | `databook:id` | Block identifier (see Section 7). Unique in the document; a duplicate is an error. A writer puts it first in the zone. |
-| `databook:graph` | Named graph IRI for this block; overrides `graph.named_graph` in frontmatter. `query` and `to-rdf --payloads` use it; `push` and landing do not (§19.7, §20.1) |
+| `databook:graph` | Named graph IRI for this block; overrides `graph.named_graph` in frontmatter. `push`, `query` and `to-rdf --payloads` use it; landing does not (§19.7, §20.1) |
 | `databook:label` | Human-readable label for this specific block |
 | `databook:base` | Base IRI for relative IRI resolution within this block |
 | `databook:import` | IRI of another DataBook or graph whose namespace prefixes should be in scope |
@@ -1791,7 +1791,7 @@ A processor MUST refuse a description that is not of one well-formed document:
 
 On request, a processor parses each RDF block into a named graph and links it with `dbk:graph`. The result is TriG. These graphs are for inspection and export. The source text stays the authority, and a stored description SHOULD leave them out.
 
-By default the graph's IRI is the block's IRI followed by `/graph`. The command-line tools use the graph that the block's `databook:graph` names, or else the block's own IRI, as `query` does. `push` does not read `databook:graph`. **[open]**
+By default the graph's IRI is the block's IRI followed by `/graph`. The command-line tools use the graph that the block's `databook:graph` names, or else the block's own IRI, so that the graphs are the ones `push` and `query` use. **[open]**
 
 The description itself needs nothing beyond RDF 1.1, because every source is a literal. A `turtle12` block's triple terms and reifiers are therefore carried exactly as written, whatever parser is at hand.
 

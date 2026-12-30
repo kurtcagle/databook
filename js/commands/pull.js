@@ -24,6 +24,7 @@ import { getDefaultEndpoint, inferGspEndpoint, getDefaultNamedGraph } from '../l
 import { resolveAuth } from '../lib/auth.js';
 import { resolveServer, listServers, LOCALHOST_FUSEKI, datasetToEndpoints } from '../lib/serverConfig.js';
 import { gspGet, sparqlQuery, detectQueryType, acceptForQueryType, checkResponse } from '../lib/gsp.js';
+import { annotatedGraph, graphsInStore } from '../lib/pushed.js';
 import { computeStats } from '../lib/stats.js';
 
 /**
@@ -371,8 +372,9 @@ function resolveGraphIris(graphOpts, fm, db) {
   const configGraph = getDefaultNamedGraph();
   if (configGraph) return [configGraph];
 
-  // 4. Fragment-addressing rule: {document.id}#{first-block-id}
+  // 4. The first named block's graph: its databook:graph, or {document.id}#{block-id}
   const firstBlock = db.blocks.find(b => b.id);
+  if (firstBlock && annotatedGraph(firstBlock)) return [annotatedGraph(firstBlock)];
   if (fm.id && firstBlock) return [`${fm.id}#${firstBlock.id}`];
 
   die('no graph IRI \u2014 supply --graph or add graph.named_graph to frontmatter', 2);
@@ -467,7 +469,7 @@ LIMIT 1
 
   if (dryRun) {
     log(`[pull] [dry-run] Would query meta graph: ${metaIri}`);
-    log(`[pull] [dry-run] Would enumerate graphs with prefix ${databookId}#`);
+    log(`[pull] [dry-run] Would enumerate graphs with prefix ${databookId}#, and those its meta graph names`);
     log(`[pull] [dry-run] Would pull each block and assemble DataBook`);
     log(`[pull] [dry-run] Output: ${outPath ?? 'stdout'}`);
     return;
@@ -495,26 +497,7 @@ LIMIT 1
   if (verbose) log(`[pull] Meta: title="${metaFm.title ?? '(none)'}" ver=${metaFm.version ?? '(none)'}`);
 
   // ── Step 2: enumerate block graphs ────────────────────────────────────────
-  const graphEnumQuery = `
-SELECT DISTINCT ?g WHERE {
-  GRAPH ?g { ?s ?p ?o }
-  FILTER(STRSTARTS(STR(?g), "${databookId}#"))
-  FILTER(STR(?g) != "${metaIri}")
-}
-ORDER BY STR(?g)
-`.trim();
-
-  const enumResult = await sparqlQuery(sparqlEndpoint, graphEnumQuery,
-    'application/sparql-results+json', auth);
-  checkResponse(enumResult, `graph enumeration for <${databookId}>`);
-
-  let blockGraphs = [];
-  try {
-    const ep = JSON.parse(enumResult.body);
-    blockGraphs = (ep?.results?.bindings ?? []).map(b => b.g?.value).filter(Boolean);
-  } catch (e) {
-    die(`could not parse graph enumeration response: ${e.message}`, 1);
-  }
+  const blockGraphs = await graphsInStore(sparqlEndpoint, databookId, auth);
 
   if (blockGraphs.length === 0) {
     die(
@@ -536,11 +519,8 @@ ORDER BY STR(?g)
   const fenceLabel = formatOpt === 'trig' ? 'trig' : (formatOpt ?? 'turtle');
 
   const blocks = [];
-  for (const graphIri of blockGraphs) {
-    // Derive block id from IRI fragment: {databookId}#my-block → my-block
-    const blockId = graphIri.startsWith(databookId + '#')
-      ? graphIri.slice(databookId.length + 1)
-      : graphIri.replace(/[^a-zA-Z0-9_-]/g, '-');
+  for (const { graph: graphIri, block } of blockGraphs) {
+    const blockId = block ?? graphIri.replace(/[^a-zA-Z0-9_-]/g, '-');
 
     if (verbose) log(`[pull] GET  ${gspEndpoint}  ?graph=${graphIri}`);
 
@@ -597,7 +577,10 @@ ORDER BY STR(?g)
   ].join('\n');
 
   const body = blocks
-    .map(b => renderBlock({ id: b.blockId, label: b.label, content: b.content }))
+    .map(b => renderBlock({
+      id: b.blockId, label: b.label, content: b.content,
+      meta: b.graphIri.startsWith(`${databookId}#`) ? {} : { graph: b.graphIri },
+    }))
     .join('\n\n');
 
   const output = frontmatter + '\n' + body + '\n';

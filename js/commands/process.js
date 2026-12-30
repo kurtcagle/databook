@@ -9,7 +9,7 @@
  *   - DAG topological sort with build:dependsOn + build:order tiebreaking
  */
 
-import { readFileSync, writeFileSync, mkdtempSync, mkdirSync, accessSync } from 'fs';
+import { existsSync, readFileSync, writeFileSync, mkdtempSync, accessSync } from 'fs';
 import { tmpdir } from 'os';
 import { join, dirname, resolve } from 'path';
 import { spawn } from 'child_process';
@@ -90,7 +90,6 @@ export async function runProcess(sourceArg, opts) {
     interpolate = false,
     sourceBlock,
     config: configFile,
-    set: setOverrides = [],
     output: outputPath,
     encoding: encOpt,       // ← FIX: was missing from destructure
     force = false,
@@ -121,6 +120,17 @@ export async function runProcess(sourceArg, opts) {
     }
   }
 
+  // The data that stages see. --params can still name any block of the source.
+  let inputDb = sourceDb;
+  if (sourceBlock) {
+    const block = sourceDb?.blocks.find(b => b.id === sourceBlock);
+    if (!block) die(`E_BLOCK_NOT_FOUND: no block with id '${sourceBlock}' in ${sourceArg ?? 'the source'}`);
+    inputDb = { ...sourceDb, blocks: [block], only: block };
+  }
+
+  // ── Output header settings ─────────────────────────────────────────────
+  const settings = loadOutputSettings(configFile, opts.set);
+
   // ── Materialise temp files for non-RDF source blocks ──────────────────
   const tempDir = mkdtempSync(join(tmpdir(), 'databook-proc-'));
   const tempFiles = {};
@@ -147,10 +157,12 @@ export async function runProcess(sourceArg, opts) {
   if (processFile) {
     stages = await loadPipelineStages(processFile, pipelineId, sourceDb, verbose);
   } else if (singleOpFlags.length > 0) {
-    stages = buildSingleOpStage(sparqlRef, shapesRef, xsltRef, xqueryRef, sourceDb);
+    stages = buildSingleOpStage(sparqlRef, shapesRef, xsltRef, xqueryRef, inputDb);
   } else {
     die('must specify -P <process-databook> or one of --sparql/--shapes/--xslt/--xquery', 2);
   }
+
+  const outPath = outputPath ?? inferOutputPath(sourceArg);
 
   if (dryRun) {
     log('\n[process] Execution plan:');
@@ -161,10 +173,15 @@ export async function runProcess(sourceArg, opts) {
       log(`    Output:    ${stages[i].outputBlock}`);
       if (stages[i].dependsOn?.length > 0) log(`    Depends:   ${stages[i].dependsOn.join(', ')}`);
     }
+    log(`\n[process] Output: ${outPath ?? 'stdout'}`);
     return;
   }
 
   if (!closed && !quiet) process.stderr.write(NOT_CLOSED);
+  if (outPath && outPath !== '-' && existsSync(outPath) && !force && !quiet) {
+    // Refusing would stop pipelines that have always replaced their output.
+    process.stderr.write(`warn: W_OUTPUT_REPLACED: ${outPath} exists and will be replaced. Use --force to say so.\n`);
+  }
 
   // ── Execute stages ─────────────────────────────────────────────────────
   const stageOutputs = {};  // outputBlock → RDF turtle content
@@ -173,7 +190,7 @@ export async function runProcess(sourceArg, opts) {
     if (verbose) log(`\n[process] Executing stage: ${stage.title ?? stage.id}`);
 
     // Resolve input content
-    const inputContent = resolveStageInput(stage, sourceDb, stageOutputs, processFile ? loadDataBookFile(processFile) : null);
+    const inputContent = resolveStageInput(stage, inputDb, stageOutputs, processFile ? loadDataBookFile(processFile) : null);
 
     // Resolve payload (query, shapes, stylesheet, etc.)
     const payload = await resolvePayload(stage, processFile, sourceDb, closed);
@@ -236,11 +253,10 @@ export async function runProcess(sourceArg, opts) {
   }
 
   // ── Assemble output DataBook ───────────────────────────────────────────
-  const outputDb = assembleOutputDataBook(stages, stageOutputs, sourceDb, processFile, opts);
+  const outputDb = assembleOutputDataBook(stages, stageOutputs, sourceDb, processFile, settings);
   const outputContent = outputDb;
 
   // ── Write output ───────────────────────────────────────────────────────
-  const outPath = outputPath ?? inferOutputPath(sourceArg);
   if (outPath && outPath !== '-') {
     writeOutput(outPath, outputContent, enc);
     if (verbose) log(`\n[process] Output written to: ${outPath}`);
@@ -274,11 +290,11 @@ async function loadPipelineStages(processFile, pipelineId, sourceDb, verbose) {
 
   // Resolve pipeline root
   let rootIri;
-  if (targetIris.length === 1) {
-    rootIri = targetIris[0];
-  } else if (pipelineId) {
+  if (pipelineId) {
     rootIri = targetIris.find(t => t === pipelineId || t.endsWith(`#${pipelineId}`));
     if (!rootIri) die(`E_DAG_AMBIGUOUS_ROOT: no build:Target with id '${pipelineId}'`, 2);
+  } else if (targetIris.length === 1) {
+    rootIri = targetIris[0];
   } else {
     die(`E_DAG_AMBIGUOUS_ROOT: multiple build:Target roots; use --pipeline to specify one`, 2);
   }
@@ -286,8 +302,6 @@ async function loadPipelineStages(processFile, pipelineId, sourceDb, verbose) {
   // Build stage objects from store
   const allStageIris = [...stageIris];
   const stageMap = {};
-
-  const targetOutputBlock = getOneObject(store, rootIri, `${BUILD}outputBlock`) ?? 'pipeline-output';
 
   for (const iri of allStageIris) {
     const stage = {
@@ -310,8 +324,25 @@ async function loadPipelineStages(processFile, pipelineId, sourceDb, verbose) {
     stageMap[iri] = stage;
   }
 
-  // Topological sort
-  return topologicalSort(stageMap, rootIri, targetIris);
+  // --pipeline runs what that target needs, and nothing else. A target that
+  // says nothing about its stages gets all of them, as does a run without it.
+  const needed = pipelineId ? stagesFor(rootIri, stageMap, store) : new Set();
+  const chosen = needed.size === 0 ? stageMap
+    : Object.fromEntries(Object.entries(stageMap).filter(([iri]) => needed.has(iri)));
+  return topologicalSort(chosen, targetIris);
+}
+
+/** The stages that a target depends on, directly or through others. */
+function stagesFor(targetIri, stageMap, store) {
+  const seen = new Set(), found = new Set(), next = [targetIri];
+  while (next.length > 0) {
+    const iri = next.pop();
+    if (seen.has(iri)) continue;
+    seen.add(iri);
+    if (stageMap[iri]) found.add(iri);
+    next.push(...getAllObjects(store, iri, `${BUILD}dependsOn`));
+  }
+  return found;
 }
 
 function buildSingleOpStage(sparqlRef, shapesRef, xsltRef, xqueryRef, sourceDb) {
@@ -339,7 +370,7 @@ function buildSingleOpStage(sparqlRef, shapesRef, xsltRef, xqueryRef, sourceDb) 
 
 // ─── DAG topological sort ──────────────────────────────────────────────────
 
-function topologicalSort(stageMap, rootIri, targetIris = []) {
+function topologicalSort(stageMap, targetIris = []) {
   // Kahn's algorithm
   const inDegree = {};
   const adjacency = {};  // id → set of dependents
@@ -538,7 +569,7 @@ async function executeSparqlAnything(stage, inputContent, query, config, tempDir
 
 // ─── Output DataBook assembly ──────────────────────────────────────────────
 
-function assembleOutputDataBook(stages, stageOutputs, sourceDb, processFile, opts) {
+function assembleOutputDataBook(stages, stageOutputs, sourceDb, processFile, settings) {
   const now = new Date().toISOString();
   const sourceFm = sourceDb?.frontmatter ?? {};
 
@@ -550,8 +581,8 @@ function assembleOutputDataBook(stages, stageOutputs, sourceDb, processFile, opt
     inputs.push({ iri: processFile, role: 'context', description: 'Process DataBook' });
   }
 
-  const frontmatter = {
-    id:      opts.set?.find(s => s.startsWith('id='))?.split('=')[1] ?? `${sourceFm.id ?? 'urn:output'}-output`,
+  const defaults = {
+    id:      `${sourceFm.id ?? 'urn:output'}-output`,
     title:   `Output: ${sourceFm.title ?? 'DataBook process output'}`,
     type:    'databook',
     version: '1.0.0',
@@ -563,6 +594,7 @@ function assembleOutputDataBook(stages, stageOutputs, sourceDb, processFile, opt
       timestamp:        now,
     },
   };
+  const frontmatter = mergeSettings(defaults, settings);
 
   const fmYaml = yaml.dump(frontmatter, { lineWidth: 100 });
   const lines = [
@@ -588,6 +620,48 @@ function assembleOutputDataBook(stages, stageOutputs, sourceDb, processFile, opt
   return lines.join('\n');
 }
 
+/**
+ * What --config and --set say about the output's header: the settings of the
+ * YAML file, and over them each key=value, where a dot goes into a mapping.
+ * What `process` says about the run itself is not theirs to change.
+ */
+function loadOutputSettings(configFile, overrides = []) {
+  let settings = {};
+  if (configFile) {
+    try { settings = yaml.load(readFileSync(configFile, 'utf8'), { schema: yaml.JSON_SCHEMA }) ?? {}; }
+    catch (e) { die(`E_CONFIG_PARSE: ${configFile}: ${e.message}`); }
+    if (typeof settings !== 'object' || Array.isArray(settings)) die(`E_CONFIG_PARSE: ${configFile} must be a YAML mapping`);
+  }
+  for (const pair of overrides) {
+    const at = pair.indexOf('=');
+    if (at < 1) die(`E_SET_INVALID: --set takes key=value, not '${pair}'`);
+    const keys = pair.slice(0, at).trim().split('.');
+    if (keys.some(k => k === '__proto__')) die(`E_SET_INVALID: --set cannot use the key '${pair.slice(0, at)}'`);
+    const last = keys.pop();
+    let holder = settings;
+    for (const key of keys) {
+      if (typeof holder[key] !== 'object' || holder[key] === null) holder[key] = {};
+      holder = holder[key];
+    }
+    holder[last] = pair.slice(at + 1).trim();
+  }
+  if ('process' in settings) {
+    process.stderr.write('warn: W_PROCESS_KEPT: the output keeps its own process stamp; the one in --config or --set is not used\n');
+    delete settings.process;
+  }
+  return settings;
+}
+
+function mergeSettings(base, over) {
+  const isMap = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+  const merged = { ...base };
+  for (const [key, value] of Object.entries(over)) {
+    if (value == null) continue;
+    merged[key] = isMap(value) && isMap(merged[key]) ? mergeSettings(merged[key], value) : value;
+  }
+  return merged;
+}
+
 // ─── Input resolution ──────────────────────────────────────────────────────
 
 function resolveStageInput(stage, sourceDb, stageOutputs, processDb) {
@@ -597,19 +671,22 @@ function resolveStageInput(stage, sourceDb, stageOutputs, processDb) {
     if (stageOutputs[depStage]) return stageOutputs[depStage];
   }
 
-  // 2. build:inputBlock from source DataBook
+  // 2. The one block that --source-block names
+  if (sourceDb?.only) return blockPayload(sourceDb.only);
+
+  // 3. build:inputBlock from source DataBook
   if (stage.inputBlock && sourceDb) {
     const block = sourceDb.blocks.find(b => b.id === stage.inputBlock);
     if (block) return blockPayload(block);
   }
 
-  // 3. build:selfBlock from process DataBook
+  // 4. build:selfBlock from process DataBook
   if (stage.selfBlock && processDb) {
     const block = processDb.blocks.find(b => b.id === stage.selfBlock);
     if (block) return blockPayload(block);
   }
 
-  // 4. Default: all RDF blocks merged
+  // 5. Default: all RDF blocks merged
   if (sourceDb) {
     return sourceDb.blocks
       .filter(b => RDF_LABELS.has(b.label))
@@ -800,8 +877,8 @@ function detectQueryTypeSimple(sparql) {
 
 function inferOutputPath(sourceArg) {
   if (!sourceArg || sourceArg === '-') return null;
-  return sourceArg.replace(/\.databook\.md$/, '-output.databook.md')
-                  .replace(/\.md$/, '-output.md');
+  const [, stem, ext] = /^(.*?)(\.databook\.md|\.md)?$/s.exec(sourceArg);
+  return `${stem}-output${ext ?? '.databook.md'}`;
 }
 
 function log(msg)  { process.stderr.write(msg + '\n'); }

@@ -24,38 +24,38 @@ Pushes `primary-graph`, `observatory-shapes`, and executes
 `refresh-calibration` as a SPARQL UPDATE. Also writes a `#meta` graph
 from frontmatter. Connects to `http://localhost:3030/ds/sparql` by default.
 
-### Push to the GGSC dataset
+### Push to a local dataset
 
 ```powershell
-databook push ../conformance/older-forms/observatory.databook.md -d ggsc
+databook push ../conformance/older-forms/observatory.databook.md -d ds
 ```
 
-Targets `http://localhost:3030/ggsc/sparql` without spelling out the full URL.
+Targets `http://localhost:3030/ds/sparql` without spelling out the full URL.
 
 ### Push using a named server config
 
 ```powershell
-databook push ../conformance/older-forms/observatory.databook.md -s ggsc
+databook push ../conformance/older-forms/observatory.databook.md -s ds
 ```
 
-Resolves endpoint, GSP URL, and auth from `[servers.ggsc]` in `processors.toml`.
+Resolves endpoint, GSP URL, and auth from `[servers.ds]` in `processors.toml`.
 
 ### Push only the primary Turtle graph
 
 ```powershell
-databook push ../conformance/older-forms/observatory.databook.md -d ggsc --block-id primary-graph
+databook push ../conformance/older-forms/observatory.databook.md -d ds --block-id primary-graph
 ```
 
 ### Push only the SHACL shapes
 
 ```powershell
-databook push ../conformance/older-forms/observatory.databook.md -d ggsc --block-id observatory-shapes
+databook push ../conformance/older-forms/observatory.databook.md -d ds --block-id observatory-shapes
 ```
 
 ### Push to an explicit named graph IRI (override frontmatter)
 
 ```powershell
-databook push ../conformance/older-forms/observatory.databook.md -d ggsc `
+databook push ../conformance/older-forms/observatory.databook.md -d ds `
   --block-id primary-graph `
   --graph https://w3id.org/databook/test/observatory-v1#primary-graph
 ```
@@ -63,7 +63,7 @@ databook push ../conformance/older-forms/observatory.databook.md -d ggsc `
 ### Merge into an existing graph instead of replacing it
 
 ```powershell
-databook push ../conformance/older-forms/observatory.databook.md -d ggsc --merge
+databook push ../conformance/older-forms/observatory.databook.md -d ds --merge
 ```
 
 Uses HTTP POST (merge) instead of PUT (replace) for all blocks.
@@ -71,13 +71,13 @@ Uses HTTP POST (merge) instead of PUT (replace) for all blocks.
 ### Push without the metadata graph
 
 ```powershell
-databook push ../conformance/older-forms/observatory.databook.md -d ggsc --no-meta
+databook push ../conformance/older-forms/observatory.databook.md -d ds --no-meta
 ```
 
 ### Dry-run to inspect what would be sent
 
 ```powershell
-databook push ../conformance/older-forms/observatory.databook.md -d ggsc --dry-run --verbose
+databook push ../conformance/older-forms/observatory.databook.md -d ds --dry-run --verbose
 ```
 
 Prints each block's HTTP method, target graph IRI, content type, and line
@@ -90,7 +90,7 @@ count without sending anything.
 ### Fetch the primary named graph (uses frontmatter graph.named_graph)
 
 ```powershell
-databook pull ../conformance/older-forms/observatory.databook.md -d ggsc
+databook pull ../conformance/older-forms/observatory.databook.md -d ds
 ```
 
 Fetches `https://w3id.org/databook/test/observatory-v1#primary-graph`
@@ -99,20 +99,20 @@ via GSP GET and writes Turtle to stdout.
 ### Fetch to a file
 
 ```powershell
-databook pull ../conformance/older-forms/observatory.databook.md -d ggsc -o pulled-graph.ttl
+databook pull ../conformance/older-forms/observatory.databook.md -d ds -o pulled-graph.ttl
 ```
 
 ### Fetch a specific named graph explicitly
 
 ```powershell
-databook pull ../conformance/older-forms/observatory.databook.md -d ggsc `
+databook pull ../conformance/older-forms/observatory.databook.md -d ds `
   --graph https://w3id.org/databook/test/observatory-v1#primary-graph
 ```
 
 ### Execute the embedded CONSTRUCT query and return Turtle
 
 ```powershell
-databook pull ../conformance/older-forms/observatory.databook.md -d ggsc --fragment sensor-construct
+databook pull ../conformance/older-forms/observatory.databook.md -d ds --fragment sensor-construct
 ```
 
 Extracts the `sensor-construct` SPARQL block and POSTs it to the endpoint,
@@ -122,7 +122,7 @@ properties, and serial numbers.
 ### Execute the CONSTRUCT and replace the primary-graph block in place
 
 ```powershell
-databook pull ../conformance/older-forms/observatory.databook.md -d ggsc `
+databook pull ../conformance/older-forms/observatory.databook.md -d ds `
   --fragment sensor-construct `
   --block-id primary-graph `
   --stats `
@@ -135,7 +135,7 @@ Overwrites `primary-graph` with the freshly fetched triples and recomputes
 ### Execute the SELECT query and get JSON results
 
 ```powershell
-databook pull ../conformance/older-forms/observatory.databook.md -d ggsc `
+databook pull ../conformance/older-forms/observatory.databook.md -d ds `
   --fragment typed-select `
   --format json
 ```
@@ -143,7 +143,7 @@ databook pull ../conformance/older-forms/observatory.databook.md -d ggsc `
 ### Execute an external SPARQL query file
 
 ```powershell
-databook pull ../conformance/older-forms/observatory.databook.md -d ggsc `
+databook pull ../conformance/older-forms/observatory.databook.md -d ds `
   --query queries/all-observations.sparql `
   --format csv `
   -o observations.csv
@@ -152,13 +152,13 @@ databook pull ../conformance/older-forms/observatory.databook.md -d ggsc `
 ### Pull as N-Triples (useful for diff or triple count)
 
 ```powershell
-databook pull ../conformance/older-forms/observatory.databook.md -d ggsc --format ntriples | wc -l
+databook pull ../conformance/older-forms/observatory.databook.md -d ds --format ntriples | wc -l
 ```
 
 ### Dry-run showing what would be fetched
 
 ```powershell
-databook pull ../conformance/older-forms/observatory.databook.md -d ggsc --fragment sensor-construct --dry-run --verbose
+databook pull ../conformance/older-forms/observatory.databook.md -d ds --fragment sensor-construct --dry-run --verbose
 ```
 
 ---

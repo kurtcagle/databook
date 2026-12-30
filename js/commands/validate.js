@@ -151,10 +151,12 @@ export async function runValidate(source, opts) {
   }
 
   // ── Execute validation ────────────────────────────────────────────────────
-  const reportText = await executeValidation(dataText, shapesText, endpointOpt, formatOpt, authOpt, verbose);
+  let reportText = await executeValidation(dataText, shapesText, endpointOpt, formatOpt, authOpt, verbose);
 
   // ── Check for violations ──────────────────────────────────────────────────
   const hasViolation = reportText.includes('sh:Violation') || reportText.includes('sh:violation');
+
+  if (formatOpt === 'json-ld') reportText = (await convert(reportText, 'turtle', 'json-ld')).content;
 
   if (!quiet) {
     const status = hasViolation ? 'VIOLATION' : 'CONFORMS';
@@ -237,7 +239,7 @@ function executeLocalValidation(dataText, shapesText, engine, verbose) {
 
     let result;
     if (engine === 'pyshacl') {
-      result = execFileSync('pyshacl', ['-s', tmpShapes, '-o', '-', tmpData], { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
+      result = execFileSync('pyshacl', ['-s', tmpShapes, '-f', 'turtle', tmpData], { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
     } else {
       result = execFileSync(engine, ['validate', '--shapes', tmpShapes, '--data', tmpData], { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
     }

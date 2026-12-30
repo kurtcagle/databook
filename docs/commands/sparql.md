@@ -58,19 +58,19 @@ The [usual exit codes](README.md#exit-codes).
 
 ```bash
 # Run an embedded SELECT query
-databook sparql queries.databook.md#select-sensors -d ggsc
+databook sparql queries.databook.md#select-sensors -d ds
 
 # Run an embedded query using --id flag
 databook sparql queries.databook.md -i select-sensors -e http://localhost:3030/ds/sparql
 
 # Run an external query, output as JSON
-databook sparql -Q queries/all.sparql -d ggsc -f json --no-wrap
+databook sparql -Q queries/all.sparql -d ds -f json --no-wrap
 
 # Run a CONSTRUCT, emit raw Turtle
-databook sparql queries.databook.md#construct-graph -d ggsc --no-wrap -o result.ttl
+databook sparql queries.databook.md#construct-graph -d ds --no-wrap -o result.ttl
 
 # Restrict query to a named graph
-databook sparql queries.databook.md#select-all -d ggsc -g https://example.org/graphs/primary
+databook sparql queries.databook.md#select-all -d ds -g https://example.org/graphs/primary
 ```
 
 ## Related commands

@@ -206,7 +206,7 @@ def test_pull_recovers_a_databook_from_its_graphs(scratch):
         if request.method == "GET":
             return 200, "text/turtle", TTL
         found = (
-            {"title": "Kept", "version": "1.2.0"} if "#meta> {" in request.body else {"g": "https://example.org/x#a"}
+            {"title": "Kept", "version": "1.2.0"} if "?title" in request.body else {"g": "https://example.org/x#a"}
         )
         return 200, ROWS, json.dumps({"results": {"bindings": [{k: {"value": v} for k, v in found.items()}]}})
 

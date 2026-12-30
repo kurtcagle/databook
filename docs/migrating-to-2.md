@@ -17,6 +17,34 @@ These are the codes that the documentation always gave. Look for scripts that te
 
 Version 1.5 went to `http://localhost:3030/ds` when it could not work out where to load graphs from `--endpoint`. Version 2 stops and says so. Fuseki, GraphDB and RDF4J addresses are recognised. For any other store, give `--gsp-endpoint`.
 
+### `push` follows `databook:graph`
+
+A block can name its own graph:
+
+````markdown
+<!-- databook:id: people -->
+<!-- databook:graph: https://example.org/graphs/people -->
+```turtle
+<https://example.org/ada> a <https://example.org/Person> .
+```
+````
+
+Version 1.5 did not read the second line and put the block in `{document id}#people`. Version 2 puts it in `https://example.org/graphs/people`, as the specification says. To find the DataBooks that this affects:
+
+```bash
+grep -rln --include='*.md' 'databook:graph:' .
+```
+
+For each of them, either change the queries that read `{document id}#people`, or take that line out to keep the graph where it is. After the next `push`, the old graph is still there with the old data. `databook clear -g '{document id}#people'` removes it.
+
+### A mistake on the command line ends with 2
+
+An unknown command or option, or one that is missing, ended with 1. It ends with 2, like every other usage error.
+
+### `index --repair` in version 1.5 can remove a good record
+
+It removes the index record of a DataBook that has `graph.named_graph` in its header and more than one block, although the data is still there. Version 2 checks for the data first. If records are missing, `databook index --rebuild` in version 2 writes them again.
+
 ### HolonBridge leaves marked blocks alone
 
 This comes with the HolonBridge release that uses version 2 of the library. A block marked `mode=printed`, `mode=hidden` or `mode=reference` no longer lands as data through `create_holon`, `create_message`, `/ingest` or `databook land`. If nothing is left to land, the answer is a 400 that says why.
@@ -83,6 +111,11 @@ Ten commands are new: `format`, `migrate`, `to-rdf`, `from-rdf`, `query`, `view`
 - **`--output -`** is the terminal. It used to write a file called `-`.
 - **`convert`** refuses to turn named graphs into a format that can't hold them. It used to lose them.
 - **Authors.** No command writes a person's name as author any more, unless the source document has one.
+- **`clear` and `delete`** look where `push` writes. They leave the default graph and the configured graph, which other documents may share, and say so.
+- **`process`** uses `--config`, `--set`, `--source-block` and `--force`, which did nothing or little, and `--pipeline` runs only the stages its target needs. It still replaces an existing output, with a warning unless you give `--force`.
+- **`create`** stops when two inputs have a block with the same id.
+- **`shacl2sparql`** writes other queries for most shapes, because the old ones could miss nodes or find wrong ones. For example, `sh:maxCount 1` now also finds nodes with no value. It warns about what it can't translate.
+- **`prompt`** ends with 4, not 3, when it can't reach the API.
 - **Header IRIs.** Entries inside `process`, such as an input, are now `<id>#process-inputs-0`. They had two `#` and could not be read back. If you query the `#meta` graphs that `push` wrote, push those documents again.
 - **HolonBridge duplicates.** A document in an older form, or with Windows line endings, gets a new payload hash. The next copy sent counts as new once.
 - **HolonBridge storage.** A document that was stored without its ids, because they were inside the fence, needs storing again to get them.

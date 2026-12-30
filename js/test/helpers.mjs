@@ -6,6 +6,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import oxigraph from 'oxigraph';
 
 const BIN = fileURLToPath(new URL('../bin/databook.js', import.meta.url));
 
@@ -57,5 +58,49 @@ export async function fakeServer(reply = () => ({ body: TTL })) {
     requests,
     url: path => `http://127.0.0.1:${server.address().port}${path}`,
     close: () => new Promise(r => server.close(r)),
+  };
+}
+
+/**
+ * A triplestore in memory, for the dataset `ds`: SPARQL queries, updates and the
+ * Graph Store Protocol. `refuse(request)` may return a status to answer with instead.
+ */
+export async function triplestore(refuse = () => null) {
+  const store = new oxigraph.Store();
+  const answer = ({ method, url, headers, body }) => {
+    const { pathname, searchParams } = new URL(url, 'http://h');
+    if (pathname === '/ds/update') { store.update(body); return { status: 204 }; }
+    if (pathname === '/ds/sparql') {
+      const results = store.query(body, { results_format: 'json' });
+      return { type: 'application/sparql-results+json', body: results };
+    }
+    const name = searchParams.get('graph');
+    const graph = name ? oxigraph.namedNode(name) : oxigraph.defaultGraph();
+    const quads = store.match(null, null, null, graph);
+    if (method !== 'PUT' && method !== 'POST' && name && !quads.length) return { status: 404 };
+    if (method === 'GET') return { body: store.dump({ format: 'text/turtle', from_graph_name: graph }) };
+    if (method !== 'POST') for (const q of quads) store.delete(q);
+    if (method !== 'DELETE') store.load(body, { format: headers['content-type'], to_graph_name: graph });
+    return { status: 204 };
+  };
+  const server = await fakeServer(request => {
+    const status = refuse(request);
+    if (status) return { status };
+    try { return answer(request); } catch (e) { return { status: 400, body: String(e) }; }
+  });
+  const rows = query => JSON.parse(store.query(query, { results_format: 'json' })).results.bindings;
+  return {
+    ...server, store,
+    endpoint: server.url('/ds/sparql'),
+    /** The named graphs that hold something, in order. */
+    graphs: () => rows('SELECT DISTINCT ?g { GRAPH ?g { ?s ?p ?o } } ORDER BY ?g').map(r => r.g.value),
+    /** What the index says: { id: { predicate: value } }. */
+    index: () => {
+      const out = {};
+      for (const { s, p, o } of rows('SELECT * { GRAPH <urn:ds:databook:index#graph> { ?s ?p ?o } FILTER(!isIRI(?o) || ?p != <http://www.w3.org/1999/02/22-rdf-syntax-ns#type>) } ORDER BY ?s ?p')) {
+        (out[s.value] ??= {})[p.value.split(/[#/]/).pop()] = o.value;
+      }
+      return out;
+    },
   };
 }

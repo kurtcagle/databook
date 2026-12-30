@@ -82,8 +82,8 @@ Examples:
 
   # With namespace and domain metadata
   databook ingest gov-policy.md \\
-    --namespace https://vocab.causalspark.ai/gov# \\
-    --base-iri https://vocab.causalspark.ai/ \\
+    --namespace https://vocab.example.org/gov# \\
+    --base-iri https://vocab.example.org/ \\
     -o gov-policy.databook.md
 
   # Dry-run to see block classification before committing

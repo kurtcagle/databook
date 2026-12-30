@@ -123,5 +123,5 @@ def test_a_document_with_errors_is_not_sent(book):
     (book / "bad.md").write_text(f"---\nid: x\n---\n{FENCE}turtle\n")
     with Server(bridge) as server:
         assert databook("store", "bad.md", "-g", "urn:g", "-e", server.url(), cwd=book).code == 1
-        assert databook("store", "x.md", "-e", server.url(), cwd=book).code == 1, "--graph is required"
+        assert databook("store", "x.md", "-e", server.url(), cwd=book).code == 2, "--graph is required"
     assert server.requests == []

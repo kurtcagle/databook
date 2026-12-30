@@ -25,6 +25,8 @@ def wrap_result(
     content: str,
     service: str | None = None,
     extra: dict | None = None,
+    meta: dict | None = None,
+    directives: dict | None = None,
 ) -> str:
     """A DataBook with one block, and a header that says where it came from.
 
@@ -55,7 +57,8 @@ def wrap_result(
             "agent": AGENT,
         },
     }
-    body = [f"## {heading}", "", *text, "", render_block(id=block_id, label=label, content=content.rstrip()), ""]
+    block = render_block(id=block_id, label=label, content=content.rstrip(), meta=meta, directives=directives)
+    body = [f"## {heading}", "", *text, "", block, ""]
     return "\n".join([render_frontmatter(yamlio.dump(header, width=1000, quote='"')), "", *body])
 
 

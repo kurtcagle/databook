@@ -47,13 +47,13 @@ The [usual exit codes](README.md#exit-codes).
 
 ```bash
 # Run an embedded INSERT update
-databook sparql-update updates.databook.md#insert-labels -d ggsc
+databook sparql-update updates.databook.md#insert-labels -d ds
 
 # Run an external update file
-databook sparql-update -Q updates/correct-dates.ru -d ggsc
+databook sparql-update -Q updates/correct-dates.ru -d ds
 
 # Preview without sending
-databook sparql-update updates.databook.md#delete-orphans -d ggsc --dry-run
+databook sparql-update updates.databook.md#delete-orphans -d ds --dry-run
 ```
 
 ## Related commands
