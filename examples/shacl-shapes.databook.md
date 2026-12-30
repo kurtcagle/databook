@@ -55,8 +55,8 @@ This DataBook carries SHACL NodeShapes for three common entity types used in the
 
 ## Shapes
 
-```shacl
 <!-- databook:id: core-shapes -->
+```shacl
 @prefix sh:   <http://www.w3.org/ns/shacl#> .
 @prefix foaf: <http://xmlns.com/foaf/0.1/> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
@@ -133,8 +133,8 @@ ex:ProjectShape a sh:NodeShape ;
 
 Load the data graph and shapes together into Jena with SHACL support, or run this SELECT after `sh:validate`:
 
-```sparql
 <!-- databook:id: select-violations -->
+```sparql
 PREFIX sh: <http://www.w3.org/ns/shacl#>
 
 SELECT ?focusNode ?resultPath ?message ?severity WHERE {
@@ -151,8 +151,8 @@ ORDER BY ?severity ?focusNode
 
 Returns `true` if all instances conform to the shapes; suitable for pipeline gate checks:
 
-```sparql
 <!-- databook:id: ask-conforms -->
+```sparql
 PREFIX sh: <http://www.w3.org/ns/shacl#>
 
 ASK {

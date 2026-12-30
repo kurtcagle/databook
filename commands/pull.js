@@ -17,7 +17,8 @@ import { writeOutput, atomicWriteEncoded, resolveEncoding } from '../lib/encodin
 import { tmpdir }                                         from 'os';
 import { join, basename, resolve }                        from 'path';
 import crypto                                             from 'crypto';
-import { loadDataBookFile, blockPayload }                 from '../lib/parser.js';
+import { loadDataBookFile, blockPayload, documentLines, matchLineEndings } from '../lib/parser.js';
+import { renderBlock, replaceBlock, fileIri }            from '../lib/writer.js';
 import { fetchDatabook }                                  from '../lib/fetchDatabook.js';
 import { getDefaultEndpoint, inferGspEndpoint, getDefaultNamedGraph } from '../lib/config.js';
 import { resolveAuth } from '../lib/auth.js';
@@ -35,21 +36,24 @@ export async function runPull(filePath, opts) {
     server: serverName,
     endpoint: endpointOpt,
     graph: graphOpts = [],
-    fragment,
+    // --id, --replace-block and --output were --fragment, --block-id and --out
+    // before v1.2. Callers of this function may still use the older names.
+    fragment = opts.id,
     query: queryFile,
     queryRef,
-    blockId,
+    blockId = opts.replaceBlock,
     databookId,
-    wrap = false,
     infer = false,
     format: formatOpt,
     stats: computeStatsOpt = false,
-    out: outPath,
+    out: outPath = opts.output,
     auth: authOpt,
     dryRun = false,
     verbose = false,
     encoding: encOpt,
   } = opts;
+  // --wrap is on by default; replacing a block in place is never wrapped.
+  const wrap = !blockId && (opts.wrap ?? false);
   let enc;
   try { enc = resolveEncoding(encOpt); } catch (e) { die(e.message); }
 
@@ -80,11 +84,10 @@ export async function runPull(filePath, opts) {
   }
 
   // ── Validate mutual exclusions ─────────────────────────────────────────────
-  if (fragment && queryFile)   die('--query and --fragment are mutually exclusive', 2);
+  if (fragment && queryFile)   die('--query and --id are mutually exclusive', 2);
   if (queryRef && queryFile)   die('--query and --query-ref are mutually exclusive', 2);
   if (queryRef && fragment)    die('--fragment and --query-ref are mutually exclusive', 2);
-  if (blockId  && !outPath)   die('--block-id requires --out', 2);
-  if (wrap     && blockId)    die('--wrap and --block-id are mutually exclusive', 2);
+  if (blockId  && !outPath)   die('--replace-block requires --output', 2);
 
   // ── Resolve --query-ref (remote SPARQL block) ────────────────────────────
   let queryRefContent = null;
@@ -233,7 +236,7 @@ function buildWrappedDataBook({ sourceFilePath, sourceFm, sparqlEndpoint, fragme
   const isoDate  = now.toISOString().slice(0, 10);
   const isoTs    = now.toISOString().replace(/\.\d+Z$/, 'Z');
   const slug     = crypto.randomBytes(4).toString('hex');
-  const sourceId = sourceFm.id ?? `file://${resolve(sourceFilePath)}`;
+  const sourceId = sourceFm.id ?? fileIri(resolve(sourceFilePath));
 
   // Derive a meaningful id and title
   const pullDesc = fragment  ? `fragment:${fragment}`
@@ -268,8 +271,6 @@ function buildWrappedDataBook({ sourceFilePath, sourceFm, sparqlEndpoint, fragme
   ] : [];
 
   const frontmatter = [
-    '<script language="application/yaml">',
-    '',
     '---',
     `id: ${id}`,
     `title: "${title.replace(/"/g, '\\"')}"`,
@@ -300,8 +301,6 @@ function buildWrappedDataBook({ sourceFilePath, sourceFm, sparqlEndpoint, fragme
     '    iri: https://holongraph.com/people/chloe-shannon',
     '    role: transformer',
     '---',
-    '',
-    '</script>',
   ].join('\n');
 
   const body = [
@@ -310,10 +309,7 @@ function buildWrappedDataBook({ sourceFilePath, sourceFm, sparqlEndpoint, fragme
     '',
     `Retrieved via \`${pullDesc}\` from \`${sparqlEndpoint}\` on ${isoDate}.`,
     '',
-    '```' + blockLabel,
-    `<!-- databook:id: ${blockId} -->`,
-    resultBody.trimEnd(),
-    '```',
+    renderBlock({ id: blockId, label: blockLabel, content: resultBody.trimEnd() }),
     '',
   ].join('\n');
 
@@ -445,55 +441,13 @@ function resolveGraphIris(graphOpts, fm, db) {
 function replaceBlockInDataBook(db, targetBlock, newContent, outputType, newStats) {
   // Re-read the raw file so we do text manipulation
   const rawContent = readFileSync(db.filePath, 'utf8');
-  const lines = rawContent.split('\n');
 
-  // Find the block's fence markers by scanning for matching id comment
-  const targetId = targetBlock.id;
-  let inFence = false, fenceLabel = null, fenceStart = -1, fenceEnd = -1;
+  const updatedLines = replaceBlock(documentLines(rawContent), targetBlock, {
+    label:   fenceLabelForOutputType(outputType, targetBlock.info),
+    content: newContent.trimEnd(),
+  });
 
-  for (let i = 0; i < lines.length; i++) {
-    if (!inFence) {
-      const m = /^```([\w][\w.\-+]*)\s*$/.exec(lines[i]);
-      if (m) {
-        // Check if this fence contains our block id
-        const nextLine = lines[i + 1] ?? '';
-        if (nextLine.includes(`databook:id: ${targetId}`)) {
-          inFence = true;
-          fenceLabel = m[1];
-          fenceStart = i;
-        }
-      }
-    } else {
-      if (/^```\s*$/.test(lines[i])) {
-        fenceEnd = i;
-        break;
-      }
-    }
-  }
-
-  if (fenceStart < 0 || fenceEnd < 0) {
-    die(`could not locate fence for block '${targetId}' in source file`, 1);
-  }
-
-  // Determine new fence label
-  const newLabel = fenceLabelForOutputType(outputType, fenceLabel);
-
-  // Build replacement block
-  const newBlockLines = [
-    `\`\`\`${newLabel}`,
-    `<!-- databook:id: ${targetId} -->`,
-    ...newContent.trimEnd().split('\n'),
-    '```',
-  ];
-
-  // Splice the replacement in
-  const updatedLines = [
-    ...lines.slice(0, fenceStart),
-    ...newBlockLines,
-    ...lines.slice(fenceEnd + 1),
-  ];
-
-  let updatedContent = updatedLines.join('\n');
+  let updatedContent = matchLineEndings(updatedLines.join('\n'), rawContent);
 
   // Update frontmatter stats if requested
   if (newStats) {
@@ -696,12 +650,9 @@ ORDER BY STR(?g)
     '',
   ].join('\n');
 
-  const body = blocks.map(b => [
-    `<!-- databook:id: ${b.blockId} -->`,
-    `\`\`\`${b.label}`,
-    b.content,
-    '```',
-  ].join('\n')).join('\n\n');
+  const body = blocks
+    .map(b => renderBlock({ id: b.blockId, label: b.label, content: b.content }))
+    .join('\n\n');
 
   const output = frontmatter + '\n' + body + '\n';
 

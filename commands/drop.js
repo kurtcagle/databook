@@ -2,8 +2,7 @@
  * databook drop — remove one or more named blocks from a DataBook.
  *
  * Each named block consists of:
- *   - Zero or more adjacent annotation lines (<!-- databook:* -->) preceding
- *     the opening fence.
+ *   - Zero or more annotation and directive lines preceding the opening fence.
  *   - The fenced block itself (opening fence → content → closing fence).
  *
  * --remove-prose also removes the prose section that precedes each dropped
@@ -24,7 +23,7 @@
 
 import { readFileSync }  from 'fs';
 import { writeOutput, resolveEncoding, atomicWriteEncoded } from '../lib/encoding.js';
-import { parseDataBook } from '../lib/parser.js';
+import { parseDataBook, documentLines, matchLineEndings, namedRanges } from '../lib/parser.js';
 
 // ─── Public entry point ───────────────────────────────────────────────────────
 
@@ -67,9 +66,9 @@ export async function runDrop(inputArg, opts) {
   const db = parseDataBook(raw, inputArg);
   if (!db) die(`E_DROP_NO_FRONTMATTER: not a valid DataBook: ${inputArg}`);
 
-  const lines     = raw.split('\n');
-  const bodyStart = findBodyStart(lines);
-  const ranges    = scanBlockRanges(lines, bodyStart);
+  const lines     = documentLines(raw);
+  const bodyStart = db.bodyStart;
+  const ranges    = namedRanges(db);
 
   // ── Validate all ids before mutating ──────────────────────────────────────
   const toRemove = [];
@@ -120,7 +119,7 @@ export async function runDrop(inputArg, opts) {
   result = collapseBlankLines(result);
 
   // ── Output ────────────────────────────────────────────────────────────────
-  const text = result.join('\n');
+  const text = matchLineEndings(result.join('\n'), raw);
 
   if (dryRun) {
     writeOutput(null, text, enc);
@@ -149,7 +148,7 @@ export async function runDrop(inputArg, opts) {
  * We skip any leading blank lines from that region so we don't leave an
  * orphaned blank line at the removal boundary.
  *
- * @param {object[]} allRanges  - All scanBlockRanges results for the document
+ * @param {object[]} allRanges  - All namedRanges results for the document
  * @param {object}   target     - The range being dropped
  * @param {number}   bodyStart  - First body line index
  * @returns {number}            - First line to remove (inclusive)
@@ -167,90 +166,7 @@ function precedingContentEnd(allRanges, target, bodyStart) {
   return sectionStart;
 }
 
-// ─── Document scanning (mirrors insert.js) ────────────────────────────────────
-
-const RE_FENCE_OPEN  = /^```([\w][\w.\-+]*)\s*$/;
-const RE_FENCE_CLOSE = /^```\s*$/;
-const RE_META        = /^<!--\s*databook:([\w-]+):\s*(.*?)\s*-->\s*$/;
-const RE_YAML_DELIM  = /^---\s*$/;
-const RE_SCRIPT_OPEN = /^<script\s+language=["']application\/yaml["']\s*>\s*$/;
-const RE_SCRIPT_CLOSE= /^<\/script>\s*$/;
-
-/**
- * Scan body lines for named block ranges.
- * Checks adjacent annotations before the fence first (canonical form),
- * then falls back to annotations inside the fence (legacy form).
- *
- * startLine = first adjacent annotation line, or the fence line if none
- * endLine   = closing fence line
- */
-function scanBlockRanges(lines, bodyStart) {
-  const ranges = [];
-  let i = bodyStart;
-
-  while (i < lines.length) {
-    const fenceMatch = RE_FENCE_OPEN.exec(lines[i]);
-    if (!fenceMatch) { i++; continue; }
-
-    const fenceLine = i;
-
-    // Look backwards for adjacent annotations (canonical form)
-    let annotStart = fenceLine;
-    const outerMeta = {};
-    let j = fenceLine - 1;
-    while (j >= bodyStart) {
-      const m = RE_META.exec(lines[j]);
-      if (!m) break;
-      outerMeta[m[1]] = m[2].trim();
-      annotStart = j;
-      j--;
-    }
-
-    // Also scan inside fence (legacy compatibility)
-    i = fenceLine + 1;
-    const innerMeta = {};
-    while (i < lines.length) {
-      if (RE_FENCE_CLOSE.test(lines[i])) break;
-      const m = RE_META.exec(lines[i]);
-      if (m) innerMeta[m[1]] = m[2].trim();
-      i++;
-    }
-
-    const endLine = i;
-    i++;
-
-    const meta = { ...innerMeta, ...outerMeta };
-    if (meta['id']) {
-      ranges.push({ id: meta['id'], startLine: annotStart, endLine });
-    }
-  }
-
-  return ranges;
-}
-
-/**
- * Find the first body line (after frontmatter).
- */
-function findBodyStart(lines) {
-  let i = 0;
-  while (i < lines.length && lines[i].trim() === '') i++;
-
-  if (i < lines.length && RE_YAML_DELIM.test(lines[i])) {
-    i++;
-    while (i < lines.length && !RE_YAML_DELIM.test(lines[i])) i++;
-    return i + 1;
-  }
-
-  for (let j = 0; j < lines.length; j++) {
-    if (RE_SCRIPT_OPEN.test(lines[j].trim())) {
-      for (let k = j + 1; k < lines.length; k++) {
-        if (RE_SCRIPT_CLOSE.test(lines[k].trim())) return k + 1;
-      }
-    }
-  }
-
-  return 0;
-}
+// ─── Blank lines ──────────────────────────────────────────────────────────────
 
 /**
  * Collapse runs of more than two consecutive blank lines down to two.

@@ -26,6 +26,10 @@ import { runShacl2Sparql }        from '../commands/shacl2sparql.js';
 import { runList }          from '../commands/list.js';
 import { runDelete }        from '../commands/delete.js';
 import { runIndex }         from '../commands/index-graph.js';
+import { setLegacyNotes }   from '../lib/parser.js';
+
+// Commands say once per file when a DataBook uses an older form. -q silences it.
+program.hook('preAction', (_, command) => setLegacyNotes(!command.opts().quiet));
 
 program
   .name('databook')
@@ -188,6 +192,8 @@ program
   .option('--format <blocktype>',   'Global format fallback for unresolved inputs')
   .option('-o, --output <file>',    'Output path (default: {stem}.databook.md, "-" for stdout)')
   .option('--filepath <path>',      'Logical path for the DataBook (e.g. ggsc/country-risk/kenya). Sets frontmatter path field; terminal segment used as default output filename stem.')
+  .option('--id <iri>',             'Document id, used as the subject IRI when pushed (default: generated under https://w3id.org/databook/)')
+  .option('--description <text>',   'One-line or longer description. Sets frontmatter description and opens the body.')
   .option('--title <text>',         'DataBook title. Sets frontmatter title and the # heading in the output. Defaults to humanized filepath/output stem when not given.')
   .option('--body <text>',          'Prose body text to inject into the DataBook overview section. Enables no-input scaffold mode when no data files are given.')
   .option('--body-file <path>',     'Read body prose from a file (alternative to --body)')
@@ -209,6 +215,7 @@ files, creates a scaffold DataBook with no data blocks.
 
 Examples:
   databook create ontology.ttl
+  databook create papers.ttl --id https://example.org/databooks/papers-v1 --title "Papers" --description "Submitted papers." -o papers.databook.md
   databook create ontology.ttl shapes.shacl.ttl -C project.yaml -o output.databook.md
   databook create -C pipeline/stage1.yaml -o output/stage1.databook.md
   databook create --filepath ggsc/country-risk/kenya --body "Kenya 2026 Q2 risk projection."

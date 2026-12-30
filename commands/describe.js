@@ -17,6 +17,7 @@ import { resolve, basename }                                   from 'path';
 import crypto                                                  from 'crypto';
 import { writeOutput, atomicWriteEncoded, resolveEncoding }    from '../lib/encoding.js';
 import { loadDataBookFile }                                    from '../lib/parser.js';
+import { renderBlock, fileIri } from '../lib/writer.js';
 import { getDefaultEndpoint }                                  from '../lib/config.js';
 import { resolveAuth }                                         from '../lib/auth.js';
 import { resolveServer, listServers, LOCALHOST_FUSEKI, datasetToEndpoints } from '../lib/serverConfig.js';
@@ -147,7 +148,7 @@ function buildWrappedDataBook({ file, sourceFm, sparqlEndpoint, iris, graphOpt, 
     : `Describe — ${iris.length} resources`;
 
   const sourceRef = file
-    ? `file://${resolve(file)}`
+    ? fileIri(resolve(file))
     : `urn:input:none`;
 
   const frontmatter = [
@@ -201,10 +202,7 @@ function buildWrappedDataBook({ file, sourceFm, sparqlEndpoint, iris, graphOpt, 
       : `Resources: ${iris.map(i => `\`${localName(i)}\``).join(', ')} from \`${sparqlEndpoint}\` on ${isoDate}.`,
     ...(graphOpt ? [`Graph scope: \`${graphOpt}\``] : []),
     '',
-    '```' + blockLabel,
-    '<!-- databook:id: describe-result -->',
-    resultBody.trimEnd(),
-    '```',
+    renderBlock({ id: 'describe-result', label: blockLabel, content: resultBody.trimEnd() }),
     '',
   ].join('\n');
 

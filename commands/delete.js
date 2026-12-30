@@ -14,7 +14,7 @@
  */
 
 import { loadDataBookFile }                                                  from '../lib/parser.js';
-import { getDefaultEndpoint, inferGspEndpoint, inferUpdateEndpoint }         from '../lib/config.js';
+import { getDefaultEndpoint, inferGspEndpoint, inferUpdateEndpoint, inferIndexGraph } from '../lib/config.js';
 import { resolveAuth }                                                       from '../lib/auth.js';
 import { resolveServer, LOCALHOST_FUSEKI, datasetToEndpoints }               from '../lib/serverConfig.js';
 import { gspDelete, sparqlUpdate, sparqlQuery, checkResponse }               from '../lib/gsp.js';
@@ -47,8 +47,8 @@ export async function runDelete(filePath, opts) {
     ?? LOCALHOST_FUSEKI.endpoint;
 
   let gspEndpoint;
-  try   { gspEndpoint = inferGspEndpoint(sparqlEndpoint); }
-  catch { die(`cannot infer GSP endpoint from '${sparqlEndpoint}'`, 2); }
+  try       { gspEndpoint = inferGspEndpoint(sparqlEndpoint); }
+  catch (e) { die(e.message, 2); }
 
   const updateEndpoint = inferUpdateEndpoint(sparqlEndpoint);
   const auth = resolveAuth(sparqlEndpoint, authOpt ?? serverCfg?.auth);
@@ -132,12 +132,12 @@ export async function runDelete(filePath, opts) {
 
   // ── Remove index record (v1.5.0) ──────────────────────────────────────────
   if (databookId && indexGraphOpt !== 'none' && !dryRun) {
-    const indexGraphIri = indexGraphOpt ?? deriveIndexGraphIri(sparqlEndpoint);
+    const indexGraphIri = indexGraphOpt ?? inferIndexGraph(sparqlEndpoint);
     if (indexGraphIri) {
       await deleteIndexRecord(databookId, indexGraphIri, updateEndpoint, auth, verbose);
     }
   } else if (dryRun && indexGraphOpt !== 'none' && databookId) {
-    const indexGraphIri = indexGraphOpt ?? deriveIndexGraphIri(sparqlEndpoint);
+    const indexGraphIri = indexGraphOpt ?? inferIndexGraph(sparqlEndpoint);
     if (indexGraphIri) log(`[delete] dry-run: would remove index record from ${indexGraphIri}`);
   }
 
@@ -203,16 +203,6 @@ ORDER BY STR(?g)
 }
 
 // ─── Utilities ─────────────────────────────────────────────────────────────────
-
-function deriveIndexGraphIri(sparqlEndpoint) {
-  try {
-    const url    = new URL(sparqlEndpoint);
-    const parts  = url.pathname.split('/').filter(Boolean);
-    const dataset = parts.length >= 2 ? parts[parts.length - 2] : parts[0];
-    if (dataset) return `urn:${dataset}:databook:index#graph`;
-  } catch {}
-  return null;
-}
 
 function log(msg)         { process.stderr.write(msg + '\n'); }
 function die(msg, code=2) { process.stderr.write(`error: ${msg}\n`); process.exit(code); }

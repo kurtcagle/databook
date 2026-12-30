@@ -31,8 +31,9 @@ import { writeOutput,
          resolveEncoding }       from '../lib/encoding.js';
 import { loadDataBookFile,
          blockPayload,
-         serializeAdjacentAnnotation,
-         serializeInternalAnnotations } from '../lib/parser.js';
+         documentLines,
+         matchLineEndings }       from '../lib/parser.js';
+import { renderBlock, replaceBlock, fileIri } from '../lib/writer.js';
 
 const DEFAULT_MODEL      = 'claude-sonnet-4-6';
 const DEFAULT_MAX_TOKENS = 4096;
@@ -98,7 +99,7 @@ export async function runPrompt(source, opts) {
   // ── Route to patch or transform ───────────────────────────────────────────
   if (isPatch) {
     const sourceRaw = fs.readFileSync(source, 'utf8');
-    const patched   = applyPatch(sourceRaw, db, responseText, opts);
+    const patched   = matchLineEndings(applyPatch(sourceRaw, db, responseText, opts), sourceRaw);
     const outPath   = opts.output ?? source;  // default: patch in place
     atomicWriteEncoded(outPath, patched, enc);
     if (opts.verbose) log(`[prompt] Patched ${opts.patch ? 'frontmatter' : 'block'} written to ${outPath}`);
@@ -107,7 +108,7 @@ export async function runPrompt(source, opts) {
 
   // ── Transform mode: build output DataBook ────────────────────────────────
   const outputDataBook = buildOutputDataBook({
-    sourceId:    fm.id ?? (source ? `file://${path.resolve(source)}` : null),
+    sourceId:    fm.id ?? (source ? fileIri(path.resolve(source)) : null),
     sourceTitle: fm.title ?? (source ? path.basename(source) : null),
     promptText,
     promptSource: describePromptSource(opts),
@@ -131,7 +132,7 @@ export async function runPrompt(source, opts) {
 /**
  * Apply an LLM response as a targeted patch to a DataBook source string.
  * @param {string} sourceRaw   - raw document text
- * @param {object} db          - parsed DataBook (with _fenceOpenLine / _fenceCloseLine)
+ * @param {object} db          - parsed DataBook
  * @param {string} responseText - LLM response to write
  * @param {object} opts        - { patch, patchBlock, patchMode }
  * @returns {string}           - patched document text
@@ -245,55 +246,21 @@ function applyBlockPatch(sourceRaw, db, responseText, opts) {
   const mode    = opts.patchMode ?? 'replace';
   const block   = db.blocks.find(b => b.id === blockId);
 
-  const lines = sourceRaw.split('\n');
+  const lines = documentLines(sourceRaw);
 
   if (block) {
-    // ── Replace existing block content ──────────────────────────────────────
-    const openLine  = block._fenceOpenLine;
-    const closeLine = block._fenceCloseLine;
-
-    if (openLine < 0 || closeLine < 0) {
-      die(`Cannot locate fence boundaries for block '${blockId}'.`);
-    }
-
-    // Determine response content
-    let newContent;
-    if (mode === 'merge') {
-      // Merge: append response after existing payload (non-comment) content
-      const existingPayload = blockPayload(block).trimEnd();
-      newContent = existingPayload + '\n' + responseText.trimEnd();
-    } else {
-      newContent = responseText.trimEnd();
-    }
-
-    // Build annotation: preserve existing adjacent annotation if present,
-    // otherwise preserve internal annotation style
-    const before  = lines.slice(0, openLine + 1);  // includes the ``` label line
-    const after   = lines.slice(closeLine);          // includes the closing ``` line
-
-    // Re-emit internal annotation comments if the block had them
-    const internalComments = block.hasAdjacentAnnot
-      ? []  // adjacent style: annotation is before the fence (in `before` already)
-      : serializeInternalAnnotations({ id: blockId, ...Object.fromEntries(
-          Object.entries(block.allMeta).filter(([k]) => k !== 'id')
-        )});
-
-    const newBodyLines = [...internalComments, ...newContent.split('\n')];
-    return [...before, ...newBodyLines, ...after].join('\n');
+    // Merge: append the response after the existing payload.
+    const content = mode === 'merge'
+      ? blockPayload(block).trimEnd() + '\n' + responseText.trimEnd()
+      : responseText.trimEnd();
+    return replaceBlock(lines, block, { content }).join('\n');
   }
 
   // ── Append new block at end of document ────────────────────────────────────
   // Infer fence label from LLM response heuristics, default to 'markdown'
-  const inferredLabel = inferBlockLabel(responseText);
-  const adjAnnot = serializeAdjacentAnnotation({ id: blockId, label: blockId });
-  const newBlock = [
-    '',
-    adjAnnot,
-    '```' + inferredLabel,
-    responseText.trimEnd(),
-    '```',
-  ];
-  return lines.join('\n') + newBlock.join('\n') + '\n';
+  return lines.join('\n') + '\n' + renderBlock({
+    id: blockId, label: inferBlockLabel(responseText), content: responseText.trimEnd(),
+  }) + '\n';
 }
 
 /**
@@ -488,17 +455,11 @@ function buildOutputDataBook({ sourceId, sourceTitle, promptText, promptSource, 
     '',
     '## Prompt',
     '',
-    '<!-- databook:id: source-prompt -->',
-    '```prompt',
-    promptText,
-    '```',
+    renderBlock({ id: 'source-prompt', label: 'prompt', content: promptText }),
     '',
     '## Response',
     '',
-    '<!-- databook:id: prompt-response -->',
-    '```markdown',
-    responseText.trimEnd(),
-    '```',
+    renderBlock({ id: 'prompt-response', label: 'markdown', content: responseText.trimEnd() }),
   ].join('\n');
 
   return frontmatter + '\n' + body + '\n';

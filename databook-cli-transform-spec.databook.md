@@ -1,5 +1,3 @@
-<script language="application/yaml">
-
 ---
 id: https://w3id.org/databook/specs/transform
 title: "DataBook CLI Specification: transform Command"
@@ -45,8 +43,6 @@ process:
     iri: https://holongraph.com/people/chloe-shannon
     role: transformer
 ---
-
-</script>
 
 ## Overview
 
@@ -204,8 +200,8 @@ A common composition: `databook convert … --to xml | databook transform - --xs
 
 ## Spec Block
 
-```turtle
 <!-- databook:id: transform-cmd-spec-rdf -->
+```turtle
 @prefix build: <https://w3id.org/databook/ns#> .
 @prefix dct:   <http://purl.org/dc/terms/> .
 @prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .

@@ -4,7 +4,51 @@ All notable changes to the DataBook format specification and reference CLI are d
 
 ## [Unreleased]
 
-Nothing yet.
+### CLI
+
+Every form that 1.5.0 reads is still read in full, and existing commands and
+options still work. What changes is the form in which the CLI writes.
+
+- **Changed:** every command writes block ids above the fence, under plain
+  `---` frontmatter, the form HolonBridge's document reader needs. `create`,
+  `describe`, `extract --fence`, `fetch --wrap`, `process`, `pull`, `sparql`
+  and `validate` wrote them inside the fence, and `process` and `pull` still
+  wrapped frontmatter in a `<script>` element. Every CLI since 19 May 2026
+  reads ids above the fence. For an exchange with an older copy, set
+  `DATABOOK_BLOCK_STYLE=inline`.
+- **Added:** a note on stderr, once per file, when a DataBook uses an older
+  form (`W_OLDER_FORM`). `--quiet` silences it.
+- **Added:** `scripts/modernise.mjs` rewrites a DataBook in the current form,
+  after checking that it reads the same. Optional. `examples/` and the
+  samples in the repository root have been through it. The files in `test/`
+  keep the older forms on purpose.
+- **Added:** `lib/core/`, the reader and writer without Node dependencies, so
+  that a web page can use the same code. `lib/parser.js` keeps its exports.
+- **Added:** `create --id` and `--description`, and a clearer
+  `W_ID_GENERATED` warning (#5).
+- **Fixed:** `push` and `clear` fell back to `http://localhost:3030/ds` when
+  they could not derive a graph store address from `--endpoint`. They now
+  stop and say so. GraphDB and RDF4J repository addresses work, with or
+  without `/statements`, in every command that takes `--endpoint` (#4).
+- **Fixed:** `head` warned about missing block roles in documents that give
+  no roles at all. The warning now names the blocks (#3).
+- **Fixed:** `file:` IRIs are percent-encoded, so a path with a space gives a
+  valid IRI (#6).
+- **Fixed:** blocks in tilde fences, longer fences, unlabelled fences and
+  fences with attributes were skipped. They are read when they have an id.
+- **Changed:** `push` no longer loads sample blocks that a document shows
+  inside a longer, unnamed fence. It says which it left out, and pushes one
+  if it is named with `--block-id`. `head` and `extract` still list them.
+- **Fixed:** `insert --force`, `drop` and `transform` missed blocks whose
+  annotations include a directive or a profile prefix, or left those lines
+  behind. `insert --force` keeps the block's other annotations.
+- **Fixed:** `create` from an existing DataBook dropped directives and
+  annotations above the fence, and `{{blocks}}` in a template became `null`.
+- **Fixed:** `pull --id`, `--replace-block` and `--output` were accepted and
+  ignored. `prompt --patch-block` failed on any existing block. `process -P`
+  failed on any stage whose id is an IRI.
+- **Fixed:** content that contains a code fence no longer ends its own block
+  when written.
 
 ---
 

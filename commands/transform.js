@@ -16,6 +16,7 @@ import path             from 'path';
 import os               from 'os';
 import { execFileSync } from 'child_process';
 import crypto           from 'crypto';
+import { normaliseText, parseBlocks, splitBlock } from '../lib/core/read.js';
 
 // ── Public entry point ─────────────────────────────────────────────────────
 
@@ -98,40 +99,16 @@ export async function runTransform(source, opts) {
 // ── Block extraction ───────────────────────────────────────────────────────
 
 function extractBlock(filePath, blockId, types) {
-  const src     = fs.readFileSync(filePath, 'utf8');
-  const fenceRe = /^```([\w-]+)\n([\s\S]*?)^```/gm;
-  const candidates = [];
-  let match;
-
-  while ((match = fenceRe.exec(src)) !== null) {
-    const label   = match[1];
-    const content = match[2];
-    if (!types.includes(label)) continue;
-
-    const firstLine = content.split('\n')[0].trim();
-    const idMatch   = firstLine.match(/<!--\s*databook:id:\s*([\w-]+)\s*-->/);
-    candidates.push({ label, content, id: idMatch?.[1] ?? null });
-  }
+  const src        = fs.readFileSync(filePath, 'utf8');
+  const candidates = parseBlocks(normaliseText(src).split('\n')).filter(b => types.includes(b.label));
 
   if (candidates.length === 0) {
     die(2, `No fenced block with type [${types.join(', ')}] found in: ${filePath}`);
   }
 
-  if (blockId) {
-    const found = candidates.find(c => c.id === blockId);
-    if (!found) die(2, `Block ID '${blockId}' not found in: ${filePath}`);
-    return stripIdComment(found.content);
-  }
-
-  return stripIdComment(candidates[0].content);
-}
-
-function stripIdComment(content) {
-  const lines = content.split('\n');
-  if (lines[0].trim().startsWith('<!--') && lines[0].includes('databook:id:')) {
-    return lines.slice(1).join('\n');
-  }
-  return content;
+  const block = blockId ? candidates.find(b => b.id === blockId) : candidates[0];
+  if (!block) die(2, `Block ID '${blockId}' not found in: ${filePath}`);
+  return splitBlock(block).source + '\n';
 }
 
 // ── Processor resolution ───────────────────────────────────────────────────

@@ -72,11 +72,8 @@ export async function runClear(file, opts) {
 
   let gspEndpoint = gspOpt ?? serverCfg?.gsp ?? datasetCfg?.gsp;
   if (!gspEndpoint) {
-    try {
-      gspEndpoint = inferGspEndpoint(sparqlEndpoint);
-    } catch (e) {
-      gspEndpoint = LOCALHOST_FUSEKI.gsp;
-    }
+    try       { gspEndpoint = inferGspEndpoint(sparqlEndpoint); }
+    catch (e) { die(e.message, 2); }
   }
 
   const updateEndpoint = inferUpdateEndpoint(sparqlEndpoint);

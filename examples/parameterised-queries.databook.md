@@ -51,8 +51,8 @@ This DataBook demonstrates the `databook:param` pattern. It carries the same col
 
 ## Data
 
-```turtle
 <!-- databook:id: colour-taxonomy-block -->
+```turtle
 @prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
 @prefix colour: <https://example.org/taxonomy/colour/> .
 
@@ -86,9 +86,9 @@ colour:Blue a skos:Concept ;
 
 Returns all concepts within a given broader concept. The `broaderConcept` parameter defaults to `colour:WarmColour`. Override by replacing the `VALUES` binding.
 
-```sparql
 <!-- databook:id: select-by-broader -->
 <!-- databook:param: broaderConcept type=IRI default=colour:WarmColour -->
+```sparql
 PREFIX skos:   <http://www.w3.org/2004/02/skos/core#>
 PREFIX colour: <https://example.org/taxonomy/colour/>
 
@@ -111,9 +111,9 @@ ORDER BY ?label
 
 Returns detail for a specific concept by IRI. The `conceptIRI` parameter is required — an empty VALUES clause returns no results until a value is provided.
 
-```sparql
 <!-- databook:id: describe-concept -->
 <!-- databook:param: conceptIRI type=IRI required -->
+```sparql
 PREFIX skos:   <http://www.w3.org/2004/02/skos/core#>
 
 SELECT ?label ?broader ?broaderLabel WHERE {
@@ -130,9 +130,9 @@ SELECT ?label ?broader ?broaderLabel WHERE {
 
 Returns concepts from multiple categories simultaneously.
 
-```sparql
 <!-- databook:id: select-by-multiple-broader -->
 <!-- databook:param: broaderConcept type=IRI default=colour:WarmColour -->
+```sparql
 PREFIX skos:   <http://www.w3.org/2004/02/skos/core#>
 PREFIX colour: <https://example.org/taxonomy/colour/>
 

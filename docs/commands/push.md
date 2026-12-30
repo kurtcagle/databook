@@ -28,7 +28,7 @@ databook push <file> [options]
 | `-s, --server <n>` | Named server from `processors.toml` (use `"list"` to show all) |
 | `-d, --dataset <n>` | Fuseki dataset shorthand (`http://localhost:3030/<n>/sparql`) |
 | `-e, --endpoint <url>` | SPARQL query endpoint URL |
-| `--gsp-endpoint <url>` | Explicit GSP (data) endpoint URL |
+| `--gsp-endpoint <url>` | Explicit GSP (data) endpoint URL. Needed only for stores other than Fuseki, GraphDB and RDF4J; `push` stops if it cannot work the address out |
 | `-b, --block-id <id>` | Push only this block (repeatable) |
 | `-g, --graph <iri>` | Override named graph IRI (single-block only) |
 | `--meta` | Push frontmatter as `#meta` graph (default: on) |
@@ -47,6 +47,9 @@ Passing `--graph ""` exits immediately with an error. Pass no `--graph` flag to 
 ```bash
 # Push all blocks to a local Fuseki dataset
 databook push onto.databook.md -d ggsc
+
+# Push to a GraphDB repository
+databook push ontology.databook.md -e http://localhost:7200/repositories/MyRepo
 
 # Push to an explicit endpoint, dry-run first
 databook push onto.databook.md -e http://localhost:3030/ds/sparql --dry-run

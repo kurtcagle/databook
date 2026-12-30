@@ -45,8 +45,8 @@ The manifest is expressed as RDF (using the `build:` vocabulary at `https://w3id
 
 ## Pipeline Manifest
 
-```manifest
 <!-- databook:id: pipeline-manifest -->
+```manifest
 @prefix build: <https://w3id.org/databook/ns#> .
 @prefix dct:   <http://purl.org/dc/terms/> .
 @prefix db:    <https://w3id.org/databook/examples/> .
@@ -87,9 +87,9 @@ db:raw-vocabulary-csv a build:Source ;
 
 ### Find all stages that depend on a changed source
 
-```sparql
 <!-- databook:id: select-dependents -->
 <!-- databook:param: changedSource type=IRI default=db:raw-vocabulary-csv -->
+```sparql
 PREFIX build: <https://w3id.org/databook/ns#>
 PREFIX db:    <https://w3id.org/databook/examples/>
 
@@ -101,8 +101,8 @@ SELECT ?affected WHERE {
 
 ### Compute full transitive dependency closure of the target
 
-```sparql
 <!-- databook:id: select-closure -->
+```sparql
 PREFIX build: <https://w3id.org/databook/ns#>
 PREFIX db:    <https://w3id.org/databook/examples/>
 
@@ -114,8 +114,8 @@ ORDER BY ?dep
 
 ### Validate type compatibility between stages
 
-```sparql
 <!-- databook:id: validate-type-compat -->
+```sparql
 PREFIX build: <https://w3id.org/databook/ns#>
 
 SELECT ?consumer ?producer ?expects ?produces WHERE {

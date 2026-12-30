@@ -60,9 +60,9 @@ This DataBook carries a small SKOS concept scheme for colour terms. It is the ru
 
 The concept scheme has two top concepts (`WarmColour`, `CoolColour`) each with one narrower concept (`Red`, `Blue`).
 
-```turtle
 <!-- databook:id: colour-taxonomy-block -->
 <!-- databook:graph: https://w3id.org/databook/examples/colour-taxonomy-v1#graph -->
+```turtle
 @prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
 @prefix colour: <https://example.org/taxonomy/colour/> .
@@ -95,8 +95,8 @@ colour:Blue a skos:Concept ;
 
 Retrieve all concepts with their broader category:
 
-```sparql
 <!-- databook:id: select-all-concepts -->
+```sparql
 PREFIX skos:   <http://www.w3.org/2004/02/skos/core#>
 PREFIX colour: <https://example.org/taxonomy/colour/>
 
@@ -113,8 +113,8 @@ ORDER BY ?broaderLabel ?label
 
 Construct the full hierarchy as a subgraph:
 
-```sparql
 <!-- databook:id: construct-hierarchy -->
+```sparql
 PREFIX skos:   <http://www.w3.org/2004/02/skos/core#>
 PREFIX colour: <https://example.org/taxonomy/colour/>
 

@@ -95,7 +95,7 @@ DATABOOK_FUSEKI_AUTH="Basic YWRtaW46cGFzc3dvcmQ=" \
 2. `frontmatter.graph.named_graph` (single-block documents only)
 3. Fragment-addressing rule: `{document.id}#{block-id}`
 
-**GSP endpoint inference:** `/sparql → /data`, `/query → /data`. Override with `--gsp-endpoint` for non-Fuseki stores.
+**GSP endpoint inference:** Fuseki `/ds/sparql`, `/ds/query` or `/ds` → `/ds/data`; GraphDB and RDF4J `/repositories/X` → `/repositories/X/rdf-graphs/service`. For any other store give `--gsp-endpoint`; `push` stops rather than guess.
 
 ---
 
@@ -275,6 +275,17 @@ databook pull sensors.databook.md \
   --stats \
   --out sensors.databook.md
 ```
+
+---
+
+## Older DataBooks
+
+The CLI reads every form a DataBook has been written in, in full: block ids inside the fence (v1.1), and frontmatter inside a `<script language="application/yaml">` element (v1.0). When it meets one it says so once on stderr; `--quiet` silences that.
+
+It writes the current form only: plain `---` frontmatter, and annotations above the fence.
+
+- **To convert a file:** `node scripts/modernise.mjs FILE...`, or `--check` to list the files that would change. This is optional. Each result is read back and compared before it is saved.
+- **To exchange files with an old copy of the CLI:** copies from before 19 May 2026 cannot read ids above the fence. Set `DATABOOK_BLOCK_STYLE=inline` to write them inside it. HolonBridge cannot read those, so leave it unset otherwise.
 
 ---
 

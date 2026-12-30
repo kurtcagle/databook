@@ -21,7 +21,7 @@
 
 import { loadDataBookFile, PUSHABLE_LABELS, blockPayload } from '../lib/parser.js';
 import { resolveEncoding, writeOutput }                     from '../lib/encoding.js';
-import { getDefaultEndpoint, inferGspEndpoint, inferUpdateEndpoint, getDefaultNamedGraph } from '../lib/config.js';
+import { getDefaultEndpoint, inferGspEndpoint, inferUpdateEndpoint, inferIndexGraph, getDefaultNamedGraph } from '../lib/config.js';
 import { resolveAuth } from '../lib/auth.js';
 import { resolveServer, listServers, LOCALHOST_FUSEKI, datasetToEndpoints } from '../lib/serverConfig.js';
 import { gspPut, gspPost, sparqlUpdate, contentTypeForLabel, checkResponse } from '../lib/gsp.js';
@@ -130,8 +130,8 @@ export async function runPush(filePath, opts) {
 
   let gspEndpoint = gspOpt ?? serverCfg?.gsp ?? datasetCfg?.gsp;
   if (!gspEndpoint) {
-    try   { gspEndpoint = inferGspEndpoint(sparqlEndpoint); }
-    catch { gspEndpoint = LOCALHOST_FUSEKI.gsp; }
+    try       { gspEndpoint = inferGspEndpoint(sparqlEndpoint); }
+    catch (e) { die(e.message, 2); }
   }
 
   const updateEndpoint = inferUpdateEndpoint(sparqlEndpoint);
@@ -155,7 +155,16 @@ export async function runPush(filePath, opts) {
       selectedBlocks.push(block);
     }
   } else {
-    selectedBlocks = db.blocks.filter(b => PUSHABLE_LABELS.has(b.label));
+    // A sample shown inside a longer fence is an example, not data. It is
+    // still pushed when named with --block-id.
+    const samples  = db.blocks.filter(b => b.quoted && PUSHABLE_LABELS.has(b.label));
+    selectedBlocks = db.blocks.filter(b => !b.quoted && PUSHABLE_LABELS.has(b.label));
+    if (samples.length > 0) {
+      process.stderr.write(
+        `warn: W_SAMPLE_SKIPPED: ${samples.length} block(s) shown as samples inside a longer fence were not pushed ` +
+        `(${samples.map(b => b.id ?? 'unnamed').join(', ')}). Use --block-id to push one.\n`
+      );
+    }
   }
 
   const effectiveGraphOpt = (graphOpt !== undefined && graphOpt !== null && graphOpt.trim() !== '')
@@ -274,7 +283,7 @@ export async function runPush(filePath, opts) {
   // ── Index graph upsert (v1.5.0) ───────────────────────────────────────────────
   // Runs after successful push; non-fatal on failure.
   if (!dryRun && pushed > 0 && failed === 0 && indexGraphOpt !== 'none') {
-    const indexGraphIri = indexGraphOpt ?? deriveIndexGraphIri(sparqlEndpoint);
+    const indexGraphIri = indexGraphOpt ?? inferIndexGraph(sparqlEndpoint);
     if (indexGraphIri) {
       const effectivePath = pathOpt ?? fm.path ?? null;
       await upsertIndexRecord(fm, effectivePath, indexGraphIri, updateEndpoint, auth, verbose);
@@ -282,7 +291,7 @@ export async function runPush(filePath, opts) {
       log('[push] index upsert skipped — could not derive index graph IRI');
     }
   } else if (dryRun && indexGraphOpt !== 'none') {
-    const indexGraphIri = indexGraphOpt ?? deriveIndexGraphIri(sparqlEndpoint);
+    const indexGraphIri = indexGraphOpt ?? inferIndexGraph(sparqlEndpoint);
     if (indexGraphIri) log(`[push] dry-run: would upsert index record → ${indexGraphIri}`);
   }
 
@@ -297,21 +306,6 @@ export async function runPush(filePath, opts) {
 }
 
 // ─── Index graph helpers (v1.5.0) ─────────────────────────────────────────────
-
-/**
- * Derive index graph IRI from the SPARQL endpoint URL.
- * http://localhost:3030/causalspark/sparql → urn:causalspark:databook:index#graph
- */
-function deriveIndexGraphIri(sparqlEndpoint) {
-  try {
-    const url    = new URL(sparqlEndpoint);
-    const parts  = url.pathname.split('/').filter(Boolean);
-    // parts: ['causalspark', 'sparql'] or ['ds', 'sparql']
-    const dataset = parts.length >= 2 ? parts[parts.length - 2] : parts[0];
-    if (dataset) return `urn:${dataset}:databook:index#graph`;
-  } catch {}
-  return null;
-}
 
 /**
  * Upsert a catalog record for this DataBook into the index named graph.

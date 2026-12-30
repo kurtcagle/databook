@@ -31,6 +31,7 @@ import { writeOutput, resolveEncoding,
          atomicWriteEncoded }                   from '../lib/encoding.js';
 import { loadDataBookFile, parseDataBook,
          PUSHABLE_LABELS }                      from '../lib/parser.js';
+import { renderBlock } from '../lib/writer.js';
 import { shaclToSparql }                        from '../lib/shacl2sparql.js';
 
 // ─── Main entry point ─────────────────────────────────────────────────────────
@@ -222,11 +223,10 @@ function insertSparqlBlocks(raw, results, queryType, blockPrefix, db, verbose, q
       } else {
         toInsert.push(
           ``,
-          `<!-- databook:id: ${blockId} -->`,
-          `<!-- databook:label: SELECT — ${r.label} -->`,
-          `\`\`\`sparql`,
-          r.select,
-          `\`\`\``,
+          renderBlock({
+            id: blockId, label: 'sparql', content: r.select,
+            meta: { label: `SELECT — ${r.label}` },
+          }),
         );
         if (verbose) info(`[shacl2sparql] Appending block '${blockId}'`);
       }
@@ -242,11 +242,10 @@ function insertSparqlBlocks(raw, results, queryType, blockPrefix, db, verbose, q
       } else {
         toInsert.push(
           ``,
-          `<!-- databook:id: ${blockId} -->`,
-          `<!-- databook:label: CONSTRUCT — ${r.label} -->`,
-          `\`\`\`sparql`,
-          r.construct,
-          `\`\`\``,
+          renderBlock({
+            id: blockId, label: 'sparql', content: r.construct,
+            meta: { label: `CONSTRUCT — ${r.label}` },
+          }),
         );
         if (verbose) info(`[shacl2sparql] Appending block '${blockId}'`);
       }

@@ -30,7 +30,7 @@
 
 import { sparqlQuery, checkResponse }                                        from '../lib/gsp.js';
 import { getDatabookNamespace }                                              from '../lib/reify.js';
-import { getDefaultEndpoint }                                                from '../lib/config.js';
+import { getDefaultEndpoint, inferIndexGraph }                                                from '../lib/config.js';
 import { resolveAuth }                                                       from '../lib/auth.js';
 import { resolveServer, listServers, LOCALHOST_FUSEKI, datasetToEndpoints }  from '../lib/serverConfig.js';
 
@@ -345,13 +345,7 @@ function renderNode(node, indent, verbose) {
  */
 function deriveIndexGraphIri(datasetName, sparqlEndpoint) {
   if (datasetName) return `urn:${datasetName}:databook:index#graph`;
-  try {
-    const url    = new URL(sparqlEndpoint);
-    const parts  = url.pathname.split('/').filter(Boolean);
-    const dataset = parts.length >= 2 ? parts[parts.length - 2] : parts[0];
-    if (dataset) return `urn:${dataset}:databook:index#graph`;
-  } catch {}
-  return null;
+  return inferIndexGraph(sparqlEndpoint);
 }
 
 function die(msg, code = 2) {

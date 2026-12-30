@@ -42,8 +42,8 @@ This DataBook is a `transformer-library` — a catalogue of named, reusable SPAR
 
 ## Transform Catalogue (RDF)
 
-```transformer-library
 <!-- databook:id: transform-catalogue -->
+```transformer-library
 @prefix build: <https://w3id.org/databook/ns#> .
 @prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
 @prefix dct:   <http://purl.org/dc/terms/> .
@@ -84,8 +84,8 @@ lib:add-skos-inscheme a build:NamedTransform ;
 
 Constructs a subgraph containing only the concept scheme and its top-level concepts.
 
-```sparql
 <!-- databook:id: extract-top-concepts -->
+```sparql
 PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 
@@ -108,8 +108,8 @@ WHERE {
 
 Removes `skos:topConceptOf` and `skos:narrower` assertions, retaining only `skos:broader` as the hierarchy predicate.
 
-```sparql
 <!-- databook:id: flatten-hierarchy -->
+```sparql
 PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 
@@ -131,8 +131,8 @@ WHERE {
 
 Produces a flat SELECT result (CSV-compatible) of concept IRIs and preferred labels.
 
-```sparql
 <!-- databook:id: extract-labels-csv -->
+```sparql
 PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
 
 SELECT ?concept ?label ?scheme WHERE {
@@ -147,8 +147,8 @@ ORDER BY ?scheme ?label
 
 Adds `skos:inScheme` assertions for any concept that has a `skos:topConceptOf` relationship but is missing the `skos:inScheme` triple.
 
-```sparql
 <!-- databook:id: add-skos-inscheme -->
+```sparql
 PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 

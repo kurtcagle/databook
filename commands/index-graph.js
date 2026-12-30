@@ -10,7 +10,7 @@
  */
 
 import { sparqlQuery, sparqlUpdate, checkResponse }                          from '../lib/gsp.js';
-import { getDefaultEndpoint, inferUpdateEndpoint }                           from '../lib/config.js';
+import { getDefaultEndpoint, inferUpdateEndpoint, inferIndexGraph }                           from '../lib/config.js';
 import { resolveAuth }                                                       from '../lib/auth.js';
 import { resolveServer, LOCALHOST_FUSEKI, datasetToEndpoints }               from '../lib/serverConfig.js';
 
@@ -281,13 +281,7 @@ WHERE { OPTIONAL { <${rec.id}> ?p ?o } }`;
 
 function deriveIndexGraphIri(datasetName, sparqlEndpoint) {
   if (datasetName) return `urn:${datasetName}:databook:index#graph`;
-  try {
-    const url    = new URL(sparqlEndpoint);
-    const parts  = url.pathname.split('/').filter(Boolean);
-    const dataset = parts.length >= 2 ? parts[parts.length - 2] : parts[0];
-    if (dataset) return `urn:${dataset}:databook:index#graph`;
-  } catch {}
-  return null;
+  return inferIndexGraph(sparqlEndpoint);
 }
 
 function log(msg)         { process.stderr.write(msg + '\n'); }

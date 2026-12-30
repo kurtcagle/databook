@@ -1,5 +1,3 @@
-<script language="application/yaml">
-
 ---
 id: https://w3id.org/databook/untitled-v1.0.0
 title: Sensor-construct
@@ -21,15 +19,13 @@ process:
       description: "Input file: sensor-construct.sparql"
 ---
 
-</script>
-
 # Sensor-construct
 
 
 ## Sensor Construct *(context)*
 
-```sparql
 <!-- databook:id: sensor-construct-block -->
+```sparql
 PREFIX sosa: <http://www.w3.org/ns/sosa/>
 PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
 PREFIX obs:  <https://w3id.org/databook/test/observatory-v1#>
