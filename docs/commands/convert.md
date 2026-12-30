@@ -4,9 +4,11 @@ Convert a DataBook block between RDF serialisation formats or SPARQL result form
 
 ## Synopsis
 
+<!-- contract:synopsis -->
 ```
-databook convert [input] --to <format> [options]
+databook convert [input] [options]
 ```
+<!-- /contract -->
 
 ## Description
 
@@ -18,8 +20,9 @@ Use `--list` to see all available target formats for each block in a DataBook.
 
 ## Options
 
+<!-- contract:options -->
 | Option | Description |
-|---|---|
+| --- | --- |
 | `-b, --block-id <id>` | Block to convert (overridden by `#fragment` syntax) |
 | `--to <format>` | Target format (required unless `--list`) |
 | `--from <format>` | Input format override (required for stdin with ambiguous content) |
@@ -27,6 +30,13 @@ Use `--list` to see all available target formats for each block in a DataBook.
 | `--encoding <enc>` | Output encoding: `utf8` (default), `utf8bom`, `utf16` |
 | `--list` | List all blocks and their convertible target formats, then exit |
 | `-q, --quiet` | Suppress info and lossy-conversion warnings |
+<!-- /contract -->
+
+## Exit codes
+
+<!-- contract:exit-codes -->
+The [usual exit codes](README.md#exit-codes).
+<!-- /contract -->
 
 ## Supported formats
 

@@ -1,0 +1,10 @@
+{
+  "document": "https://example.org/databooks/indented-fence-is-prose",
+  "frontmatter": "id: https://example.org/databooks/indented-fence-is-prose\ntitle: indented-fence-is-prose\ntype: databook\nversion: 1.0.0",
+  "segments": [
+    {
+      "iri": "https://example.org/databooks/indented-fence-is-prose#p-3b78e16e80",
+      "prose": "- A list item:\n\n  ```turtle\n  ex:a ex:b ex:c .\n  ```\n\nAfter it."
+    }
+  ]
+}

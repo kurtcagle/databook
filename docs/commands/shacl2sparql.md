@@ -4,9 +4,11 @@ Compile SHACL 1.2 shapes to SPARQL SELECT and/or CONSTRUCT retrieval queries.
 
 ## Synopsis
 
+<!-- contract:synopsis -->
 ```
 databook shacl2sparql <source> [options]
 ```
+<!-- /contract -->
 
 ## Description
 
@@ -44,8 +46,9 @@ Use `--insert` to write the generated SPARQL blocks back into the source DataBoo
 
 ## Options
 
+<!-- contract:options -->
 | Option | Description |
-|---|---|
+| --- | --- |
 | `-b, --block-id <id>` | SHACL block to compile (default: first `shacl` or `turtle` block) |
 | `--data-block <id>` | Turtle data block whose graph IRI to inject as a `FROM` clause |
 | `--from-graph <iri>` | Explicit `FROM` graph IRI (repeatable) |
@@ -58,6 +61,13 @@ Use `--insert` to write the generated SPARQL blocks back into the source DataBoo
 | `--dry-run` | Print generated queries without writing |
 | `-v, --verbose` | Log shape extraction and block insertion details |
 | `-q, --quiet` | Suppress info messages |
+<!-- /contract -->
+
+## Exit codes
+
+<!-- contract:exit-codes -->
+The [usual exit codes](README.md#exit-codes).
+<!-- /contract -->
 
 ## Examples
 

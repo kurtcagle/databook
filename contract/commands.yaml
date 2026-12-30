@@ -1,0 +1,1005 @@
+# The commands of the DataBook CLI, for every language it is written in.
+#
+# A CLI that follows this contract has each command listed for it under `clis`,
+# with these names, arguments, options, defaults and exit codes. The option
+# tables in docs/commands/ are generated from this file:
+#
+#   node js/scripts/command-docs.mjs            rewrite the pages
+#   node js/scripts/command-docs.mjs --check    fail if a page is out of date
+#
+# `commands` is what the released Node.js CLI has today. A test compares the two,
+# so an entry can't change by accident, and within version 2 nothing is removed.
+# `planned` is a draft of what version 2 adds. It binds nobody yet.
+#
+# An argument is written as in the synopsis: <required>, [optional], and `...`
+# when it repeats. `repeatable`, `required` and `default` describe an option.
+# Descriptions are Markdown.
+
+contract: 0.1.0
+
+exit_codes:
+  0: Success
+  1: Runtime error, or only part of the work was done
+  2: 'Usage or configuration error: bad arguments, a missing file, no such block'
+  3: Access refused (401 or 403)
+  4: Endpoint unreachable
+  5: 'Nothing found: the query or graph returned no data'
+
+groups:
+  edit: Read and edit a file
+  document: The whole document
+  validate: Validate
+  triplestore: Talk to a triplestore
+  bridge: Talk to HolonBridge
+  pipeline: Pipelines and generation
+
+commands:
+
+  head:
+    summary: Extract frontmatter / block metadata (read), or patch frontmatter in-place (update)
+    group: edit
+    clis: [js, python]
+    arguments: ['[input]']
+    options:
+      - flags: --block-id <id>
+        description: 'Read mode: return metadata for a specific block only'
+      - flags: -f, --format <fmt>
+        description: 'Read mode: output format: `json` (default), `yaml`, `xml`, `turtle`'
+        default: json
+      - flags: --set <key=value>
+        description: 'Update mode: set a frontmatter key (dot-path notation; repeatable). Supports `@now` and `@today` tokens'
+        repeatable: true
+      - flags: --json <string>
+        description: 'Update mode: inline JSON patch object'
+      - flags: --yaml <string>
+        description: 'Update mode: inline YAML patch object'
+      - flags: --file <path>
+        description: 'Update mode: path to a `.json` or `.yaml` patch file'
+      - flags: --replace
+        description: 'Update mode: replace entire frontmatter (default: deep merge)'
+      - flags: --dry-run
+        description: 'Update mode: print resulting document to stdout without writing'
+      - flags: -o, --output <file>
+        description: 'Output file (read: default stdout; update: default overwrites input)'
+      - flags: --encoding <enc>
+        description: 'Output encoding: `utf8` (default), `utf8bom`, `utf16`'
+      - flags: -q, --quiet
+        description: Suppress warnings and info messages
+
+  insert:
+    summary: Insert a data file as a named block, or edit body prose, in an existing DataBook
+    group: edit
+    clis: [js, python]
+    arguments: [<databook>, '[file]']
+    options:
+      - flags: --id <block-id>
+        description: ID for the new block (required in block mode; omit for prose mode)
+      - flags: --lang <language>
+        description: Fence language label (inferred from file extension if omitted)
+      - flags: --before <block-id>
+        description: 'Block mode: insert before this existing block (default: append)'
+      - flags: --after <block-id>
+        description: 'Block mode: insert after this existing block (default: append)'
+      - flags: --markdown <text|@path>
+        description: Prose to prepend before the new fence (block mode), or body prose to edit (prose mode). Use `@path` to read from a file
+      - flags: --markdown-mode <mode>
+        description: 'Prose mode placement: `append` (default) | `prepend` | `replace`'
+        default: append
+      - flags: --force
+        description: 'Block mode: overwrite existing block if `--id` already exists'
+      - flags: -o, --output <file>
+        description: 'Output path (default: overwrites source DataBook)'
+      - flags: --dry-run
+        description: Print resulting document to stdout without writing
+      - flags: --encoding <enc>
+        description: 'Output encoding: `utf8` (default), `utf8bom`, `utf16`'
+      - flags: -q, --quiet
+        description: Suppress info and warning messages
+
+  drop:
+    summary: Remove one or more named blocks from a DataBook
+    group: edit
+    clis: [js, python]
+    arguments: [<databook>]
+    options:
+      - flags: --id <block-id>
+        description: Block ID to remove (required; repeatable)
+        repeatable: true
+        required: true
+      - flags: --remove-prose
+        description: Also remove the prose section preceding each dropped block
+      - flags: --ignore-missing
+        description: 'Silently skip `--id` values that do not exist (default: error)'
+      - flags: -o, --output <file>
+        description: 'Output path (default: overwrites source DataBook)'
+      - flags: --dry-run
+        description: Print resulting document to stdout without writing
+      - flags: --encoding <enc>
+        description: 'Output encoding: `utf8` (default), `utf8bom`, `utf16`'
+      - flags: -q, --quiet
+        description: Suppress info and warning messages
+
+  convert:
+    summary: Convert a DataBook block to another format
+    group: edit
+    clis: [js, python]
+    arguments: ['[input]']
+    options:
+      - flags: -b, --block-id <id>
+        description: Block to convert (overridden by `#fragment` syntax)
+      - flags: --to <format>
+        description: Target format (required unless `--list`)
+      - flags: --from <format>
+        description: Input format override (required for stdin with ambiguous content)
+      - flags: -o, --output <path>
+        description: 'Output file. Use `"."` to auto-name. Default: stdout'
+      - flags: --encoding <enc>
+        description: 'Output encoding: `utf8` (default), `utf8bom`, `utf16`'
+      - flags: --list
+        description: List all blocks and their convertible target formats, then exit
+      - flags: -q, --quiet
+        description: Suppress info and lossy-conversion warnings
+
+  extract:
+    summary: Emit raw block content to stdout or a file
+    group: edit
+    clis: [js, python]
+    arguments: ['[input]']
+    options:
+      - flags: -b, --block-id <id>
+        description: Block to extract (overridden by `#fragment` syntax in input path)
+      - flags: -o, --output <path>
+        description: Output file. Use `"."` to auto-name from block-id + label extension
+      - flags: --with-metadata
+        description: Include `<!-- databook:* -->` annotation comment lines in output
+      - flags: --fence
+        description: Wrap output in fence markers, with the block id above them, ready to paste into a DataBook
+      - flags: --type
+        description: Print the block's Content-Type to stderr
+      - flags: --encoding <enc>
+        description: 'Output encoding: `utf8` (default), `utf8bom`, `utf16`'
+      - flags: --to <format>
+        description: Convert extracted content to another format before output
+      - flags: --list
+        description: List all named block ids and labels, then exit
+      - flags: -q, --quiet
+        description: Suppress info messages to stderr
+
+  create:
+    summary: Wrap data files into a DataBook document
+    group: edit
+    clis: [js, python]
+    arguments: ['[inputs...]']
+    options:
+      - flags: -C, --config <file>
+        description: Config YAML supplying metabindings, per-input annotations, and optional template path
+      - flags: --set <k=v>
+        description: Frontmatter key and value (repeatable; dot-path notation)
+        repeatable: true
+      - flags: --template <file>
+        description: Markdown prose template to wrap the generated content
+      - flags: --format <blocktype>
+        description: Global format fallback for inputs where the extension is ambiguous
+      - flags: -o, --output <file>
+        description: 'Output path (default: `{stem}.databook.md`; use `-` for stdout)'
+      - flags: --filepath <path>
+        description: Logical path for the DataBook, such as `reports/2026/kenya`. Sets frontmatter `path`; its last segment names the output file when `-o` is not given
+      - flags: --id <iri>
+        description: 'Document id, used as the subject IRI when the DataBook is pushed (default: generated under `https://w3id.org/databook/`)'
+      - flags: --description <text>
+        description: Frontmatter `description`, which also opens the body
+      - flags: --title <text>
+        description: DataBook title and `#` heading. Defaults to one made from the file path or output name
+      - flags: --body <text>
+        description: Prose for the overview section. With no input files, makes a DataBook with no blocks
+      - flags: --body-file <path>
+        description: Read that prose from a file instead of `--body`
+      - flags: --encoding <enc>
+        description: 'Output encoding: `utf8` (default), `utf8bom`, `utf16`'
+      - flags: --force
+        description: Overwrite output file if it already exists
+      - flags: --dry-run
+        description: Print the resolved input plan without producing output
+      - flags: --no-infer
+        description: Require explicit role annotation for all inputs (suppress auto-detection)
+      - flags: --registry <file>
+        description: Additional plugin registry DataBook (repeatable)
+        repeatable: true
+      - flags: -v, --verbose
+        description: Emit per-input handler resolution details
+      - flags: -q, --quiet
+        description: Suppress warnings
+
+  push:
+    summary: Transfer RDF blocks from a DataBook to a SPARQL triplestore via GSP
+    group: triplestore
+    clis: [js, python]
+    arguments: [<file>]
+    options:
+      - flags: -s, --server <n>
+        description: Named server from `processors.toml` (use "list" to show all)
+      - flags: -d, --dataset <n>
+        description: Fuseki dataset name on localhost (shorthand for `--endpoint` http://localhost:3030/<n>/sparql)
+      - flags: -e, --endpoint <url>
+        description: SPARQL query endpoint URL
+      - flags: --gsp-endpoint <url>
+        description: Explicit GSP (data) endpoint URL. Needed only for stores other than Fuseki, GraphDB and RDF4J; `push` stops if it cannot work the address out
+      - flags: -b, --block-id <id>
+        description: Push only this block (repeatable)
+        repeatable: true
+      - flags: -g, --graph <iri>
+        description: Override named graph IRI (single-block only)
+      - flags: --meta
+        description: 'Push frontmatter as `#meta` graph (default: on)'
+        default: true
+      - flags: --no-meta
+        description: Suppress frontmatter meta graph push
+      - flags: --merge
+        description: Use GSP POST (merge) instead of PUT (replace)
+      - flags: -a, --auth <credential>
+        description: Auth credential (Basic/Bearer or bare base64)
+      - flags: --dry-run
+        description: Print requests without sending them
+      - flags: -v, --verbose
+        description: Log per-block status
+    exit_codes:
+      1: Some blocks could not be sent
+      2: Usage error, or no block could be sent
+
+  pull:
+    summary: Retrieve RDF from a SPARQL triplestore into a DataBook
+    group: triplestore
+    clis: [js, python]
+    arguments: ['[file]']
+    options:
+      - flags: -s, --server <n>
+        description: Named server from `processors.toml` (use "list" to show all)
+      - flags: -d, --dataset <n>
+        description: Fuseki dataset name on localhost (shorthand for `--endpoint` http://localhost:3030/<n>/sparql)
+      - flags: -e, --endpoint <url>
+        description: SPARQL query endpoint URL
+      - flags: -g, --graph <iri>
+        description: Named graph IRI to fetch (repeatable)
+        repeatable: true
+      - flags: -i, --id <id>
+        description: '`databook:id` of an embedded SPARQL block to execute'
+      - flags: -Q, --query <file>
+        description: Path to external `.sparql`/`.rq` query file
+      - flags: --replace-block <id>
+        description: Block to replace with pull results (requires `--output`)
+      - flags: --databook-id <iri>
+        description: Recover all blocks of the DataBook with this IRI. No source file is needed
+      - flags: --infer
+        description: Use inference-enabled endpoint
+      - flags: -f, --format <fmt>
+        description: 'Output format: `turtle`, `trig`, `json`, `csv`, `tsv`'
+      - flags: --stats
+        description: Recompute `graph.triple_count` and `graph.subjects` after pull
+      - flags: --wrap
+        description: 'Wrap result in a new DataBook with provenance (default: on)'
+        default: true
+      - flags: --no-wrap
+        description: Emit raw content without DataBook wrapping
+      - flags: -o, --output <file>
+        description: Output file (for raw output or in-place replacement)
+      - flags: -a, --auth <credential>
+        description: Auth credential
+      - flags: --encoding <enc>
+        description: 'Output encoding: `utf8` (default), `utf8bom`, `utf16`'
+      - flags: --dry-run
+        description: Print requests without sending
+      - flags: -v, --verbose
+        description: Log endpoint, query, status, result size
+
+  sparql:
+    summary: Execute a SPARQL SELECT, CONSTRUCT, or ASK query against a triplestore
+    group: triplestore
+    clis: [js, python]
+    arguments: ['[source]']
+    options:
+      - flags: -i, --id <id>
+        description: Embedded `sparql` block id in source DataBook (or use `source#id`)
+      - flags: -Q, --query <file>
+        description: External `.sparql`/`.rq` query file
+      - flags: -s, --server <n>
+        description: Named server from `processors.toml` (use "list" to show all)
+      - flags: -d, --dataset <n>
+        description: Fuseki dataset name on localhost
+      - flags: -e, --endpoint <url>
+        description: SPARQL query endpoint URL
+      - flags: -g, --graph <iri>
+        description: Restrict query to named graph (repeatable)
+        repeatable: true
+      - flags: --wrap
+        description: 'Wrap results in a DataBook (default: on)'
+        default: true
+      - flags: --no-wrap
+        description: Emit raw results without DataBook wrapping
+      - flags: -f, --format <fmt>
+        description: 'Output format: `json`, `turtle`, `trig`, `csv`, `tsv`, `markdown`'
+      - flags: -o, --output <file>
+        description: 'Output file (default: stdout)'
+      - flags: -a, --auth <credential>
+        description: Auth credential
+      - flags: --dry-run
+        description: Print query without sending
+      - flags: -v, --verbose
+        description: Log request details
+      - flags: -q, --quiet
+        description: Suppress warnings
+      - flags: --encoding <enc>
+        description: 'Output encoding: `utf8` (default), `utf8bom`, `utf16`'
+
+  sparql-update:
+    summary: Execute a SPARQL INSERT, DELETE, or DROP update against a triplestore
+    group: triplestore
+    clis: [js, python]
+    arguments: ['[source]']
+    options:
+      - flags: -i, --id <id>
+        description: Embedded `sparql-update` block id (or use `source#id`)
+      - flags: -Q, --query <file>
+        description: External `.sparql`/`.ru` update file
+      - flags: -s, --server <n>
+        description: Named server from `processors.toml` (use "list" to show all)
+      - flags: -d, --dataset <n>
+        description: Fuseki dataset name on localhost
+      - flags: -e, --endpoint <url>
+        description: SPARQL update endpoint URL
+      - flags: -a, --auth <credential>
+        description: Auth credential
+      - flags: --dry-run
+        description: Print update without sending
+      - flags: -v, --verbose
+        description: Log request details
+      - flags: -q, --quiet
+        description: Suppress success summary line
+
+  validate:
+    summary: Run SHACL validation against RDF blocks in a DataBook, or its frontmatter header (--header)
+    group: validate
+    clis: [js, python]
+    arguments: [<source>]
+    options:
+      - flags: -b, --block-id <id>
+        description: 'Validate only this block (default: all RDF blocks; not used with `--header`)'
+      - flags: --shapes <ref>
+        description: 'SHACL shapes: `file#block-id` or plain `.ttl` file (required unless `--header`)'
+      - flags: --header
+        description: Validate the frontmatter header against the bundled shapes and any declared `profiles[]`, instead of a data block
+      - flags: --no-profiles
+        description: 'With `--header`: leave out `profiles[]` and use the core header shapes only'
+      - flags: --offline-profiles
+        description: 'With `--header`: take `profiles[]` from the bundled registry only, with no network fetch'
+      - flags: -s, --server <n>
+        description: Named server (for future remote SHACL endpoint)
+      - flags: -e, --endpoint <url>
+        description: Remote SHACL validation endpoint (not yet implemented)
+      - flags: --wrap
+        description: 'Wrap report in a DataBook (default: on)'
+        default: true
+      - flags: --no-wrap
+        description: Emit raw SHACL report without DataBook wrapping
+      - flags: -f, --format <fmt>
+        description: 'Report format: `turtle` (default), `json-ld`'
+        default: turtle
+      - flags: --fail-on-violation
+        description: Exit with code 1 if report contains any `sh:Violation`
+      - flags: -o, --output <file>
+        description: 'Output file (default: stdout)'
+      - flags: -a, --auth <credential>
+        description: Auth credential (for remote endpoint)
+      - flags: --dry-run
+        description: Print plan without validating
+      - flags: -v, --verbose
+        description: Log engine resolution and block details
+      - flags: -q, --quiet
+        description: Suppress CONFORMS/VIOLATION summary line
+      - flags: --encoding <enc>
+        description: 'Output encoding: `utf8` (default), `utf8bom`, `utf16`'
+    exit_codes:
+      1: 'With `--fail-on-violation`: the report holds a violation'
+      3: The SHACL engine failed
+
+  describe:
+    summary: Retrieve resource descriptions by IRI from a SPARQL triplestore (SPARQL DESCRIBE)
+    group: triplestore
+    clis: [js, python]
+    arguments: ['[file]']
+    options:
+      - flags: --iri <iri>
+        description: IRI to describe (required; repeatable)
+        repeatable: true
+        required: true
+      - flags: -s, --server <n>
+        description: Named server from `processors.toml` (use "list" to show all)
+      - flags: -d, --dataset <n>
+        description: Fuseki dataset name on localhost
+      - flags: -e, --endpoint <url>
+        description: SPARQL query endpoint URL
+      - flags: -g, --graph <iri>
+        description: Restrict DESCRIBE to a named graph
+      - flags: --shapes <ref>
+        description: SHACL shapes for guided CONSTRUCT (Phase 2 — not yet implemented)
+      - flags: --symmetric
+        description: 'Document intent: symmetric CBD (Jena default behaviour)'
+      - flags: --wrap
+        description: 'Wrap result in a DataBook (default: on)'
+        default: true
+      - flags: --no-wrap
+        description: Emit raw Turtle/TriG without DataBook wrapping
+      - flags: -f, --format <fmt>
+        description: 'Output format: `turtle` (default), `trig`, `json-ld`'
+        default: turtle
+      - flags: -o, --output <file>
+        description: 'Output file (default: stdout)'
+      - flags: -a, --auth <credential>
+        description: Auth credential
+      - flags: --dry-run
+        description: Print query without sending
+      - flags: -v, --verbose
+        description: Log request details
+      - flags: -q, --quiet
+        description: Suppress warnings
+      - flags: --encoding <enc>
+        description: 'Output encoding: `utf8` (default), `utf8bom`, `utf16`'
+
+  ingest:
+    summary: Convert a plain Markdown document to a DataBook
+    group: edit
+    clis: [js, python]
+    arguments: ['[input]']
+    options:
+      - flags: -o, --output <file>
+        description: 'Output path (default: `{stem}.databook.md`; use `-` for stdout)'
+      - flags: --base-iri <iri>
+        description: 'Base IRI for RDF triple counting (default: `https://example.org/`)'
+        default: https://example.org/
+      - flags: --namespace <iri>
+        description: '`graph.namespace` to inject into frontmatter'
+      - flags: --domain <iri>
+        description: '`domain` to inject into frontmatter'
+      - flags: --id <iri>
+        description: Override generated document IRI
+      - flags: --version <v>
+        description: 'Override version (default: `1.0.0`)'
+      - flags: --source-iri <iri>
+        description: Override source IRI in `process.inputs`
+      - flags: --encoding <enc>
+        description: 'Output encoding: `utf8` (default), `utf8bom`, `utf16`'
+      - flags: --dry-run
+        description: Print block scan summary without writing output
+      - flags: -v, --verbose
+        description: Emit per-block classification details
+      - flags: -q, --quiet
+        description: Suppress progress messages
+
+  process:
+    summary: Execute a processor-registry DataBook as a DAG pipeline
+    group: pipeline
+    clis: [js]
+    arguments: ['[source]']
+    options:
+      - flags: -P, --process <file>
+        description: Process DataBook declaring the pipeline
+      - flags: --pipeline <id>
+        description: '`build:Target` IRI or fragment id to execute'
+      - flags: --params <source>
+        description: 'Parameter source: inline JSON, `.json`/`.yaml` file, or fragment ref'
+      - flags: --interpolate
+        description: Enable `{{variable}}` template interpolation in payloads
+      - flags: --source-block <id>
+        description: Use only this source block as input
+      - flags: -C, --config <file>
+        description: Config YAML for output DataBook frontmatter
+      - flags: --set <k=v>
+        description: Frontmatter NVP override (repeatable)
+        repeatable: true
+      - flags: -o, --output <file>
+        description: 'Output DataBook path (default: `{source-stem}-output.databook.md`)'
+      - flags: --force
+        description: Overwrite output if it exists
+      - flags: --encoding <enc>
+        description: 'Output encoding: `utf8` (default), `utf8bom`, `utf16`'
+      - flags: --to <format>
+        description: Convert all output blocks to another format
+      - flags: --dry-run
+        description: Print execution plan without processing
+      - flags: -v, --verbose
+        description: Emit per-stage execution details
+      - flags: -q, --quiet
+        description: Suppress warnings
+
+  transform:
+    summary: Apply an XSLT stylesheet to XML content from a DataBook or plain XML file
+    group: pipeline
+    clis: [js]
+    arguments: ['[source]']
+    options:
+      - flags: --xslt <file>
+        description: XSLT DataBook or plain `.xslt`/`.xsl` stylesheet file (required)
+        required: true
+      - flags: -b, --block-id <id>
+        description: Block ID to extract from source DataBook
+      - flags: --xslt-block-id <id>
+        description: Block ID to extract from XSLT DataBook
+      - flags: --param <name=value>
+        description: XSLT parameter (repeatable)
+        repeatable: true
+      - flags: --to <format>
+        description: 'Output method: `html` | `xml` | `text` (default: auto-detected)'
+      - flags: --processor <mode>
+        description: 'Processor: `auto` (default) | `saxon` | `xsltproc`'
+        default: auto
+      - flags: --encoding <enc>
+        description: 'Output encoding: `utf8` (default), `utf8bom`, `utf16`'
+      - flags: -o, --output <file>
+        description: Write output to file instead of stdout
+    exit_codes:
+      1: Usage error, or no XSLT processor
+      2: No such block
+      3: The XSLT processor failed
+
+  prompt:
+    summary: Send a DataBook (or block) as context to an LLM and write the response to an output DataBook
+    group: pipeline
+    clis: [js]
+    arguments: ['[source]']
+    options:
+      - flags: -p, --prompt <text>
+        description: Inline prompt text
+      - flags: --prompt-file <file>
+        description: Read prompt from a text file
+      - flags: --prompt-block <id>
+        description: Use a `prompt` fenced block from the source DataBook
+      - flags: -b, --block-id <id>
+        description: 'Send only this block as context (default: full DataBook)'
+      - flags: --param <name=value>
+        description: Template interpolation parameter (repeatable)
+        repeatable: true
+      - flags: --interpolate
+        description: Enable `{{variable}}` substitution in the prompt block
+      - flags: --patch <field>
+        description: Patch a frontmatter field with the response (e.g. `frontmatter.description`)
+      - flags: --patch-block <id>
+        description: Replace or create a named block with the response
+      - flags: --patch-mode <mode>
+        description: 'Patch strategy: `replace` (default) | `merge`'
+        default: replace
+      - flags: --model <model>
+        description: 'Anthropic model (default: `claude-sonnet-4-6`)'
+        default: claude-sonnet-4-6
+      - flags: --max-tokens <n>
+        description: 'Maximum response tokens (default: `4096`)'
+        default: '4096'
+      - flags: --system <text>
+        description: Override system prompt
+      - flags: --encoding <enc>
+        description: 'Output encoding: `utf8` (default), `utf8bom`, `utf16`'
+      - flags: -o, --output <file>
+        description: 'Write output DataBook to file (default: stdout)'
+      - flags: --dry-run
+        description: Print resolved context and prompt without calling the API
+      - flags: -v, --verbose
+        description: Log request details to stderr
+      - flags: -q, --quiet
+        description: Suppress spinner and completion summary
+    exit_codes:
+      1: '`ANTHROPIC_API_KEY` is not set'
+      3: The API call failed
+
+  clear:
+    summary: Remove named graphs from a triplestore via GSP DELETE, or DROP ALL graphs in a dataset
+    group: triplestore
+    clis: [js, python]
+    arguments: ['[file]']
+    options:
+      - flags: -s, --server <n>
+        description: Named server from `processors.toml` (use "list" to show all)
+      - flags: -d, --dataset <n>
+        description: Fuseki dataset name on localhost (shorthand for `--endpoint` http://localhost:3030/<n>/sparql)
+      - flags: -e, --endpoint <url>
+        description: SPARQL query endpoint URL
+      - flags: --gsp-endpoint <url>
+        description: Explicit GSP (data) endpoint URL
+      - flags: -g, --graph <iri>
+        description: Explicit named graph IRI to delete (no DataBook required)
+      - flags: -b, --block-id <id>
+        description: Clear only this block's named graph
+      - flags: --meta
+        description: 'Also clear the `#meta` graph (default: on when file is given)'
+        default: true
+      - flags: --no-meta
+        description: Suppress `#meta` graph deletion
+      - flags: --all
+        description: '`DROP ALL` graphs in the dataset (destructive — prompts for confirmation)'
+      - flags: --force
+        description: Skip confirmation when used with `--all`
+      - flags: -a, --auth <credential>
+        description: Auth credential (Basic/Bearer or bare base64)
+      - flags: --dry-run
+        description: Print DELETE requests without sending them
+      - flags: -v, --verbose
+        description: Log per-graph status
+    exit_codes:
+      1: Some graphs could not be cleared
+      2: Usage error, or no graph could be cleared
+      3: '`--all` failed, or access was refused'
+
+  fetch:
+    summary: Retrieve a DataBook or block from an HTTP URL or registry alias
+    group: edit
+    clis: [js, python]
+    arguments: [<source>]
+    options:
+      - flags: -b, --block-id <id>
+        description: Extract only this block (overrides fragment in source IRI)
+      - flags: -f, --format <type>
+        description: Output format when extracting a single block (turtle, sparql, shacl, ...)
+      - flags: --wrap
+        description: Wrap a fetched block in a new DataBook with provenance frontmatter
+      - flags: --no-wrap
+        description: Emit raw content without DataBook wrapping
+      - flags: --verify-id
+        description: Fail (not just warn) if returned document `id` does not match requested IRI
+      - flags: -s, --server <n>
+        description: Named server from `processors.toml` for auth context
+      - flags: -a, --auth <credential>
+        description: Bearer token or user:pass for HTTP auth
+      - flags: --timeout <ms>
+        description: 'Request timeout in milliseconds (default: `30000`)'
+      - flags: --no-cache
+        description: Bypass local DataBook cache and force fresh retrieval
+      - flags: -o, --out <file>
+        description: 'Output path (default: inferred from document IRI slug; `"-"` for stdout)'
+      - flags: --encoding <enc>
+        description: 'Output encoding: `utf8` (default), `utf8bom`, `utf16`'
+      - flags: -v, --verbose
+        description: Log fetch details to stderr
+    exit_codes:
+      2: Usage error, or access was refused
+      3: 'With `--verify-id`: the document has another id'
+      4: No block with that id
+      5: The request timed out
+      6: What came back is not a DataBook
+
+  shacl2sparql:
+    summary: Compile SHACL shapes to SPARQL SELECT/CONSTRUCT retrieval queries
+    group: pipeline
+    clis: [js]
+    arguments: [<source>]
+    options:
+      - flags: -b, --block-id <id>
+        description: 'SHACL block to compile (default: first `shacl` or `turtle` block)'
+      - flags: --data-block <id>
+        description: Turtle data block whose graph IRI to inject as a `FROM` clause
+      - flags: --from-graph <iri>
+        description: Explicit `FROM` graph IRI (repeatable)
+        repeatable: true
+      - flags: --shape <iri>
+        description: 'Compile only this named shape IRI (default: all shapes)'
+      - flags: --type <type>
+        description: 'Query type: `select` (default) | `construct` | `both`'
+        default: select
+      - flags: --insert
+        description: Insert generated SPARQL block(s) into the source DataBook in-place
+      - flags: --prefix <id>
+        description: 'Block ID prefix for generated blocks (default: `select-` / `construct-`)'
+      - flags: -o, --output <file>
+        description: 'Output file (default: stdout; or in-place DataBook with `--insert`)'
+      - flags: --encoding <enc>
+        description: 'Output encoding: `utf8` (default), `utf8bom`, `utf16`'
+      - flags: --dry-run
+        description: Print generated queries without writing
+      - flags: -v, --verbose
+        description: Log shape extraction and block insertion details
+      - flags: -q, --quiet
+        description: Suppress info messages
+
+  list:
+    summary: 'List DataBooks in the triplestore (index graph or #meta fallback)'
+    group: triplestore
+    clis: [js, python]
+    options:
+      - flags: -s, --server <n>
+        description: Named server from `processors.toml` (use "list" to show all)
+      - flags: -d, --dataset <n>
+        description: Fuseki dataset name on localhost
+      - flags: -e, --endpoint <url>
+        description: SPARQL query endpoint URL
+      - flags: --index-graph <iri>
+        description: 'Index graph IRI (default: derived from dataset; "none" uses legacy `#meta` scan)'
+      - flags: --path <prefix>
+        description: Filter to DataBooks under this folder path prefix
+      - flags: --tree
+        description: Display results as a path tree
+      - flags: -f, --format <fmt>
+        description: 'Output format: table (default), json, turtle, sparql'
+        default: table
+      - flags: -a, --auth <credential>
+        description: Auth credential (Basic/Bearer or bare base64)
+      - flags: -v, --verbose
+        description: Show full IRI when truncated in table
+      - flags: -q, --quiet
+        description: Suppress count summary line
+
+  delete:
+    summary: Delete a DataBook's named graphs and index record from the triplestore
+    group: triplestore
+    clis: [js, python]
+    arguments: ['[file]']
+    options:
+      - flags: -s, --server <n>
+        description: Named server from `processors.toml`
+      - flags: -d, --dataset <n>
+        description: Fuseki dataset name on localhost
+      - flags: -e, --endpoint <url>
+        description: SPARQL query endpoint URL
+      - flags: --databook-id <iri>
+        description: DataBook IRI (no source file needed)
+      - flags: --index-graph <iri>
+        description: Index graph IRI ("none" to skip index removal)
+      - flags: --no-meta
+        description: Skip deleting the `#meta` graph
+      - flags: -a, --auth <credential>
+        description: Auth credential (Basic/Bearer or bare base64)
+      - flags: --dry-run
+        description: Print operations without executing
+      - flags: -v, --verbose
+        description: Verbose output
+      - flags: -q, --quiet
+        description: Suppress summary
+    exit_codes:
+      1: One or more graphs could not be deleted
+
+  index:
+    summary: Manage the dataset index named graph (repair, rebuild, show)
+    group: triplestore
+    clis: [js]
+    options:
+      - flags: -s, --server <n>
+        description: Named server from `processors.toml`
+      - flags: -d, --dataset <n>
+        description: Fuseki dataset name on localhost
+      - flags: -e, --endpoint <url>
+        description: SPARQL query endpoint URL
+      - flags: --index-graph <iri>
+        description: 'Index graph IRI (default: derived from dataset)'
+      - flags: --repair
+        description: Remove stale index records whose named graphs no longer exist
+      - flags: --rebuild
+        description: Rebuild index from existing `#meta` graphs (migration)
+      - flags: --show
+        description: Print the index graph (alias for list `--index-graph`)
+      - flags: -a, --auth <credential>
+        description: Auth credential (Basic/Bearer or bare base64)
+      - flags: --dry-run
+        description: Print operations without executing
+      - flags: -v, --verbose
+        description: Verbose output
+      - flags: -q, --quiet
+        description: Suppress summary
+
+# A command that gets a new name in version 2. The old name keeps working.
+renamed:
+  ingest:
+    to: from-markdown
+    why: In HolonBridge, "ingest" means landing a DataBook's data in a graph.
+
+planned:
+
+  format:
+    summary: Rewrite a DataBook in canonical form
+    group: document
+    arguments: [<files...>]
+    options:
+      - flags: --check
+        description: List the files that are not in canonical form and exit with code 1, without writing
+      - flags: -o, --output <file>
+        description: 'Output file, for a single input (default: overwrites the input)'
+      - flags: --dry-run
+        description: Print the result without writing
+      - flags: --encoding <enc>
+        description: 'Output encoding: `utf8` (default), `utf8bom`, `utf16`'
+      - flags: -q, --quiet
+        description: Suppress warnings
+    exit_codes:
+      1: 'With `--check`: a file is not in canonical form'
+    clis: [js, python]
+
+  migrate:
+    summary: Rewrite a DataBook from an older form in the current one, changing nothing else
+    group: document
+    arguments: [<files...>]
+    options:
+      - flags: --check
+        description: List the files in an older form and exit with code 1, without writing
+      - flags: -o, --output <file>
+        description: 'Output file, for a single input (default: overwrites the input)'
+      - flags: --dry-run
+        description: Print the result without writing
+      - flags: --encoding <enc>
+        description: 'Output encoding: `utf8` (default), `utf8bom`, `utf16`'
+      - flags: -q, --quiet
+        description: Suppress warnings
+    exit_codes:
+      1: 'With `--check`: a file is in an older form'
+    clis: [js, python]
+
+  to-rdf:
+    summary: 'Describe a whole DataBook as RDF: header, prose and blocks, in order'
+    group: document
+    arguments: ['[input]']
+    options:
+      - flags: -f, --format <fmt>
+        description: 'Output format: `turtle` (default), `trig`, `n-triples`, `json-ld`'
+        default: turtle
+      - flags: --doc-iri <iri>
+        description: 'Document IRI (default: the frontmatter `id`)'
+      - flags: --payloads
+        description: Also parse each RDF block into a named graph. The output is then TriG
+      - flags: -o, --output <file>
+        description: 'Output file (default: stdout)'
+      - flags: --encoding <enc>
+        description: 'Output encoding: `utf8` (default), `utf8bom`, `utf16`'
+      - flags: -q, --quiet
+        description: Suppress warnings
+    clis: [js, python]
+
+  from-rdf:
+    summary: Write the DataBook that an RDF description stands for
+    group: document
+    arguments: ['[input]']
+    options:
+      - flags: --from <format>
+        description: 'Input format (default: from the file name)'
+      - flags: --doc-iri <iri>
+        description: Which document to write, when the RDF describes more than one
+      - flags: -o, --output <file>
+        description: 'Output file (default: stdout)'
+      - flags: --encoding <enc>
+        description: 'Output encoding: `utf8` (default), `utf8bom`, `utf16`'
+      - flags: -q, --quiet
+        description: Suppress warnings
+    clis: [js, python]
+
+  query:
+    summary: Run a SPARQL query on a DataBook's own data, with no server
+    group: document
+    arguments: [<source>]
+    options:
+      - flags: -i, --id <id>
+        description: Embedded `sparql` block to run (or use `source#id`)
+      - flags: -Q, --query <file>
+        description: External `.sparql` or `.rq` query file
+      - flags: -b, --block-id <id>
+        description: 'Load only this RDF block (default: every RDF block that is not a sample)'
+        repeatable: true
+      - flags: -f, --format <fmt>
+        description: 'Output format: `json`, `csv`, `tsv`, `markdown`, `turtle`'
+      - flags: --wrap
+        description: Wrap the result in a DataBook
+      - flags: -o, --output <file>
+        description: 'Output file (default: stdout)'
+      - flags: --encoding <enc>
+        description: 'Output encoding: `utf8` (default), `utf8bom`, `utf16`'
+      - flags: -q, --quiet
+        description: Suppress warnings
+    clis: [js, python]
+
+  view:
+    summary: Open a DataBook in the web browser as a formatted page
+    group: document
+    arguments: [<file>]
+    options:
+      - flags: --header
+        description: 'Open the page with the header showing (default: hidden, with a button to show it)'
+      - flags: -o, --output <file>
+        description: Write the page to this file instead of opening it
+      - flags: --no-open
+        description: Write the page to a temporary file and print its path
+      - flags: -q, --quiet
+        description: Suppress warnings
+    clis: [js, python]
+
+  store:
+    summary: Store a whole DataBook in HolonBridge, replacing its earlier version
+    group: bridge
+    arguments: [<file>]
+    options:
+      - flags: -g, --graph <iri>
+        description: Graph to store it in. The graph can hold nothing else
+        required: true
+      - flags: --doc-iri <iri>
+        description: 'Document IRI (default: the frontmatter `id`)'
+      - flags: -s, --server <n>
+        description: Named HolonBridge from the configuration file
+      - flags: -e, --endpoint <url>
+        description: HolonBridge REST address
+      - flags: -d, --dataset <n>
+        description: Dataset to use, when it is not the bridge's default
+      - flags: -a, --auth <credential>
+        description: Access token, better given in `DATABOOK_BRIDGE_AUTH`
+      - flags: --dry-run
+        description: Print the request without sending it
+      - flags: -q, --quiet
+        description: Suppress warnings
+    clis: [js, python]
+
+  render:
+    summary: Write out a DataBook stored in HolonBridge
+    group: bridge
+    options:
+      - flags: -g, --graph <iri>
+        description: Graph it is stored in
+        required: true
+      - flags: --doc-iri <iri>
+        description: Which document, when the graph names more than one
+      - flags: -s, --server <n>
+        description: Named HolonBridge from the configuration file
+      - flags: -e, --endpoint <url>
+        description: HolonBridge REST address
+      - flags: -d, --dataset <n>
+        description: Dataset to use, when it is not the bridge's default
+      - flags: -a, --auth <credential>
+        description: Access token, better given in `DATABOOK_BRIDGE_AUTH`
+      - flags: -o, --output <file>
+        description: 'Output file (default: stdout)'
+      - flags: --encoding <enc>
+        description: 'Output encoding: `utf8` (default), `utf8bom`, `utf16`'
+      - flags: -q, --quiet
+        description: Suppress warnings
+    clis: [js, python]
+
+  sequence:
+    summary: List the passages and blocks of a DataBook stored in HolonBridge, in order
+    group: bridge
+    options:
+      - flags: -g, --graph <iri>
+        description: Graph it is stored in
+        required: true
+      - flags: --doc-iri <iri>
+        description: Which document, when the graph names more than one
+      - flags: -f, --format <fmt>
+        description: 'Output format: `table` (default), `json`'
+        default: table
+      - flags: -s, --server <n>
+        description: Named HolonBridge from the configuration file
+      - flags: -e, --endpoint <url>
+        description: HolonBridge REST address
+      - flags: -d, --dataset <n>
+        description: Dataset to use, when it is not the bridge's default
+      - flags: -a, --auth <credential>
+        description: Access token, better given in `DATABOOK_BRIDGE_AUTH`
+      - flags: -o, --output <file>
+        description: 'Output file (default: stdout)'
+      - flags: -q, --quiet
+        description: Suppress warnings
+    clis: [js, python]
+
+  land:
+    summary: Land a DataBook's data in a graph through HolonBridge, which checks it and returns a receipt
+    group: bridge
+    arguments: [<file>]
+    options:
+      - flags: -g, --graph <iri>
+        description: 'Target graph (default: `graph.named_graph` in the header)'
+      - flags: --shapes-graph <iri>
+        description: Validate against this shapes graph instead of the dataset's own
+      - flags: --replace
+        description: 'Replace what the graph holds (default: merge into it)'
+      - flags: --pipeline <n>
+        description: Pipeline to run once the data has landed
+      - flags: -s, --server <n>
+        description: Named HolonBridge from the configuration file
+      - flags: -e, --endpoint <url>
+        description: HolonBridge REST address
+      - flags: -d, --dataset <n>
+        description: Dataset to use, when it is not the bridge's default
+      - flags: -a, --auth <credential>
+        description: Access token, better given in `DATABOOK_BRIDGE_AUTH`
+      - flags: --dry-run
+        description: Print the request without sending it
+      - flags: -q, --quiet
+        description: Suppress warnings
+    clis: [js, python]

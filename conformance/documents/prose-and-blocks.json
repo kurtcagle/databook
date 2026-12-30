@@ -1,0 +1,54 @@
+{
+  "document": "https://example.org/databooks/prose-and-blocks",
+  "frontmatter": "id: https://example.org/databooks/prose-and-blocks\ntitle: prose-and-blocks\ntype: databook\nversion: 1.0.0",
+  "segments": [
+    {
+      "iri": "https://example.org/databooks/prose-and-blocks#p-d067f97742",
+      "prose": "# Prose and blocks\n\nSome prose with a [link](https://example.org) and a table:\n\n| a | b |\n|---|---|\n| 1 | 2 |"
+    },
+    {
+      "iri": "https://example.org/databooks/prose-and-blocks#core-data",
+      "info": "turtle",
+      "language": "turtle",
+      "id": "core-data",
+      "meta": {
+        "label": "The data",
+        "holon:layer": "scene"
+      },
+      "directives": {
+        "mode": "printed",
+        "authority": "urn:org:x"
+      },
+      "source": "@prefix ex: <https://example.org/ns#> .\nex:a ex:b '''two\nlines''' ."
+    },
+    {
+      "iri": "https://example.org/databooks/prose-and-blocks#p-e8ca2fb43c",
+      "prose": "## Query"
+    },
+    {
+      "iri": "https://example.org/databooks/prose-and-blocks#find-all",
+      "info": "sparql",
+      "language": "sparql",
+      "id": "find-all",
+      "meta": {},
+      "directives": {
+        "mode": "executed",
+        "endpoint": "urn:jena:local"
+      },
+      "source": "SELECT * WHERE { ?s ?p ?o }"
+    },
+    {
+      "iri": "https://example.org/databooks/prose-and-blocks#b-a6284d8659",
+      "info": "python",
+      "language": "python",
+      "id": null,
+      "meta": {},
+      "directives": {},
+      "source": "print(\"no id\")"
+    },
+    {
+      "iri": "https://example.org/databooks/prose-and-blocks#p-341402638a",
+      "prose": "Closing words."
+    }
+  ]
+}

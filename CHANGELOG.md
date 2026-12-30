@@ -4,6 +4,32 @@ All notable changes to the DataBook format specification and reference CLI are d
 
 ## [Unreleased]
 
+### Repository
+
+The repository now has room for more than one implementation. No command or
+option changes.
+
+- **Changed:** the CLI is in `js/`. `bin/databook.js` at the top still runs it,
+  so a clone set up with `npm install` and `npm link` works as before. The
+  copy that was in `implementations/js/` is gone, so a link made from there has
+  to be made again from the top folder.
+- **Changed:** the specification documents are in `spec/`, the Chrome viewer is
+  in `viewer/`, and the skill is in `skill/`. The five documents that moved
+  from the top folder leave a pointer behind. Chrome needs to be pointed at
+  `viewer/` if it loads the viewer from a clone.
+- **Added:** `LICENSE`, Apache 2.0, for the software, the shapes, the command
+  list and the test set. `LICENSE-docs.md` covers the prose, CC BY 4.0.
+- **Added:** `contract/commands.yaml`, the list of commands, options and exit
+  codes that each CLI follows. The option tables in `docs/commands/` are
+  written from it, and a test compares it with the CLI. `list`, `delete`
+  and `index` now have pages.
+- **Added:** `conformance/`, a test set for every implementation, with answers
+  from HolonBridge's document reader and from version 1.5.0 of the CLI.
+- **Added:** `schema/databook-document.shacl.ttl`, draft shapes for the RDF
+  description of a whole DataBook.
+- **Removed:** duplicate parser copies, old processor files, a patch folder
+  and generated samples from the top folder.
+
 ### CLI
 
 Every form that 1.5.0 reads is still read in full, and existing commands and
@@ -18,12 +44,12 @@ options still work. What changes is the form in which the CLI writes.
   `DATABOOK_BLOCK_STYLE=inline`.
 - **Added:** a note on stderr, once per file, when a DataBook uses an older
   form (`W_OLDER_FORM`). `--quiet` silences it.
-- **Added:** `scripts/modernise.mjs` rewrites a DataBook in the current form,
+- **Added:** `js/scripts/modernise.mjs` rewrites a DataBook in the current form,
   after checking that it reads the same. Optional. `examples/` and the
   samples in the repository root have been through it. The files in `test/`
   keep the older forms on purpose.
-- **Added:** `lib/core/`, the reader and writer without Node dependencies, so
-  that a web page can use the same code. `lib/parser.js` keeps its exports.
+- **Added:** `js/lib/core/`, the reader and writer without Node dependencies, so
+  that a web page can use the same code. `js/lib/parser.js` keeps its exports.
 - **Added:** `create --id` and `--description`, and a clearer
   `W_ID_GENERATED` warning (#5).
 - **Fixed:** `push` and `clear` fell back to `http://localhost:3030/ds` when

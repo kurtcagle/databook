@@ -4,9 +4,11 @@ Apply an XSLT stylesheet to XML content extracted from a DataBook or a plain XML
 
 ## Synopsis
 
+<!-- contract:synopsis -->
 ```
-databook transform [source] --xslt <file> [options]
+databook transform [source] [options]
 ```
+<!-- /contract -->
 
 ## Description
 
@@ -28,8 +30,9 @@ Saxon (2.0/3.0) is strongly recommended for RDF/XML rendering. `xsltproc` is XSL
 
 ## Options
 
+<!-- contract:options -->
 | Option | Description |
-|---|---|
+| --- | --- |
 | `--xslt <file>` | XSLT DataBook or plain `.xslt`/`.xsl` stylesheet file (required) |
 | `-b, --block-id <id>` | Block ID to extract from source DataBook |
 | `--xslt-block-id <id>` | Block ID to extract from XSLT DataBook |
@@ -38,6 +41,20 @@ Saxon (2.0/3.0) is strongly recommended for RDF/XML rendering. `xsltproc` is XSL
 | `--processor <mode>` | Processor: `auto` (default) \| `saxon` \| `xsltproc` |
 | `--encoding <enc>` | Output encoding: `utf8` (default), `utf8bom`, `utf16` |
 | `-o, --output <file>` | Write output to file instead of stdout |
+<!-- /contract -->
+
+## Exit codes
+
+<!-- contract:exit-codes -->
+| Code | Meaning |
+| --- | --- |
+| `0` | Success |
+| `1` | Usage error, or no XSLT processor |
+| `2` | No such block |
+| `3` | The XSLT processor failed |
+| `4` | Endpoint unreachable |
+| `5` | Nothing found: the query or graph returned no data |
+<!-- /contract -->
 
 ## Examples
 

@@ -1,0 +1,25 @@
+<https://example.org/databooks/language-datatypes#b-203da30fc6> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Block> .
+<https://example.org/databooks/language-datatypes#b-203da30fc6> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/language-datatypes> .
+<https://example.org/databooks/language-datatypes#b-203da30fc6> <https://w3id.org/databook/doc#info> "SPARQL" .
+<https://example.org/databooks/language-datatypes#b-203da30fc6> <https://w3id.org/databook/doc#source> "ASK {}"^^<https://w3id.org/databook/lang#sparql> .
+<https://example.org/databooks/language-datatypes#b-e7c2b57fc3> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Block> .
+<https://example.org/databooks/language-datatypes#b-e7c2b57fc3> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/language-datatypes> .
+<https://example.org/databooks/language-datatypes#b-e7c2b57fc3> <https://w3id.org/databook/doc#info> "C++" .
+<https://example.org/databooks/language-datatypes#b-e7c2b57fc3> <https://w3id.org/databook/doc#source> "int x;"^^<https://w3id.org/databook/lang#c%2B%2B> .
+<https://example.org/databooks/language-datatypes#b-ebf8f2b8c7> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Block> .
+<https://example.org/databooks/language-datatypes#b-ebf8f2b8c7> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/language-datatypes> .
+<https://example.org/databooks/language-datatypes#b-ebf8f2b8c7> <https://w3id.org/databook/doc#info> "json-ld" .
+<https://example.org/databooks/language-datatypes#b-ebf8f2b8c7> <https://w3id.org/databook/doc#source> "{}"^^<https://w3id.org/databook/lang#json-ld> .
+<https://example.org/databooks/language-datatypes> <http://purl.org/dc/terms/identifier> "https://example.org/databooks/language-datatypes" .
+<https://example.org/databooks/language-datatypes> <http://purl.org/dc/terms/title> "language-datatypes" .
+<https://example.org/databooks/language-datatypes> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#DataBook> .
+<https://example.org/databooks/language-datatypes> <http://www.w3.org/2002/07/owl#versionInfo> "1.0.0" .
+<https://example.org/databooks/language-datatypes> <https://w3id.org/databook/doc#frontmatter> "id: https://example.org/databooks/language-datatypes\ntitle: language-datatypes\ntype: databook\nversion: 1.0.0"^^<https://w3id.org/databook/lang#yaml> .
+<https://example.org/databooks/language-datatypes> <https://w3id.org/databook/doc#sequence> _:c0 .
+<https://example.org/databooks/language-datatypes> <https://w3id.org/databook/doc#type> "databook" .
+_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/language-datatypes#b-e7c2b57fc3> .
+_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c1 .
+_:c1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/language-datatypes#b-ebf8f2b8c7> .
+_:c1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c2 .
+_:c2 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/language-datatypes#b-203da30fc6> .
+_:c2 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil> .

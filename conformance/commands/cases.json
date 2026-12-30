@@ -1,0 +1,458 @@
+[
+  {
+    "name": "head",
+    "args": [
+      "head",
+      "current.databook.md"
+    ],
+    "exit": 0,
+    "stdout": "{\n  \"frontmatter\": {\n    \"id\": \"https://example.org/databooks/current\",\n    \"title\": \"People and places\",\n    \"type\": \"databook\",\n    \"version\": \"1.2.0\",\n    \"created\": \"2026-06-01\",\n    \"author\": [\n      {\n        \"name\": \"A. Writer\",\n        \"role\": \"orchestrator\"\n      }\n    ],\n    \"subject\": [\n      \"people\",\n      \"places\"\n    ],\n    \"graph\": {\n      \"named_graph\": \"https://example.org/graphs/people\"\n    }\n  },\n  \"blocks\": [\n    {\n      \"id\": \"people\",\n      \"label\": \"turtle\",\n      \"role\": null,\n      \"line_count\": 3,\n      \"display_only\": false\n    },\n    {\n      \"id\": \"names\",\n      \"label\": \"sparql\",\n      \"role\": null,\n      \"line_count\": 2,\n      \"display_only\": false\n    },\n    {\n      \"id\": \"person-shape\",\n      \"label\": \"shacl\",\n      \"role\": null,\n      \"line_count\": 4,\n      \"display_only\": false\n    }\n  ]\n}\n"
+  },
+  {
+    "name": "head as YAML",
+    "args": [
+      "head",
+      "current.databook.md",
+      "--format",
+      "yaml"
+    ],
+    "exit": 0,
+    "stdout": "frontmatter:\n  id: https://example.org/databooks/current\n  title: People and places\n  type: databook\n  version: 1.2.0\n  created: '2026-06-01'\n  author:\n    - name: A. Writer\n      role: orchestrator\n  subject:\n    - people\n    - places\n  graph:\n    named_graph: https://example.org/graphs/people\nblocks:\n  - id: people\n    label: turtle\n    role: null\n    line_count: 3\n    display_only: false\n  - id: names\n    label: sparql\n    role: null\n    line_count: 2\n    display_only: false\n  - id: person-shape\n    label: shacl\n    role: null\n    line_count: 4\n    display_only: false\n"
+  },
+  {
+    "name": "head as Turtle",
+    "args": [
+      "head",
+      "current.databook.md",
+      "--format",
+      "turtle"
+    ],
+    "exit": 0,
+    "stdout": "@prefix build: <https://w3id.org/databook/ns#> .\n@prefix dct:   <http://purl.org/dc/terms/> .\n@prefix prov:  <http://www.w3.org/ns/prov#> .\n@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .\n@prefix foaf:  <http://xmlns.com/foaf/0.1/> .\n<https://example.org/databooks/current>\n    a build:DataBook ;\n    dct:title       \"People and places\"@en ;\n    dct:created     \"2026-06-01\"^^xsd:date ;\n    build:version   \"1.2.0\" ;\n    dct:type        build:databook ;\n    build:hasBlock   <https://example.org/databooks/current#people> ,\n                    <https://example.org/databooks/current#names> ,\n                    <https://example.org/databooks/current#person-shape> .\n<https://example.org/databooks/current#people>\n    a build:Block ;\n    build:blockId    \"people\" ;\n    build:blockLabel \"turtle\" ;\n    build:lineCount  3 ;\n    build:displayOnly false .\n<https://example.org/databooks/current#names>\n    a build:Block ;\n    build:blockId    \"names\" ;\n    build:blockLabel \"sparql\" ;\n    build:lineCount  2 ;\n    build:displayOnly false .\n<https://example.org/databooks/current#person-shape>\n    a build:Block ;\n    build:blockId    \"person-shape\" ;\n    build:blockLabel \"shacl\" ;\n    build:lineCount  4 ;\n    build:displayOnly false .\n"
+  },
+  {
+    "name": "head as XML",
+    "args": [
+      "head",
+      "current.databook.md",
+      "--format",
+      "xml"
+    ],
+    "exit": 0,
+    "stdout": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<db:databook xmlns:db=\"https://w3id.org/databook/ns#\">\n\n  <db:frontmatter>\n    <db:id>https://example.org/databooks/current</db:id>\n    <db:title>People and places</db:title>\n    <db:type>databook</db:type>\n    <db:version>1.2.0</db:version>\n    <db:created>2026-06-01</db:created>\n    <db:author>\n      <db:name>A. Writer</db:name>\n      <db:role>orchestrator</db:role>\n    </db:author>\n    <db:subject>people</db:subject>\n    <db:subject>places</db:subject>\n    <db:graph>\n      <db:named_graph>https://example.org/graphs/people</db:named_graph>\n    </db:graph>\n  </db:frontmatter>\n\n  <db:blocks>\n    <db:block id=\"people\" label=\"turtle\" line_count=\"3\" display_only=\"false\"/>\n    <db:block id=\"names\" label=\"sparql\" line_count=\"2\" display_only=\"false\"/>\n    <db:block id=\"person-shape\" label=\"shacl\" line_count=\"4\" display_only=\"false\"/>\n  </db:blocks>\n\n</db:databook>\n"
+  },
+  {
+    "name": "head of one block",
+    "args": [
+      "head",
+      "current.databook.md",
+      "--block-id",
+      "people"
+    ],
+    "exit": 0,
+    "stdout": "{\n  \"id\": \"people\",\n  \"label\": \"turtle\",\n  \"role\": null,\n  \"line_count\": 3,\n  \"comment_count\": 0,\n  \"display_only\": false,\n  \"all_meta\": {\n    \"label\": \"Who is who\",\n    \"id\": \"people\"\n  }\n}\n"
+  },
+  {
+    "name": "head of an older document",
+    "args": [
+      "head",
+      "older.databook.md"
+    ],
+    "exit": 0,
+    "stdout": "{\n  \"frontmatter\": {\n    \"id\": \"https://example.org/databooks/older\",\n    \"title\": \"An older document\",\n    \"type\": \"databook\",\n    \"version\": \"1.0.0\",\n    \"created\": \"2026-04-30\"\n  },\n  \"blocks\": [\n    {\n      \"id\": \"people\",\n      \"label\": \"turtle\",\n      \"role\": null,\n      \"line_count\": 2,\n      \"display_only\": false\n    },\n    {\n      \"id\": \"names\",\n      \"label\": \"sparql\",\n      \"role\": null,\n      \"line_count\": 1,\n      \"display_only\": false\n    }\n  ]\n}\n"
+  },
+  {
+    "name": "head of an older block",
+    "args": [
+      "head",
+      "older.databook.md",
+      "--block-id",
+      "people",
+      "--format",
+      "yaml"
+    ],
+    "exit": 0,
+    "stdout": "id: people\nlabel: turtle\nrole: null\nline_count: 2\ncomment_count: 2\ndisplay_only: false\nall_meta:\n  id: people\n  graph: https://example.org/graphs/people\n"
+  },
+  {
+    "name": "extract lists the blocks",
+    "args": [
+      "extract",
+      "current.databook.md",
+      "--list"
+    ],
+    "exit": 0,
+    "stdout": "people\tturtle  →  .ttl\nnames\tsparql  →  .sparql\nperson-shape\tshacl  →  .shacl.ttl\n"
+  },
+  {
+    "name": "extract lists older blocks",
+    "args": [
+      "extract",
+      "older.databook.md",
+      "--list"
+    ],
+    "exit": 0,
+    "stdout": "people\tturtle  →  .ttl\nnames\tsparql  →  .sparql\n"
+  },
+  {
+    "name": "extract one block",
+    "args": [
+      "extract",
+      "current.databook.md",
+      "--block-id",
+      "people"
+    ],
+    "exit": 0,
+    "stdout": "@prefix ex: <https://example.org/ns#> .\nex:ann a ex:Person ; ex:name \"Ann\" ; ex:lives ex:leeds .\nex:leeds a ex:Place .\n"
+  },
+  {
+    "name": "extract by fragment",
+    "args": [
+      "extract",
+      "current.databook.md#names"
+    ],
+    "exit": 0,
+    "stdout": "PREFIX ex: <https://example.org/ns#>\nSELECT ?name WHERE { ?who ex:name ?name }\n"
+  },
+  {
+    "name": "extract an older block",
+    "args": [
+      "extract",
+      "older.databook.md",
+      "--block-id",
+      "people"
+    ],
+    "exit": 0,
+    "stdout": "@prefix ex: <https://example.org/ns#> .\nex:ann ex:name \"Ann\" .\n"
+  },
+  {
+    "name": "extract with the fence",
+    "args": [
+      "extract",
+      "current.databook.md",
+      "--block-id",
+      "people",
+      "--fence"
+    ],
+    "exit": 0,
+    "stdout": "<!-- databook:id: people -->\n```turtle\n@prefix ex: <https://example.org/ns#> .\nex:ann a ex:Person ; ex:name \"Ann\" ; ex:lives ex:leeds .\nex:leeds a ex:Place .\n```\n",
+    "changed": {
+      "stdout": "```turtle\n<!-- databook:id: people -->\n@prefix ex: <https://example.org/ns#> .\nex:ann a ex:Person ; ex:name \"Ann\" ; ex:lives ex:leeds .\nex:leeds a ex:Place .\n```\n",
+      "reason": "The block id is written above the fence, and was written inside it."
+    }
+  },
+  {
+    "name": "extract the type",
+    "args": [
+      "extract",
+      "current.databook.md",
+      "--block-id",
+      "people",
+      "--type"
+    ],
+    "exit": 0,
+    "stdout": "@prefix ex: <https://example.org/ns#> .\nex:ann a ex:Person ; ex:name \"Ann\" ; ex:lives ex:leeds .\nex:leeds a ex:Place .\n"
+  },
+  {
+    "name": "extract an unknown block",
+    "args": [
+      "extract",
+      "current.databook.md",
+      "--block-id",
+      "nobody"
+    ],
+    "exit": 2,
+    "stdout": ""
+  },
+  {
+    "name": "convert to N-Triples",
+    "args": [
+      "convert",
+      "current.databook.md",
+      "--block-id",
+      "people",
+      "--to",
+      "ntriples"
+    ],
+    "exit": 0,
+    "stdout": "<https://example.org/ns#ann> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://example.org/ns#Person> .\n<https://example.org/ns#ann> <https://example.org/ns#name> \"Ann\" .\n<https://example.org/ns#ann> <https://example.org/ns#lives> <https://example.org/ns#leeds> .\n<https://example.org/ns#leeds> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://example.org/ns#Place> .\n"
+  },
+  {
+    "name": "convert to JSON-LD",
+    "args": [
+      "convert",
+      "current.databook.md",
+      "--block-id",
+      "people",
+      "--to",
+      "json-ld"
+    ],
+    "exit": 0,
+    "stdout": "[\n  {\n    \"@id\": \"https://example.org/ns#ann\",\n    \"@type\": [\n      \"https://example.org/ns#Person\"\n    ],\n    \"https://example.org/ns#name\": [\n      {\n        \"@value\": \"Ann\"\n      }\n    ],\n    \"https://example.org/ns#lives\": [\n      {\n        \"@id\": \"https://example.org/ns#leeds\"\n      }\n    ]\n  },\n  {\n    \"@id\": \"https://example.org/ns#leeds\",\n    \"@type\": [\n      \"https://example.org/ns#Place\"\n    ]\n  }\n]\n"
+  },
+  {
+    "name": "convert an older block",
+    "args": [
+      "convert",
+      "older.databook.md",
+      "--block-id",
+      "people",
+      "--to",
+      "ntriples"
+    ],
+    "exit": 0,
+    "stdout": "<https://example.org/ns#ann> <https://example.org/ns#name> \"Ann\" .\n"
+  },
+  {
+    "name": "convert lists the formats",
+    "args": [
+      "convert",
+      "current.databook.md",
+      "--list"
+    ],
+    "exit": 0,
+    "stdout": "people\tturtle → turtle, turtle12, ntriples, trig, json-ld, json-ld-compact, yaml-ld, xml-rdf, csv, tsv, markdown, yaml\nnames\tsparql → (not convertible)\nperson-shape\tshacl → turtle, turtle12, ntriples, trig, json-ld, json-ld-compact, yaml-ld, xml-rdf, csv, tsv, markdown, yaml\n"
+  },
+  {
+    "name": "convert to an unknown format",
+    "args": [
+      "convert",
+      "current.databook.md",
+      "--block-id",
+      "people",
+      "--to",
+      "nonsense"
+    ],
+    "exit": 2,
+    "stdout": ""
+  },
+  {
+    "name": "push, dry run",
+    "args": [
+      "push",
+      "current.databook.md",
+      "--endpoint",
+      "http://localhost:3030/ds/sparql",
+      "--dry-run"
+    ],
+    "exit": 0,
+    "stdout": "",
+    "stderr": "[push] PUT  http://localhost:3030/ds/data\n[push]       ?graph=https://example.org/databooks/current#people\n[push]       Content-Type: text/turtle\n[push]       Lines: ~3\n[push]       Status: [not sent]\n[push] PUT  http://localhost:3030/ds/data\n[push]       ?graph=https://example.org/databooks/current#person-shape\n[push]       Content-Type: text/turtle\n[push]       Lines: ~4\n[push]       Status: [not sent]\n[push] PUT  http://localhost:3030/ds/data\n[push]       ?graph=https://example.org/databooks/current#meta\n[push]       Content-Type: text/turtle\n[push]       Lines: ~15\n[push]       Status: [not sent]\n[push] dry-run: would upsert index record → urn:ds:databook:index#graph\n[push] 2 blocks pushed, 0 skipped, 0 failed  (1 meta graph)\n"
+  },
+  {
+    "name": "push an older document, dry run",
+    "args": [
+      "push",
+      "older.databook.md",
+      "--endpoint",
+      "http://localhost:3030/ds/sparql",
+      "--dry-run"
+    ],
+    "exit": 0,
+    "stdout": "",
+    "stderr": "[push] PUT  http://localhost:3030/ds/data\n[push]       ?graph=https://example.org/databooks/older#people\n[push]       Content-Type: text/turtle\n[push]       Lines: ~2\n[push]       Status: [not sent]\n[push] PUT  http://localhost:3030/ds/data\n[push]       ?graph=https://example.org/databooks/older#meta\n[push]       Content-Type: text/turtle\n[push]       Lines: ~6\n[push]       Status: [not sent]\n[push] dry-run: would upsert index record → urn:ds:databook:index#graph\n[push] 1 block pushed, 0 skipped, 0 failed  (1 meta graph)\n"
+  },
+  {
+    "name": "sparql from a block, dry run",
+    "args": [
+      "sparql",
+      "current.databook.md#names",
+      "--endpoint",
+      "http://localhost:3030/ds/sparql",
+      "--dry-run"
+    ],
+    "exit": 0,
+    "stdout": "",
+    "stderr": "[sparql] POST http://localhost:3030/ds/sparql\n[sparql]       Source: current.databook.md#names\n[sparql]       Type: SELECT\n[sparql]       Accept: application/sparql-results+json\n[sparql]       [not sent]\n\nQuery:\nPREFIX ex: <https://example.org/ns#>\nSELECT ?name WHERE { ?who ex:name ?name }\n"
+  },
+  {
+    "name": "pull a graph, dry run",
+    "args": [
+      "pull",
+      "current.databook.md",
+      "--graph",
+      "https://example.org/g",
+      "--endpoint",
+      "http://localhost:3030/ds/sparql",
+      "--dry-run"
+    ],
+    "exit": 0,
+    "stdout": "",
+    "stderr": "[pull] GET  http://localhost:3030/ds/data\n[pull]       ?graph=https://example.org/g\n[pull]       Accept: text/turtle\n[pull]       [not sent]\n"
+  },
+  {
+    "name": "validate the header, dry run",
+    "args": [
+      "validate",
+      "current.databook.md",
+      "--header",
+      "--endpoint",
+      "http://localhost:3030/ds/sparql",
+      "--dry-run"
+    ],
+    "exit": 0,
+    "stdout": "",
+    "stderr": "[validate] Would validate the frontmatter of current.databook.md against https://w3id.org/databook/header#\n[validate] Data: 17 lines\n[validate] Shapes: 940 lines\n"
+  },
+  {
+    "name": "describe, dry run",
+    "args": [
+      "describe",
+      "--iri",
+      "https://example.org/ns#ann",
+      "--endpoint",
+      "http://localhost:3030/ds/sparql",
+      "--dry-run"
+    ],
+    "exit": 0,
+    "stdout": "",
+    "stderr": "[describe] POST http://localhost:3030/ds/sparql\n[describe]       IRIs: https://example.org/ns#ann\n[describe]       Accept: text/turtle\n[describe]       Query:\nDESCRIBE <https://example.org/ns#ann>\n[describe]       [not sent]\n"
+  },
+  {
+    "name": "insert a block",
+    "args": [
+      "insert",
+      "current.databook.md",
+      "more.ttl",
+      "--id",
+      "more",
+      "--lang",
+      "turtle",
+      "--output",
+      "out.md"
+    ],
+    "exit": 0,
+    "stdout": "",
+    "files": {
+      "out.md": "---\nid: https://example.org/databooks/current\ntitle: People and places\ntype: databook\nversion: 1.2.0\ncreated: 2026-06-01\nauthor:\n  - name: A. Writer\n    role: orchestrator\nsubject: [people, places]\ngraph:\n  named_graph: https://example.org/graphs/people\n---\n\n# People and places\n\n<!-- databook:id: people -->\n<!-- databook:label: Who is who -->\n```turtle\n@prefix ex: <https://example.org/ns#> .\nex:ann a ex:Person ; ex:name \"Ann\" ; ex:lives ex:leeds .\nex:leeds a ex:Place .\n```\n\n## Query\n\n<!-- databook:id: names -->\n```sparql\nPREFIX ex: <https://example.org/ns#>\nSELECT ?name WHERE { ?who ex:name ?name }\n```\n\n<!-- databook:id: person-shape -->\n```shacl\n@prefix sh: <http://www.w3.org/ns/shacl#> .\n@prefix ex: <https://example.org/ns#> .\nex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person ;\n  sh:property [ sh:path ex:name ; sh:minCount 1 ] .\n```\n\n<!-- databook:id: more -->\n<!-- databook:source: more.ttl -->\n```turtle\nex:bob ex:name \"Bob\" .\n```\n"
+    }
+  },
+  {
+    "name": "insert before a block",
+    "args": [
+      "insert",
+      "current.databook.md",
+      "more.ttl",
+      "--id",
+      "more",
+      "--lang",
+      "turtle",
+      "--before",
+      "names",
+      "--output",
+      "out.md"
+    ],
+    "exit": 0,
+    "stdout": "",
+    "files": {
+      "out.md": "---\nid: https://example.org/databooks/current\ntitle: People and places\ntype: databook\nversion: 1.2.0\ncreated: 2026-06-01\nauthor:\n  - name: A. Writer\n    role: orchestrator\nsubject: [people, places]\ngraph:\n  named_graph: https://example.org/graphs/people\n---\n\n# People and places\n\n<!-- databook:id: people -->\n<!-- databook:label: Who is who -->\n```turtle\n@prefix ex: <https://example.org/ns#> .\nex:ann a ex:Person ; ex:name \"Ann\" ; ex:lives ex:leeds .\nex:leeds a ex:Place .\n```\n\n## Query\n\n<!-- databook:id: more -->\n<!-- databook:source: more.ttl -->\n```turtle\nex:bob ex:name \"Bob\" .\n```\n\n<!-- databook:id: names -->\n```sparql\nPREFIX ex: <https://example.org/ns#>\nSELECT ?name WHERE { ?who ex:name ?name }\n```\n\n<!-- databook:id: person-shape -->\n```shacl\n@prefix sh: <http://www.w3.org/ns/shacl#> .\n@prefix ex: <https://example.org/ns#> .\nex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person ;\n  sh:property [ sh:path ex:name ; sh:minCount 1 ] .\n```\n"
+    }
+  },
+  {
+    "name": "insert into an older document",
+    "args": [
+      "insert",
+      "older.databook.md",
+      "more.ttl",
+      "--id",
+      "more",
+      "--lang",
+      "turtle",
+      "--output",
+      "out.md"
+    ],
+    "exit": 0,
+    "stdout": "",
+    "files": {
+      "out.md": "<script language=\"application/yaml\">\n---\nid: https://example.org/databooks/older\ntitle: An older document\ntype: databook\nversion: 1.0.0\ncreated: 2026-04-30\n---\n</script>\n\n# An older document\n\n```turtle\n<!-- databook:id: people -->\n<!-- databook:graph: https://example.org/graphs/people -->\n@prefix ex: <https://example.org/ns#> .\nex:ann ex:name \"Ann\" .\n```\n\n```sparql\n<!-- databook:id: names -->\nSELECT ?s WHERE { ?s ?p ?o }\n```\n\n<!-- databook:id: more -->\n<!-- databook:source: more.ttl -->\n```turtle\nex:bob ex:name \"Bob\" .\n```\n"
+    }
+  },
+  {
+    "name": "drop a block",
+    "args": [
+      "drop",
+      "current.databook.md",
+      "--id",
+      "names",
+      "--output",
+      "out.md"
+    ],
+    "exit": 0,
+    "stdout": "",
+    "files": {
+      "out.md": "---\nid: https://example.org/databooks/current\ntitle: People and places\ntype: databook\nversion: 1.2.0\ncreated: 2026-06-01\nauthor:\n  - name: A. Writer\n    role: orchestrator\nsubject: [people, places]\ngraph:\n  named_graph: https://example.org/graphs/people\n---\n\n# People and places\n\n<!-- databook:id: people -->\n<!-- databook:label: Who is who -->\n```turtle\n@prefix ex: <https://example.org/ns#> .\nex:ann a ex:Person ; ex:name \"Ann\" ; ex:lives ex:leeds .\nex:leeds a ex:Place .\n```\n\n## Query\n\n\n<!-- databook:id: person-shape -->\n```shacl\n@prefix sh: <http://www.w3.org/ns/shacl#> .\n@prefix ex: <https://example.org/ns#> .\nex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person ;\n  sh:property [ sh:path ex:name ; sh:minCount 1 ] .\n```\n"
+    }
+  },
+  {
+    "name": "drop an older block",
+    "args": [
+      "drop",
+      "older.databook.md",
+      "--id",
+      "names",
+      "--output",
+      "out.md"
+    ],
+    "exit": 0,
+    "stdout": "",
+    "files": {
+      "out.md": "<script language=\"application/yaml\">\n---\nid: https://example.org/databooks/older\ntitle: An older document\ntype: databook\nversion: 1.0.0\ncreated: 2026-04-30\n---\n</script>\n\n# An older document\n\n```turtle\n<!-- databook:id: people -->\n<!-- databook:graph: https://example.org/graphs/people -->\n@prefix ex: <https://example.org/ns#> .\nex:ann ex:name \"Ann\" .\n```\n"
+    }
+  },
+  {
+    "name": "drop an unknown block",
+    "args": [
+      "drop",
+      "current.databook.md",
+      "--id",
+      "nobody",
+      "--output",
+      "out.md"
+    ],
+    "exit": 2,
+    "stdout": ""
+  },
+  {
+    "name": "set a header value",
+    "args": [
+      "head",
+      "current.databook.md",
+      "--set",
+      "title=Renamed",
+      "--output",
+      "out.md"
+    ],
+    "exit": 0,
+    "stdout": "",
+    "files": {
+      "out.md": "---\nid: https://example.org/databooks/current\ntitle: Renamed\ntype: databook\nversion: 1.2.0\ncreated: \"2026-06-01\"\nauthor:\n  - name: A. Writer\n    role: orchestrator\nsubject:\n  - people\n  - places\ngraph:\n  named_graph: https://example.org/graphs/people\n---\n\n# People and places\n\n<!-- databook:id: people -->\n<!-- databook:label: Who is who -->\n```turtle\n@prefix ex: <https://example.org/ns#> .\nex:ann a ex:Person ; ex:name \"Ann\" ; ex:lives ex:leeds .\nex:leeds a ex:Place .\n```\n\n## Query\n\n<!-- databook:id: names -->\n```sparql\nPREFIX ex: <https://example.org/ns#>\nSELECT ?name WHERE { ?who ex:name ?name }\n```\n\n<!-- databook:id: person-shape -->\n```shacl\n@prefix sh: <http://www.w3.org/ns/shacl#> .\n@prefix ex: <https://example.org/ns#> .\nex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person ;\n  sh:property [ sh:path ex:name ; sh:minCount 1 ] .\n```\n"
+    }
+  },
+  {
+    "name": "a missing file",
+    "args": [
+      "head",
+      "nothing.databook.md"
+    ],
+    "exit": 2,
+    "stdout": ""
+  },
+  {
+    "name": "an unknown command",
+    "args": [
+      "nonsense"
+    ],
+    "exit": 1,
+    "stdout": ""
+  },
+  {
+    "name": "an unknown option",
+    "args": [
+      "head",
+      "current.databook.md",
+      "--nonsense"
+    ],
+    "exit": 1,
+    "stdout": ""
+  }
+]

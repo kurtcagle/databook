@@ -1,0 +1,10 @@
+{
+  "document": "https://example.org/databooks/frontmatter-verbatim",
+  "frontmatter": "# a comment\nid:   https://example.org/databooks/frontmatter-verbatim\ntitle: \"Quotes: 'and' colons\"\ntype: databook\nversion: 1.10\ncreated: 2026-12-29\ndescription: >\n  Folded\n  text.\nsubject: [a, b]",
+  "segments": [
+    {
+      "iri": "https://example.org/databooks/frontmatter-verbatim#p-962649499c",
+      "prose": "Text."
+    }
+  ]
+}

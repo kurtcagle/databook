@@ -1,0 +1,33 @@
+{
+  "document": "https://example.org/databooks/language-datatypes",
+  "frontmatter": "id: https://example.org/databooks/language-datatypes\ntitle: language-datatypes\ntype: databook\nversion: 1.0.0",
+  "segments": [
+    {
+      "iri": "https://example.org/databooks/language-datatypes#b-e7c2b57fc3",
+      "info": "C++",
+      "language": "C++",
+      "id": null,
+      "meta": {},
+      "directives": {},
+      "source": "int x;"
+    },
+    {
+      "iri": "https://example.org/databooks/language-datatypes#b-ebf8f2b8c7",
+      "info": "json-ld",
+      "language": "json-ld",
+      "id": null,
+      "meta": {},
+      "directives": {},
+      "source": "{}"
+    },
+    {
+      "iri": "https://example.org/databooks/language-datatypes#b-203da30fc6",
+      "info": "SPARQL",
+      "language": "SPARQL",
+      "id": null,
+      "meta": {},
+      "directives": {},
+      "source": "ASK {}"
+    }
+  ]
+}

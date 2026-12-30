@@ -1,0 +1,18 @@
+{
+  "document": "https://example.org/databooks/equals-in-a-value",
+  "frontmatter": "id: https://example.org/databooks/equals-in-a-value\ntitle: equals-in-a-value\ntype: databook\nversion: 1.0.0",
+  "segments": [
+    {
+      "iri": "https://example.org/databooks/equals-in-a-value#data",
+      "info": "turtle",
+      "language": "turtle",
+      "id": "data",
+      "meta": {
+        "label": "a=b, and more",
+        "param": "type=ex:Person"
+      },
+      "directives": {},
+      "source": "@prefix ex: <https://example.org/ns#> .\nex:a ex:b \"c\" ."
+    }
+  ]
+}

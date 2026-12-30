@@ -1,0 +1,41 @@
+{
+  "document": "https://example.org/databooks/untidy-spacing",
+  "frontmatter": "id: https://example.org/databooks/untidy-spacing\ntitle: untidy-spacing\ntype: databook\nversion: 1.0.0",
+  "segments": [
+    {
+      "iri": "https://example.org/databooks/untidy-spacing#p-c6b830f6dd",
+      "prose": "First.   "
+    },
+    {
+      "iri": "https://example.org/databooks/untidy-spacing#b-4fe6f2ba59",
+      "info": "text",
+      "language": "text",
+      "id": null,
+      "meta": {},
+      "directives": {},
+      "source": "\n  kept  \n"
+    },
+    {
+      "iri": "https://example.org/databooks/untidy-spacing#p-560c9aaaa6",
+      "prose": "Directly after."
+    },
+    {
+      "iri": "https://example.org/databooks/untidy-spacing#b-1bb80ebf8f",
+      "info": "text",
+      "language": "text",
+      "id": null,
+      "meta": {},
+      "directives": {},
+      "source": "x"
+    },
+    {
+      "iri": "https://example.org/databooks/untidy-spacing#b-1db89929a7",
+      "info": "text",
+      "language": "text",
+      "id": null,
+      "meta": {},
+      "directives": {},
+      "source": "y"
+    }
+  ]
+}

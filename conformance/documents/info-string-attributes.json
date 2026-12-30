@@ -1,0 +1,15 @@
+{
+  "document": "https://example.org/databooks/info-string-attributes",
+  "frontmatter": "id: https://example.org/databooks/info-string-attributes\ntitle: info-string-attributes\ntype: databook\nversion: 1.0.0",
+  "segments": [
+    {
+      "iri": "https://example.org/databooks/info-string-attributes#b-35d8312757",
+      "info": "turtle title=\"My data\" {.wide}",
+      "language": "turtle",
+      "id": null,
+      "meta": {},
+      "directives": {},
+      "source": "@prefix ex: <https://example.org/ns#> .\nex:a ex:b \"c\" ."
+    }
+  ]
+}

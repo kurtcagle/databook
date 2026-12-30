@@ -1,0 +1,7 @@
+<https://example.org/databooks/empty-body> <http://purl.org/dc/terms/identifier> "https://example.org/databooks/empty-body" .
+<https://example.org/databooks/empty-body> <http://purl.org/dc/terms/title> "empty-body" .
+<https://example.org/databooks/empty-body> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#DataBook> .
+<https://example.org/databooks/empty-body> <http://www.w3.org/2002/07/owl#versionInfo> "1.0.0" .
+<https://example.org/databooks/empty-body> <https://w3id.org/databook/doc#frontmatter> "id: https://example.org/databooks/empty-body\ntitle: empty-body\ntype: databook\nversion: 1.0.0"^^<https://w3id.org/databook/lang#yaml> .
+<https://example.org/databooks/empty-body> <https://w3id.org/databook/doc#sequence> <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil> .
+<https://example.org/databooks/empty-body> <https://w3id.org/databook/doc#type> "databook" .

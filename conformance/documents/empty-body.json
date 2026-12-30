@@ -1,0 +1,5 @@
+{
+  "document": "https://example.org/databooks/empty-body",
+  "frontmatter": "id: https://example.org/databooks/empty-body\ntitle: empty-body\ntype: databook\nversion: 1.0.0",
+  "segments": []
+}

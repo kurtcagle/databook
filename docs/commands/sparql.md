@@ -4,9 +4,11 @@ Execute a SPARQL SELECT, CONSTRUCT, or ASK query against a triplestore.
 
 ## Synopsis
 
+<!-- contract:synopsis -->
 ```
 databook sparql [source] [options]
 ```
+<!-- /contract -->
 
 ## Description
 
@@ -22,12 +24,13 @@ Query type (SELECT/CONSTRUCT/ASK/DESCRIBE) is auto-detected to determine the app
 
 ## Options
 
+<!-- contract:options -->
 | Option | Description |
-|---|---|
+| --- | --- |
 | `-i, --id <id>` | Embedded `sparql` block id in source DataBook (or use `source#id`) |
 | `-Q, --query <file>` | External `.sparql`/`.rq` query file |
-| `-s, --server <n>` | Named server from `processors.toml` |
-| `-d, --dataset <n>` | Fuseki dataset shorthand |
+| `-s, --server <n>` | Named server from `processors.toml` (use "list" to show all) |
+| `-d, --dataset <n>` | Fuseki dataset name on localhost |
 | `-e, --endpoint <url>` | SPARQL query endpoint URL |
 | `-g, --graph <iri>` | Restrict query to named graph (repeatable) |
 | `--wrap` | Wrap results in a DataBook (default: on) |
@@ -39,6 +42,13 @@ Query type (SELECT/CONSTRUCT/ASK/DESCRIBE) is auto-detected to determine the app
 | `-v, --verbose` | Log request details |
 | `-q, --quiet` | Suppress warnings |
 | `--encoding <enc>` | Output encoding: `utf8` (default), `utf8bom`, `utf16` |
+<!-- /contract -->
+
+## Exit codes
+
+<!-- contract:exit-codes -->
+The [usual exit codes](README.md#exit-codes).
+<!-- /contract -->
 
 ## Examples
 

@@ -1,0 +1,24 @@
+{
+  "document": "https://example.org/databooks/blank-info-and-empty-block",
+  "frontmatter": "id: https://example.org/databooks/blank-info-and-empty-block\ntitle: blank-info-and-empty-block\ntype: databook\nversion: 1.0.0",
+  "segments": [
+    {
+      "iri": "https://example.org/databooks/blank-info-and-empty-block#b-942d74f973",
+      "info": "",
+      "language": "",
+      "id": null,
+      "meta": {},
+      "directives": {},
+      "source": "plain"
+    },
+    {
+      "iri": "https://example.org/databooks/blank-info-and-empty-block#b-766dc63fd6",
+      "info": "text",
+      "language": "text",
+      "id": null,
+      "meta": {},
+      "directives": {},
+      "source": ""
+    }
+  ]
+}

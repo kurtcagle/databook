@@ -1,0 +1,30 @@
+<https://example.org/databooks/older-ids-inside#data/meta/graph> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Meta> .
+<https://example.org/databooks/older-ids-inside#data/meta/graph> <https://w3id.org/databook/doc#key> "graph" .
+<https://example.org/databooks/older-ids-inside#data/meta/graph> <https://w3id.org/databook/doc#value> "https://example.org/g" .
+<https://example.org/databooks/older-ids-inside#data> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Block> .
+<https://example.org/databooks/older-ids-inside#data> <https://w3id.org/databook/doc#blockId> "data" .
+<https://example.org/databooks/older-ids-inside#data> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/older-ids-inside> .
+<https://example.org/databooks/older-ids-inside#data> <https://w3id.org/databook/doc#info> "turtle" .
+<https://example.org/databooks/older-ids-inside#data> <https://w3id.org/databook/doc#meta> <https://example.org/databooks/older-ids-inside#data/meta/graph> .
+<https://example.org/databooks/older-ids-inside#data> <https://w3id.org/databook/doc#source> "@prefix ex: <https://example.org/ns#> .\nex:a ex:b \"c\" ."^^<https://w3id.org/databook/lang#turtle> .
+<https://example.org/databooks/older-ids-inside#find> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Block> .
+<https://example.org/databooks/older-ids-inside#find> <https://w3id.org/databook/doc#blockId> "find" .
+<https://example.org/databooks/older-ids-inside#find> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/older-ids-inside> .
+<https://example.org/databooks/older-ids-inside#find> <https://w3id.org/databook/doc#info> "sparql" .
+<https://example.org/databooks/older-ids-inside#find> <https://w3id.org/databook/doc#source> "SELECT * WHERE { ?s ?p ?o }"^^<https://w3id.org/databook/lang#sparql> .
+<https://example.org/databooks/older-ids-inside#p-dc5fa7de1b> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Prose> .
+<https://example.org/databooks/older-ids-inside#p-dc5fa7de1b> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/older-ids-inside> .
+<https://example.org/databooks/older-ids-inside#p-dc5fa7de1b> <https://w3id.org/databook/doc#text> "# Ids inside"^^<https://w3id.org/databook/lang#markdown> .
+<https://example.org/databooks/older-ids-inside> <http://purl.org/dc/terms/identifier> "https://example.org/databooks/older-ids-inside" .
+<https://example.org/databooks/older-ids-inside> <http://purl.org/dc/terms/title> "older-ids-inside" .
+<https://example.org/databooks/older-ids-inside> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#DataBook> .
+<https://example.org/databooks/older-ids-inside> <http://www.w3.org/2002/07/owl#versionInfo> "1.0.0" .
+<https://example.org/databooks/older-ids-inside> <https://w3id.org/databook/doc#frontmatter> "id: https://example.org/databooks/older-ids-inside\ntitle: older-ids-inside\ntype: databook\nversion: 1.0.0"^^<https://w3id.org/databook/lang#yaml> .
+<https://example.org/databooks/older-ids-inside> <https://w3id.org/databook/doc#sequence> _:c0 .
+<https://example.org/databooks/older-ids-inside> <https://w3id.org/databook/doc#type> "databook" .
+_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/older-ids-inside#p-dc5fa7de1b> .
+_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c1 .
+_:c1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/older-ids-inside#data> .
+_:c1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c2 .
+_:c2 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/older-ids-inside#find> .
+_:c2 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil> .

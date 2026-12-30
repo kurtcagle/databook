@@ -58,10 +58,10 @@ function ok(msg) {
 }
 
 // ── Read the three declarations ─────────────────────────────────────────
-const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+const pkg = JSON.parse(readFileSync(join(ROOT, 'js', 'package.json'), 'utf8'));
 const packageVersion = pkg.version ?? null;
 
-const binSource = readFileSync(join(ROOT, 'bin', 'databook.js'), 'utf8');
+const binSource = readFileSync(join(ROOT, 'js', 'bin', 'databook.js'), 'utf8');
 
 const commentMatch = /DataBook semantic documents\.\s*v(\d+\.\d+\.\d+)/.exec(binSource);
 const commentVersion = commentMatch ? commentMatch[1] : null;

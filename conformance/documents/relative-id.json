@@ -1,0 +1,10 @@
+{
+  "document": "urn:databook:950b554e86",
+  "frontmatter": "id: my-notes\ntitle: Notes\ntype: databook\nversion: 1.0.0",
+  "segments": [
+    {
+      "iri": "urn:databook:950b554e86#p-a909153dcc",
+      "prose": "The id is not an absolute IRI, so the document is named by its content."
+    }
+  ]
+}

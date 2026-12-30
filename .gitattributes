@@ -1,0 +1,2 @@
+# Line endings are part of what these files test
+conformance/documents/** -text

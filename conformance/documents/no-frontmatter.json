@@ -1,0 +1,19 @@
+{
+  "document": "urn:databook:14d2ff090f",
+  "frontmatter": null,
+  "segments": [
+    {
+      "iri": "urn:databook:14d2ff090f#p-2183126433",
+      "prose": "# Only a title"
+    },
+    {
+      "iri": "urn:databook:14d2ff090f#data",
+      "info": "json",
+      "language": "json",
+      "id": "data",
+      "meta": {},
+      "directives": {},
+      "source": "{\"a\": 1}"
+    }
+  ]
+}

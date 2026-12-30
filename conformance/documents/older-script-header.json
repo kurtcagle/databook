@@ -1,0 +1,19 @@
+{
+  "document": "https://example.org/databooks/older-script-header",
+  "frontmatter": "id: https://example.org/databooks/older-script-header\ntitle: older-script-header\ntype: databook\nversion: 1.0.0",
+  "segments": [
+    {
+      "iri": "https://example.org/databooks/older-script-header#p-7bf05ce88e",
+      "prose": "# A script element"
+    },
+    {
+      "iri": "https://example.org/databooks/older-script-header#data",
+      "info": "turtle",
+      "language": "turtle",
+      "id": "data",
+      "meta": {},
+      "directives": {},
+      "source": "@prefix ex: <https://example.org/ns#> .\nex:a ex:b \"c\" ."
+    }
+  ]
+}

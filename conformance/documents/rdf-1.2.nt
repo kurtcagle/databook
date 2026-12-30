@@ -1,0 +1,14 @@
+<https://example.org/databooks/rdf-1.2#claims> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Block> .
+<https://example.org/databooks/rdf-1.2#claims> <https://w3id.org/databook/doc#blockId> "claims" .
+<https://example.org/databooks/rdf-1.2#claims> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/rdf-1.2> .
+<https://example.org/databooks/rdf-1.2#claims> <https://w3id.org/databook/doc#info> "turtle12" .
+<https://example.org/databooks/rdf-1.2#claims> <https://w3id.org/databook/doc#source> "PREFIX ex: <https://example.org/ns#>\nex:a ex:b ex:c ~ ex:claim {| ex:source ex:d |} ."^^<https://w3id.org/databook/lang#turtle12> .
+<https://example.org/databooks/rdf-1.2> <http://purl.org/dc/terms/identifier> "https://example.org/databooks/rdf-1.2" .
+<https://example.org/databooks/rdf-1.2> <http://purl.org/dc/terms/title> "rdf-1.2" .
+<https://example.org/databooks/rdf-1.2> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#DataBook> .
+<https://example.org/databooks/rdf-1.2> <http://www.w3.org/2002/07/owl#versionInfo> "1.0.0" .
+<https://example.org/databooks/rdf-1.2> <https://w3id.org/databook/doc#frontmatter> "id: https://example.org/databooks/rdf-1.2\ntitle: rdf-1.2\ntype: databook\nversion: 1.0.0"^^<https://w3id.org/databook/lang#yaml> .
+<https://example.org/databooks/rdf-1.2> <https://w3id.org/databook/doc#sequence> _:c0 .
+<https://example.org/databooks/rdf-1.2> <https://w3id.org/databook/doc#type> "databook" .
+_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/rdf-1.2#claims> .
+_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil> .

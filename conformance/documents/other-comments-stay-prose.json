@@ -1,0 +1,19 @@
+{
+  "document": "https://example.org/databooks/other-comments-stay-prose",
+  "frontmatter": "id: https://example.org/databooks/other-comments-stay-prose\ntitle: other-comments-stay-prose\ntype: databook\nversion: 1.0.0",
+  "segments": [
+    {
+      "iri": "https://example.org/databooks/other-comments-stay-prose#p-84fd451847",
+      "prose": "<!-- TODO: check this -->\n<!-- just a note -->"
+    },
+    {
+      "iri": "https://example.org/databooks/other-comments-stay-prose#data",
+      "info": "turtle",
+      "language": "turtle",
+      "id": "data",
+      "meta": {},
+      "directives": {},
+      "source": "@prefix ex: <https://example.org/ns#> .\nex:a ex:b \"c\" ."
+    }
+  ]
+}

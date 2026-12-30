@@ -1,0 +1,12 @@
+<urn:databook:950b554e86#p-a909153dcc> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Prose> .
+<urn:databook:950b554e86#p-a909153dcc> <https://w3id.org/databook/doc#inDocument> <urn:databook:950b554e86> .
+<urn:databook:950b554e86#p-a909153dcc> <https://w3id.org/databook/doc#text> "The id is not an absolute IRI, so the document is named by its content."^^<https://w3id.org/databook/lang#markdown> .
+<urn:databook:950b554e86> <http://purl.org/dc/terms/identifier> "my-notes" .
+<urn:databook:950b554e86> <http://purl.org/dc/terms/title> "Notes" .
+<urn:databook:950b554e86> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#DataBook> .
+<urn:databook:950b554e86> <http://www.w3.org/2002/07/owl#versionInfo> "1.0.0" .
+<urn:databook:950b554e86> <https://w3id.org/databook/doc#frontmatter> "id: my-notes\ntitle: Notes\ntype: databook\nversion: 1.0.0"^^<https://w3id.org/databook/lang#yaml> .
+<urn:databook:950b554e86> <https://w3id.org/databook/doc#sequence> _:c0 .
+<urn:databook:950b554e86> <https://w3id.org/databook/doc#type> "databook" .
+_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <urn:databook:950b554e86#p-a909153dcc> .
+_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil> .

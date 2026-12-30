@@ -1,0 +1,20 @@
+<https://example.org/d#data/meta/label> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Meta> .
+<https://example.org/d#data/meta/label> <https://w3id.org/databook/doc#key> "label" .
+<https://example.org/d#data/meta/label> <https://w3id.org/databook/doc#value> "A label" .
+<https://example.org/d#data> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Block> .
+<https://example.org/d#data> <https://w3id.org/databook/doc#blockId> "data" .
+<https://example.org/d#data> <https://w3id.org/databook/doc#inDocument> <https://example.org/d> .
+<https://example.org/d#data> <https://w3id.org/databook/doc#info> "text" .
+<https://example.org/d#data> <https://w3id.org/databook/doc#meta> <https://example.org/d#data/meta/label> .
+<https://example.org/d#data> <https://w3id.org/databook/doc#source> "x"^^<https://w3id.org/databook/lang#text> .
+<https://example.org/d#p-1> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Prose> .
+<https://example.org/d#p-1> <https://w3id.org/databook/doc#inDocument> <https://example.org/d> .
+<https://example.org/d#p-1> <https://w3id.org/databook/doc#text> "Words."^^<https://w3id.org/databook/lang#markdown> .
+<https://example.org/d> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#DataBook> .
+<https://example.org/d> <https://w3id.org/databook/doc#frontmatter> "id: https://example.org/d"^^<https://w3id.org/databook/lang#yaml> .
+<https://example.org/d> <https://w3id.org/databook/doc#sequence> _:c0 .
+_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/d#p-1> .
+_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil> .
+_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c1 .
+_:c1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/d#data> .
+_:c1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil> .

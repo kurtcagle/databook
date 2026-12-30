@@ -1,0 +1,66 @@
+<https://example.org/databooks/prose-and-blocks#b-a6284d8659> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Block> .
+<https://example.org/databooks/prose-and-blocks#b-a6284d8659> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/prose-and-blocks> .
+<https://example.org/databooks/prose-and-blocks#b-a6284d8659> <https://w3id.org/databook/doc#info> "python" .
+<https://example.org/databooks/prose-and-blocks#b-a6284d8659> <https://w3id.org/databook/doc#source> "print(\"no id\")"^^<https://w3id.org/databook/lang#python> .
+<https://example.org/databooks/prose-and-blocks#core-data/directive/authority> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Directive> .
+<https://example.org/databooks/prose-and-blocks#core-data/directive/authority> <https://w3id.org/databook/doc#key> "authority" .
+<https://example.org/databooks/prose-and-blocks#core-data/directive/authority> <https://w3id.org/databook/doc#value> "urn:org:x" .
+<https://example.org/databooks/prose-and-blocks#core-data/directive/mode> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Directive> .
+<https://example.org/databooks/prose-and-blocks#core-data/directive/mode> <https://w3id.org/databook/doc#key> "mode" .
+<https://example.org/databooks/prose-and-blocks#core-data/directive/mode> <https://w3id.org/databook/doc#value> "printed" .
+<https://example.org/databooks/prose-and-blocks#core-data/meta/holon:layer> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Meta> .
+<https://example.org/databooks/prose-and-blocks#core-data/meta/holon:layer> <https://w3id.org/databook/doc#key> "holon:layer" .
+<https://example.org/databooks/prose-and-blocks#core-data/meta/holon:layer> <https://w3id.org/databook/doc#value> "scene" .
+<https://example.org/databooks/prose-and-blocks#core-data/meta/label> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Meta> .
+<https://example.org/databooks/prose-and-blocks#core-data/meta/label> <https://w3id.org/databook/doc#key> "label" .
+<https://example.org/databooks/prose-and-blocks#core-data/meta/label> <https://w3id.org/databook/doc#value> "The data" .
+<https://example.org/databooks/prose-and-blocks#core-data> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Block> .
+<https://example.org/databooks/prose-and-blocks#core-data> <https://w3id.org/databook/doc#blockId> "core-data" .
+<https://example.org/databooks/prose-and-blocks#core-data> <https://w3id.org/databook/doc#directive> <https://example.org/databooks/prose-and-blocks#core-data/directive/authority> .
+<https://example.org/databooks/prose-and-blocks#core-data> <https://w3id.org/databook/doc#directive> <https://example.org/databooks/prose-and-blocks#core-data/directive/mode> .
+<https://example.org/databooks/prose-and-blocks#core-data> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/prose-and-blocks> .
+<https://example.org/databooks/prose-and-blocks#core-data> <https://w3id.org/databook/doc#info> "turtle" .
+<https://example.org/databooks/prose-and-blocks#core-data> <https://w3id.org/databook/doc#meta> <https://example.org/databooks/prose-and-blocks#core-data/meta/holon:layer> .
+<https://example.org/databooks/prose-and-blocks#core-data> <https://w3id.org/databook/doc#meta> <https://example.org/databooks/prose-and-blocks#core-data/meta/label> .
+<https://example.org/databooks/prose-and-blocks#core-data> <https://w3id.org/databook/doc#source> "@prefix ex: <https://example.org/ns#> .\nex:a ex:b '''two\nlines''' ."^^<https://w3id.org/databook/lang#turtle> .
+<https://example.org/databooks/prose-and-blocks#find-all/directive/endpoint> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Directive> .
+<https://example.org/databooks/prose-and-blocks#find-all/directive/endpoint> <https://w3id.org/databook/doc#key> "endpoint" .
+<https://example.org/databooks/prose-and-blocks#find-all/directive/endpoint> <https://w3id.org/databook/doc#value> "urn:jena:local" .
+<https://example.org/databooks/prose-and-blocks#find-all/directive/mode> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Directive> .
+<https://example.org/databooks/prose-and-blocks#find-all/directive/mode> <https://w3id.org/databook/doc#key> "mode" .
+<https://example.org/databooks/prose-and-blocks#find-all/directive/mode> <https://w3id.org/databook/doc#value> "executed" .
+<https://example.org/databooks/prose-and-blocks#find-all> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Block> .
+<https://example.org/databooks/prose-and-blocks#find-all> <https://w3id.org/databook/doc#blockId> "find-all" .
+<https://example.org/databooks/prose-and-blocks#find-all> <https://w3id.org/databook/doc#directive> <https://example.org/databooks/prose-and-blocks#find-all/directive/endpoint> .
+<https://example.org/databooks/prose-and-blocks#find-all> <https://w3id.org/databook/doc#directive> <https://example.org/databooks/prose-and-blocks#find-all/directive/mode> .
+<https://example.org/databooks/prose-and-blocks#find-all> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/prose-and-blocks> .
+<https://example.org/databooks/prose-and-blocks#find-all> <https://w3id.org/databook/doc#info> "sparql" .
+<https://example.org/databooks/prose-and-blocks#find-all> <https://w3id.org/databook/doc#source> "SELECT * WHERE { ?s ?p ?o }"^^<https://w3id.org/databook/lang#sparql> .
+<https://example.org/databooks/prose-and-blocks#p-341402638a> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Prose> .
+<https://example.org/databooks/prose-and-blocks#p-341402638a> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/prose-and-blocks> .
+<https://example.org/databooks/prose-and-blocks#p-341402638a> <https://w3id.org/databook/doc#text> "Closing words."^^<https://w3id.org/databook/lang#markdown> .
+<https://example.org/databooks/prose-and-blocks#p-d067f97742> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Prose> .
+<https://example.org/databooks/prose-and-blocks#p-d067f97742> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/prose-and-blocks> .
+<https://example.org/databooks/prose-and-blocks#p-d067f97742> <https://w3id.org/databook/doc#text> "# Prose and blocks\n\nSome prose with a [link](https://example.org) and a table:\n\n| a | b |\n|---|---|\n| 1 | 2 |"^^<https://w3id.org/databook/lang#markdown> .
+<https://example.org/databooks/prose-and-blocks#p-e8ca2fb43c> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Prose> .
+<https://example.org/databooks/prose-and-blocks#p-e8ca2fb43c> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/prose-and-blocks> .
+<https://example.org/databooks/prose-and-blocks#p-e8ca2fb43c> <https://w3id.org/databook/doc#text> "## Query"^^<https://w3id.org/databook/lang#markdown> .
+<https://example.org/databooks/prose-and-blocks> <http://purl.org/dc/terms/identifier> "https://example.org/databooks/prose-and-blocks" .
+<https://example.org/databooks/prose-and-blocks> <http://purl.org/dc/terms/title> "prose-and-blocks" .
+<https://example.org/databooks/prose-and-blocks> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#DataBook> .
+<https://example.org/databooks/prose-and-blocks> <http://www.w3.org/2002/07/owl#versionInfo> "1.0.0" .
+<https://example.org/databooks/prose-and-blocks> <https://w3id.org/databook/doc#frontmatter> "id: https://example.org/databooks/prose-and-blocks\ntitle: prose-and-blocks\ntype: databook\nversion: 1.0.0"^^<https://w3id.org/databook/lang#yaml> .
+<https://example.org/databooks/prose-and-blocks> <https://w3id.org/databook/doc#sequence> _:c0 .
+<https://example.org/databooks/prose-and-blocks> <https://w3id.org/databook/doc#type> "databook" .
+_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/prose-and-blocks#p-d067f97742> .
+_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c1 .
+_:c1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/prose-and-blocks#core-data> .
+_:c1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c2 .
+_:c2 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/prose-and-blocks#p-e8ca2fb43c> .
+_:c2 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c3 .
+_:c3 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/prose-and-blocks#find-all> .
+_:c3 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c4 .
+_:c4 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/prose-and-blocks#b-a6284d8659> .
+_:c4 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c5 .
+_:c5 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/prose-and-blocks#p-341402638a> .
+_:c5 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil> .

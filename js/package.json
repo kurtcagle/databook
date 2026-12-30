@@ -1,0 +1,42 @@
+{
+  "name": "databook-cli",
+  "version": "1.5.0",
+  "description": "DataBook CLI — inspect, push, pull, and process DataBook semantic documents",
+  "type": "module",
+  "bin": {
+    "databook": "./bin/databook.js"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs && node bin/databook.js --help",
+    "prepack": "node -e \"fs.cpSync('../schema','schema',{recursive:true});fs.copyFileSync('../LICENSE','LICENSE')\"",
+    "postpack": "node -e \"fs.rmSync('schema',{recursive:true});fs.rmSync('LICENSE')\""
+  },
+  "dependencies": {
+    "@iarna/toml": "^2.2.5",
+    "commander": "^12.1.0",
+    "js-yaml": "^4.1.0",
+    "jsonld": "^9.0.0",
+    "n3": "^1.22.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "databook",
+    "rdf",
+    "semantic-web",
+    "cli",
+    "sparql",
+    "shacl"
+  ],
+  "license": "Apache-2.0",
+  "files": [
+    "bin",
+    "commands",
+    "lib",
+    "schema",
+    "scripts",
+    "templates",
+    "processors.default.toml"
+  ]
+}

@@ -38,7 +38,7 @@ process:
   transformer_type: llm
   transformer_iri: https://api.anthropic.com/v1/models/claude-sonnet-4-6
   inputs:
-    - iri: https://github.com/kurtcagle/databook/blob/main/SPEC.md
+    - iri: https://github.com/kurtcagle/databook/blob/main/spec/SPEC.md
       role: template
       description: "DataBook format reference used to structure this example"
   timestamp: 2026-04-25T12:00:00Z

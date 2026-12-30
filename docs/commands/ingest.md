@@ -4,9 +4,11 @@ Convert a plain Markdown document into a DataBook by uplifting semantic fenced b
 
 ## Synopsis
 
+<!-- contract:synopsis -->
 ```
 databook ingest [input] [options]
 ```
+<!-- /contract -->
 
 ## Description
 
@@ -30,8 +32,9 @@ Display-only (not uplifted): `javascript`, `js`, `python`, `bash`, `html`, `css`
 
 ## Options
 
+<!-- contract:options -->
 | Option | Description |
-|---|---|
+| --- | --- |
 | `-o, --output <file>` | Output path (default: `{stem}.databook.md`; use `-` for stdout) |
 | `--base-iri <iri>` | Base IRI for RDF triple counting (default: `https://example.org/`) |
 | `--namespace <iri>` | `graph.namespace` to inject into frontmatter |
@@ -43,6 +46,13 @@ Display-only (not uplifted): `javascript`, `js`, `python`, `bash`, `html`, `css`
 | `--dry-run` | Print block scan summary without writing output |
 | `-v, --verbose` | Emit per-block classification details |
 | `-q, --quiet` | Suppress progress messages |
+<!-- /contract -->
+
+## Exit codes
+
+<!-- contract:exit-codes -->
+The [usual exit codes](README.md#exit-codes).
+<!-- /contract -->
 
 ## Examples
 

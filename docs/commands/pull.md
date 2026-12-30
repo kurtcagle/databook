@@ -4,9 +4,11 @@ Retrieve RDF content from a SPARQL-compatible triplestore into a DataBook.
 
 ## Synopsis
 
+<!-- contract:synopsis -->
 ```
-databook pull <file> [options]
+databook pull [file] [options]
 ```
+<!-- /contract -->
 
 ## Description
 
@@ -24,27 +26,36 @@ The result can be wrapped in a new DataBook with full provenance frontmatter (`-
 
 ## Options
 
+<!-- contract:options -->
 | Option | Description |
-|---|---|
-| `-s, --server <n>` | Named server from `processors.toml` |
-| `-d, --dataset <n>` | Fuseki dataset shorthand |
+| --- | --- |
+| `-s, --server <n>` | Named server from `processors.toml` (use "list" to show all) |
+| `-d, --dataset <n>` | Fuseki dataset name on localhost (shorthand for `--endpoint` http://localhost:3030/<n>/sparql) |
 | `-e, --endpoint <url>` | SPARQL query endpoint URL |
 | `-g, --graph <iri>` | Named graph IRI to fetch (repeatable) |
 | `-i, --id <id>` | `databook:id` of an embedded SPARQL block to execute |
 | `-Q, --query <file>` | Path to external `.sparql`/`.rq` query file |
-| `--replace-block <id>` | Block to replace with pull results |
+| `--replace-block <id>` | Block to replace with pull results (requires `--output`) |
+| `--databook-id <iri>` | Recover all blocks of the DataBook with this IRI. No source file is needed |
 | `--infer` | Use inference-enabled endpoint |
 | `-f, --format <fmt>` | Output format: `turtle`, `trig`, `json`, `csv`, `tsv` |
 | `--stats` | Recompute `graph.triple_count` and `graph.subjects` after pull |
 | `--wrap` | Wrap result in a new DataBook with provenance (default: on) |
 | `--no-wrap` | Emit raw content without DataBook wrapping |
-| `-o, --output <file>` | Output file |
+| `-o, --output <file>` | Output file (for raw output or in-place replacement) |
 | `-a, --auth <credential>` | Auth credential |
 | `--encoding <enc>` | Output encoding: `utf8` (default), `utf8bom`, `utf16` |
 | `--dry-run` | Print requests without sending |
 | `-v, --verbose` | Log endpoint, query, status, result size |
+<!-- /contract -->
 
 > **Note:** Options were renamed in v1.2.0: `--fragment` → `-i/--id`; `--out` → `--output`; `--block-id` → `--replace-block`.
+
+## Exit codes
+
+<!-- contract:exit-codes -->
+The [usual exit codes](README.md#exit-codes).
+<!-- /contract -->
 
 ## Examples
 
