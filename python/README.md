@@ -2,18 +2,16 @@
 
 A library and a command line for DataBooks: Markdown documents with a YAML
 header and fenced blocks of RDF, SPARQL, SHACL and other data. It has the same
-commands as the Node.js CLI in [`../js`](../js), and both are tested against the
-same files in [`../conformance`](../conformance).
-
-This is a development version. Nothing is published to PyPI yet.
+commands as the Node.js CLI in [`js/`](https://github.com/kurtcagle/databook/tree/main/js), and both are tested against the
+same files in [`conformance/`](https://github.com/kurtcagle/databook/tree/main/conformance).
 
 ## Install
 
-From a copy of the repository, with Python 3.10 or later:
+With Python 3.10 or later:
 
 ```sh
-pip install ./python               # the library and the CLI
-pip install './python[validate]'   # with pySHACL, for `databook validate`
+pip install databook               # the library and the CLI
+pip install 'databook[validate]'   # with pySHACL, for `databook validate`
 ```
 
 `databook validate` uses Jena's `shacl` instead when it is on the `PATH` or in
@@ -60,9 +58,9 @@ databook to-rdf notes.databook.md --payloads
 databook view notes.databook.md
 ```
 
-[`docs/commands`](../docs/commands) describes each command. `databook COMMAND
+[`docs/commands`](https://github.com/kurtcagle/databook/tree/main/docs/commands) describes each command. `databook COMMAND
 --help` shows the same options, because both come from
-[`contract/commands.yaml`](../contract/commands.yaml).
+[`contract/commands.yaml`](https://github.com/kurtcagle/databook/blob/main/contract/commands.yaml).
 
 Five commands are in the Node.js CLI only: `process`, `transform`, `prompt`,
 `shacl2sparql` and `index`.
@@ -79,7 +77,7 @@ databook store notes.databook.md --graph urn:example:notes
 ```
 
 or name it in `processors.toml` and use `--server`. See
-[Configuration](../docs/configuration.md).
+[Configuration](https://github.com/kurtcagle/databook/blob/main/docs/configuration.md).
 
 The token is never printed, and never sent on to another server.
 
@@ -94,7 +92,7 @@ with `SERVICE` is refused before it runs.
 ## The MCP server
 
 `databook-mcp` lets Claude, or any other MCP client, work with the DataBook files in
-one folder of your computer. [Its page](../docs/mcp-server.md) says how to set it up and
+one folder of your computer. [Its page](https://github.com/kurtcagle/databook/blob/main/docs/mcp-server.md) says how to set it up and
 what it can reach.
 
 ## Develop

@@ -1,0 +1,91 @@
+name: Release
+
+# Builds and tests both packages. When a release is published on GitHub, it also publishes them:
+# to PyPI, and to npm once the repository variable NPM_FROM_GITHUB is "true". Neither needs a
+# stored password. docs/releasing.md says how to set that up.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - js/package.json
+      - python/pyproject.toml
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: node scripts/check-version-consistency.mjs
+      - name: Check that the tag is the version
+        if: github.event_name == 'release'
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./js/package.json').version")"
+      - run: npm --prefix js ci
+      - run: npm --prefix js test
+      - name: Build the npm package
+        run: mkdir -p dist/npm && cd js && npm pack --pack-destination ../dist/npm
+      - name: Build the Python package
+        run: pip install build && python -m build --outdir dist/pypi python
+      - name: Install both in empty folders and run them
+        run: |
+          dist="$PWD/dist"
+          mkdir "$RUNNER_TEMP/node" && cd "$RUNNER_TEMP/node"
+          npm init -y > /dev/null && npm install "$dist"/npm/*.tgz
+          npx --no-install databook create --body "Hello." --title Hello -o hello.databook.md
+          npx --no-install databook to-rdf hello.databook.md > node.ttl
+          python -m venv "$RUNNER_TEMP/fresh"
+          "$RUNNER_TEMP/fresh/bin/pip" install "$(ls "$dist"/pypi/*.whl)[test]"
+          "$RUNNER_TEMP/fresh/bin/databook" to-rdf hello.databook.md > python.ttl
+          diff node.ttl python.ttl
+          "$RUNNER_TEMP/fresh/bin/python" -m pytest -q "$GITHUB_WORKSPACE/python/tests"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: dist
+          if-no-files-found: error
+
+  pypi:
+    needs: build
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/pypi
+
+  npm:
+    needs: build
+    if: github.event_name == 'release' && vars.NPM_FROM_GITHUB == 'true'
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: dist
+      - run: npm publish ./dist/npm/*.tgz
