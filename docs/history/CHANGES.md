@@ -107,7 +107,7 @@ contain full Dublin Core / PROV-O provenance from the DataBook frontmatter.
 Title                                 Ver       Created       Pushed                   Triples
 ────────────────────────────────────  ────────  ────────────  ───────────────────────  ────────
 Sensors                               1.0.0     2026-04-23    2026-05-11 14:32:07Z     16
-GGSC Observatory v1                   1.2.0     2026-04-15    2026-05-10 09:14:22Z     1149
+Observatory v1                        1.2.0     2026-04-15    2026-05-10 09:14:22Z     1149
 ```
 
 Three output formats: `table` (default), `json` (machine-readable), `sparql`

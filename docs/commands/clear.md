@@ -12,11 +12,11 @@ databook clear [file] [options]
 
 ## Description
 
-`clear` deletes named graphs from a triplestore. When a DataBook file is provided, it deletes `{document id}#{block id}` for each RDF block, and the `#meta` graph. If the file has a single RDF block and `graph.named_graph` in its frontmatter, it deletes that graph instead of the block's own. Alternatively, specify a graph IRI directly with `--graph`, and only that graph is deleted.
+`clear` deletes named graphs from a triplestore. When a DataBook file is provided, it deletes the graphs that [`push`](push.md) puts the file's RDF blocks in, and the `#meta` graph. It also deletes `{document id}#{block id}` for each of them, where a block pushed by itself or by an earlier version may be. Alternatively, specify a graph IRI directly with `--graph`, and only that graph is deleted.
 
-With `--block-id`, it deletes only `{document id}#{block id}` and leaves the `#meta` graph.
+With `--block-id`, it does this for that block only and leaves the `#meta` graph.
 
-`clear` does not find data that `push` sent to a graph named by `--graph` or by the configuration file, or to the default graph. Use `--graph` for the first two. It also leaves the record in the index graph, so [`list`](list.md) still shows the DataBook. Use [`delete`](delete.md) to remove the record too.
+Some graphs can hold data from other documents: the default graph, where a block with no id goes, and the graph named in the configuration file. `clear` leaves those and warns with `W_SHARED_GRAPH`. Use `--graph` to delete the configured graph, or run the update `CLEAR DEFAULT` with [`sparql-update`](sparql-update.md) to empty the default one. `clear` does not know about a graph that was given with `push --graph`. It also leaves the record in the index graph, so [`list`](list.md) still shows the DataBook. Use [`delete`](delete.md) to remove the record too.
 
 `--all` issues a `DROP ALL` SPARQL Update, which removes everything in the dataset, the default graph included. This operation is destructive and prompts for confirmation unless `--force` is also given.
 
@@ -57,19 +57,19 @@ With `--block-id`, it deletes only `{document id}#{block id}` and leaves the `#m
 
 ```bash
 # Clear all graphs associated with a DataBook
-databook clear onto.databook.md -d ggsc
+databook clear onto.databook.md -d ds
 
 # Clear a specific named graph by IRI (no DataBook needed)
-databook clear -d ggsc --graph https://example.org/graphs/primary
+databook clear -d ds --graph https://example.org/graphs/primary
 
 # Clear all graphs in the dataset (with confirmation)
-databook clear -d ggsc --all
+databook clear -d ds --all
 
 # Clear all graphs, skip confirmation prompt
-databook clear -d ggsc --all --force
+databook clear -d ds --all --force
 
 # Preview without sending
-databook clear onto.databook.md -d ggsc --dry-run --verbose
+databook clear onto.databook.md -d ds --dry-run --verbose
 ```
 
 ## Related commands

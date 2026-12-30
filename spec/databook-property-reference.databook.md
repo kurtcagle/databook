@@ -160,7 +160,7 @@ The optional `graph:` block carries metadata about the primary RDF graph payload
 
 **`graph.namespace`** — The primary ontology namespace IRI for the graph content. Typically the value of the default prefix in the Turtle blocks.
 
-**`graph.named_graph`** — The named graph IRI under which this DataBook's content should be loaded in a quad-aware triplestore. Conventionally formed as `{document-id}#graph`. `land` and HolonBridge use it as the target when the request names none. A block-level `databook:graph` overrides it for `query` and `to-rdf --payloads`; `push` and `land` do not read that annotation.
+**`graph.named_graph`** — The named graph IRI under which this DataBook's content should be loaded in a quad-aware triplestore. Conventionally formed as `{document-id}#graph`. `land` and HolonBridge use it as the target when the request names none. A block-level `databook:graph` overrides it for `push`, `query` and `to-rdf --payloads`; `land` does not read that annotation.
 
 **`graph.triple_count`** — The total number of triples in the DataBook's primary data block(s). Used for integrity checking on load and for catalogue metadata. Should be accurate; update on every revision.
 
@@ -287,7 +287,7 @@ Block annotation keys carry named metadata properties attached to the immediatel
 
 **`databook:id`** — The fragment identifier of this block within the DataBook. Must be unique within the document and in kebab-case. Enables fragment addressing: `{document-id}#{block-id}`. Required when the block is referenced from another DataBook or pipeline.
 
-**`databook:graph`** — Overrides the document-level `graph.named_graph` for this specific block. Use when a DataBook carries content for multiple named graphs. `query` and `to-rdf --payloads` use it; `push` does not, and takes `--graph` for a single block instead.
+**`databook:graph`** — Overrides the document-level `graph.named_graph` for this specific block. Use when a DataBook carries content for multiple named graphs. `push`, `query` and `to-rdf --payloads` use it. `push` notes it in the `#meta` graph as `databook:blockGraph`.
 
 **`databook:param`** — Declares a substitutable parameter for SPARQL query or LLM prompt blocks. Syntax: `<!-- databook:param: VARNAME [type=TYPE] [default=DEFAULT] [required] -->`. May appear multiple times (once per parameter). Sub-attributes:
 

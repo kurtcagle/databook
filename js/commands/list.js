@@ -164,7 +164,7 @@ export async function runList(opts) {
   try {
     result = await sparqlQuery(sparqlEndpoint, query, 'application/sparql-results+json', auth);
   } catch (e) {
-    die(e.message, e.exitCode ?? 1);
+    die(e.message, e.code === 'E_UNREACHABLE' ? 4 : 1);
   }
   checkResponse(result, 'list query');
 
@@ -279,7 +279,7 @@ function renderTree(rows, verbose, quiet) {
   const pathedRows = rows.filter(r =>  r.path);
 
   // Build folder tree from paths
-  const tree = {};  // { 'ggsc': { 'country-risk': [rows], '_items': [] } }
+  const tree = {};  // { 'reports': { '2026': [rows], '_items': [] } }
 
   for (const row of pathedRows) {
     const segments = row.path.split('/');
@@ -341,7 +341,7 @@ function renderNode(node, indent, verbose) {
 
 /**
  * Derive index graph IRI from dataset name or SPARQL endpoint.
- * dataset name takes priority: "causalspark" → urn:causalspark:databook:index#graph
+ * dataset name takes priority: "ds" → urn:ds:databook:index#graph
  */
 function deriveIndexGraphIri(datasetName, sparqlEndpoint) {
   if (datasetName) return `urn:${datasetName}:databook:index#graph`;

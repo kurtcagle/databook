@@ -4,7 +4,7 @@
  * v1.5.0: New command.
  *
  * Deletes:
- *   1. The DataBook's primary named graph (graph.named_graph or fragment-addressed graphs)
+ *   1. The DataBook's graphs: where push puts its blocks, and graph.named_graph
  *   2. The DataBook's #meta graph (unless --no-meta)
  *   3. The DataBook's index catalog record (unless --index-graph none)
  *
@@ -17,7 +17,9 @@ import { loadDataBookFile }                                                  fro
 import { getDefaultEndpoint, inferGspEndpoint, inferUpdateEndpoint, inferIndexGraph } from '../lib/config.js';
 import { resolveAuth }                                                       from '../lib/auth.js';
 import { resolveServer, LOCALHOST_FUSEKI, datasetToEndpoints }               from '../lib/serverConfig.js';
-import { gspDelete, sparqlUpdate, sparqlQuery, checkResponse }               from '../lib/gsp.js';
+import { gspDelete, sparqlUpdate, checkResponse, exitCodeFor }               from '../lib/gsp.js';
+import { graphsInStore, graphsOfFile, warnShared }                           from '../lib/pushed.js';
+import { removeRecord }                                                      from '../lib/index-record.js';
 
 export async function runDelete(filePath, opts) {
   const {
@@ -53,13 +55,18 @@ export async function runDelete(filePath, opts) {
   const updateEndpoint = inferUpdateEndpoint(sparqlEndpoint);
   const auth = resolveAuth(sparqlEndpoint, authOpt ?? serverCfg?.auth);
 
+  const inStore = async id => {
+    if (verbose) log(`[delete] enumerating graphs for <${id}>`);
+    return (await graphsInStore(sparqlEndpoint, id, auth)).map(g => g.graph);
+  };
+
   // ── Resolve DataBook IRI and graph list ────────────────────────────────────
   let databookId, namedGraphs;
 
   if (databookIdOpt) {
-    // Direct IRI mode — enumerate graphs with prefix {id}#
+    // Direct IRI mode — ask the triplestore
     databookId = databookIdOpt;
-    namedGraphs = await enumerateGraphs(databookId, sparqlEndpoint, auth, verbose);
+    namedGraphs = await inStore(databookId);
   } else {
     if (!filePath) die('delete requires a source DataBook file or --databook-id <iri>', 2);
     let db;
@@ -70,19 +77,15 @@ export async function runDelete(filePath, opts) {
     databookId = fm.id;
     if (!databookId) die('DataBook has no id — cannot determine graphs to delete', 2);
 
-    // Collect the primary named graph and all fragment-addressed graphs
-    const primary = fm.graph?.named_graph ?? null;
-    const fragmentGraphs = db.blocks
-      .filter(b => b.id)
-      .map(b => `${databookId}#${b.id}`);
-
-    namedGraphs = primary
-      ? [primary, ...fragmentGraphs.filter(g => g !== primary)]
-      : fragmentGraphs;
+    const { graphs, earlier, shared } = graphsOfFile(db);
+    warnShared(shared);
+    namedGraphs = [...new Set([
+      ...(fm.graph?.named_graph ? [fm.graph.named_graph] : []), ...graphs, ...earlier,
+    ])];
 
     if (namedGraphs.length === 0) {
       // Fall back to enumeration
-      namedGraphs = await enumerateGraphs(databookId, sparqlEndpoint, auth, verbose);
+      namedGraphs = await inStore(databookId);
     }
   }
 
@@ -92,7 +95,7 @@ export async function runDelete(filePath, opts) {
   }
 
   // ── Delete data graphs ─────────────────────────────────────────────────────
-  let deleted = 0, failed = 0;
+  let deleted = 0, failed = 0, failure = 0;
 
   for (const graphIri of namedGraphs) {
     if (verbose || dryRun) log(`[delete] DELETE ${gspEndpoint}  ?graph=${graphIri}`);
@@ -107,8 +110,10 @@ export async function runDelete(filePath, opts) {
           deleted++;
         }
       } catch (e) {
+        if (e.code === 'E_UNREACHABLE') throw e;
         process.stderr.write(`error: ${e.message}\n`);
         failed++;
+        failure = exitCodeFor(e);
       }
     } else {
       deleted++;
@@ -125,6 +130,7 @@ export async function runDelete(filePath, opts) {
         if (result.status !== 404) checkResponse(result, 'meta graph');
         if (verbose) log(`[delete]        Status: ${result.status}`);
       } catch (e) {
+        if (e.code === 'E_UNREACHABLE') throw e;
         process.stderr.write(`warn: meta graph delete failed: ${e.message}\n`);
       }
     }
@@ -149,23 +155,16 @@ export async function runDelete(filePath, opts) {
     );
   }
 
-  if (failed > 0) process.exit(1);
+  if (failed > 0) process.exit(deleted === 0 && failure === 3 ? 3 : 1);
 }
 
 // ─── Index record removal ──────────────────────────────────────────────────────
 
 async function deleteIndexRecord(databookId, indexGraphIri, updateEndpoint, auth, verbose) {
-  const update = `\
-PREFIX db: <https://w3id.org/databook/ns#>
-
-WITH <${indexGraphIri}>
-DELETE { <${databookId}> ?p ?o }
-WHERE  { <${databookId}> ?p ?o }`;
-
   if (verbose) log(`[delete] index record remove → ${indexGraphIri}`);
 
   try {
-    const result = await sparqlUpdate(updateEndpoint, update, auth);
+    const result = await sparqlUpdate(updateEndpoint, removeRecord(indexGraphIri, databookId), auth);
     if (!result.ok) {
       process.stderr.write(`warn: index record removal failed (HTTP ${result.status})\n`);
     } else if (verbose) {
@@ -173,32 +172,6 @@ WHERE  { <${databookId}> ?p ?o }`;
     }
   } catch (e) {
     process.stderr.write(`warn: index record removal error: ${e.message}\n`);
-  }
-}
-
-// ─── Graph enumeration ─────────────────────────────────────────────────────────
-
-async function enumerateGraphs(databookId, sparqlEndpoint, auth, verbose) {
-  const metaIri = `${databookId}#meta`;
-  const query = `
-SELECT DISTINCT ?g WHERE {
-  GRAPH ?g { ?s ?p ?o }
-  FILTER(STRSTARTS(STR(?g), "${databookId}#"))
-  FILTER(STR(?g) != "${metaIri}")
-}
-ORDER BY STR(?g)
-`.trim();
-
-  if (verbose) log(`[delete] enumerating graphs for <${databookId}>`);
-
-  const result = await sparqlQuery(sparqlEndpoint, query, 'application/sparql-results+json', auth);
-  checkResponse(result, `graph enumeration for <${databookId}>`);
-
-  try {
-    const parsed = JSON.parse(result.body);
-    return (parsed?.results?.bindings ?? []).map(b => b.g?.value).filter(Boolean);
-  } catch (e) {
-    die(`could not parse graph enumeration response: ${e.message}`, 1);
   }
 }
 

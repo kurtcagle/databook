@@ -5,17 +5,17 @@
  * Removes named graphs from a SPARQL triplestore via GSP DELETE,
  * or drops all graphs in a dataset via SPARQL UPDATE DROP ALL.
  *
- * Graph IRI resolution (same priority as push):
- *   --graph <iri>  > --block-id > graph.named_graph > fragment-addressing rule
+ * Without --graph, the graphs are those that push gives the file's blocks
+ * (lib/pushed.js), and the #meta graph.
  *
  * Endpoint resolution:
  *   --endpoint > --server > --dataset > localhost:3030/ds (default)
  *
  * Usage:
- *   databook clear observatory.databook.md -d ggsc
- *   databook clear observatory.databook.md -d ggsc --block-id observatory-shapes
- *   databook clear -d ggsc --graph https://example.org/my-graph
- *   databook clear observatory.databook.md -d ggsc --all --force
+ *   databook clear sensors.databook.md -d ds
+ *   databook clear sensors.databook.md -d ds --block-id sensor-shapes
+ *   databook clear -d ds --graph https://example.org/my-graph
+ *   databook clear sensors.databook.md -d ds --all --force
  */
 
 import readline                                         from 'readline';
@@ -25,6 +25,7 @@ import { getDefaultEndpoint,
          inferUpdateEndpoint }                          from '../lib/config.js';
 import { resolveAuth }                                  from '../lib/auth.js';
 import { gspDelete, sparqlUpdate, checkResponse, exitCodeFor } from '../lib/gsp.js';
+import { graphsOfFile, warnShared }                     from '../lib/pushed.js';
 import { resolveServer,
          listServers,
          LOCALHOST_FUSEKI,
@@ -108,15 +109,17 @@ export async function runClear(file, opts) {
       checkResponse(result, 'DROP ALL');
       log(`[clear] All graphs dropped (${result.status}).`);
     } catch (e) {
-      die(`DROP ALL failed: ${e.message}`, 3);
+      die(`DROP ALL failed: ${e.message}`, exitCodeFor(e) === 4 ? 4 : 3);
     }
     return;
   }
 
   // ── Resolve graph IRIs to clear ───────────────────────────────────────────
-  const graphIris = resolveGraphIris(file, graphOpt, blockId, meta);
+  const { graphs, earlier, shared } = resolveGraphIris(file, graphOpt, blockId, meta);
+  const graphIris = [...graphs, ...earlier];
+  warnShared(shared);
 
-  if (graphIris.length === 0) {
+  if (graphIris.length === 0 && shared.length === 0) {
     die('No graph IRIs resolved — supply a DataBook file, --graph, or --block-id.', 2);
   }
 
@@ -134,7 +137,7 @@ export async function runClear(file, opts) {
     try {
       const result = await gspDelete(gspEndpoint, iri, auth);
       if (result.status === 404) {
-        process.stderr.write(`warn: graph not found (already empty?): ${iri}\n`);
+        if (!earlier.includes(iri)) process.stderr.write(`warn: graph not found (already empty?): ${iri}\n`);
       } else {
         checkResponse(result, `graph ${iri}`);
         if (verbose) log(`[clear] Cleared ${iri} (${result.status})`);
@@ -156,52 +159,24 @@ export async function runClear(file, opts) {
 // ── Graph IRI resolution ───────────────────────────────────────────────────
 
 function resolveGraphIris(file, graphOpt, blockId, includeMeta) {
-  const iris = [];
-
-  if (graphOpt) {
-    // Explicit IRI — no DataBook needed
-    iris.push(graphOpt);
-    return iris;
-  }
-
-  if (!file) return iris;
+  const none = { graphs: [], earlier: [], shared: [] };
+  // Explicit IRI — no DataBook needed
+  if (graphOpt) return { ...none, graphs: [graphOpt] };
+  if (!file) return none;
 
   let db;
   try { db = loadDataBookFile(file); } catch (e) { die(e.message, 2); }
 
-  const fm = db.frontmatter;
-  const docId = fm.id ?? `file://${file}`;
-
   if (blockId) {
-    // Specific block
     const block = db.blocks.find(b => b.id === blockId);
     if (!block) die(`Block '${blockId}' not found in ${file}`, 2);
-    iris.push(`${docId}#${blockId}`);
-  } else {
-    // All pushable blocks — mirror push's graph IRI derivation
-    const PUSHABLE = new Set(['turtle', 'turtle12', 'trig', 'shacl', 'json-ld']);
-    const pushable = db.blocks.filter(b => PUSHABLE.has(b.label));
-
-    if (pushable.length === 0) {
-      die(`No pushable blocks found in ${file}`, 2);
-    }
-
-    // Single pushable block — use graph.named_graph if present
-    if (pushable.length === 1 && fm.graph?.named_graph) {
-      iris.push(fm.graph.named_graph);
-    } else {
-      for (const block of pushable) {
-        iris.push(`${docId}#${block.id ?? block.label}`);
-      }
-    }
-
-    // Meta graph
-    if (includeMeta) {
-      iris.push(`${docId}#meta`);
-    }
+    return graphsOfFile(db, block);
   }
 
-  return iris;
+  const found = graphsOfFile(db);
+  if (found.graphs.length + found.shared.length === 0) die(`No pushable blocks found in ${file}`, 2);
+  if (includeMeta && db.frontmatter.id) found.graphs.push(`${db.frontmatter.id}#meta`);
+  return found;
 }
 
 // ── Confirmation prompt ────────────────────────────────────────────────────

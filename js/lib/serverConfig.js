@@ -14,10 +14,10 @@
  *   endpoint = "http://localhost:3030/ds/sparql"
  *   gsp      = "http://localhost:3030/ds/data"
  *
- *   [servers.ggsc]
- *   endpoint = "http://localhost:3030/ggsc/sparql"
- *   gsp      = "http://localhost:3030/ggsc/data"
- *   auth     = "Basic dXNlcjpwYXNz"
+ *   [servers.sensors]
+ *   endpoint = "http://localhost:3030/sensors/sparql"
+ *   gsp      = "http://localhost:3030/sensors/data"
+ *   auth_env = "SENSORS_AUTH"          # an environment variable that holds the credential
  *
  *   [servers.production]
  *   endpoint = "https://fuseki.example.org/prod/sparql"
@@ -119,7 +119,7 @@ export function resolveServer(serverName) {
   return {
     endpoint: entry.endpoint ?? null,
     gsp:      entry.gsp      ?? null,
-    auth:     entry.auth     ?? null,
+    auth:     entry.auth     ?? process.env[entry.auth_env] ?? null,
   };
 }
 
@@ -134,6 +134,6 @@ export function listServers() {
     name,
     endpoint: entry.endpoint ?? null,
     gsp:      entry.gsp      ?? null,
-    auth:     entry.auth     ? '(set)' : null,   // don't expose credential value
+    auth:     entry.auth || process.env[entry.auth_env] ? '(set)' : null,   // don't expose credential value
   }));
 }

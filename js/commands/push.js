@@ -17,15 +17,22 @@
  *      IRI under PUT semantics. Most commonly hit via multiple anonymous
  *      blocks falling through to the default graph. Use --merge (POST) or
  *      give each block a unique id to opt out.
+ *
+ * Changes in v2.0:
+ *   7. A block's databook:graph annotation names its graph. Blocks that name the
+ *      same one are put together in it. The #meta graph notes which block is where.
+ *   8. The index record names a graph only if this push wrote it.
  */
 
 import { loadDataBookFile, PUSHABLE_LABELS, blockPayload } from '../lib/parser.js';
 import { resolveEncoding, writeOutput }                     from '../lib/encoding.js';
-import { getDefaultEndpoint, inferGspEndpoint, inferUpdateEndpoint, inferIndexGraph, getDefaultNamedGraph } from '../lib/config.js';
+import { getDefaultEndpoint, inferGspEndpoint, inferUpdateEndpoint, inferIndexGraph } from '../lib/config.js';
 import { resolveAuth } from '../lib/auth.js';
 import { resolveServer, listServers, LOCALHOST_FUSEKI, datasetToEndpoints } from '../lib/serverConfig.js';
 import { gspPut, gspPost, sparqlUpdate, contentTypeForLabel, checkResponse, exitCodeFor } from '../lib/gsp.js';
 import { frontmatterToTurtle } from '../lib/reify.js';
+import { annotatedGraph, blockGraphTriples, graphForBlock, graphForIndex, pushableBlocks as pushableIn } from '../lib/pushed.js';
+import { upsertRecord } from '../lib/index-record.js';
 
 export async function runPush(filePath, opts) {
   const {
@@ -158,7 +165,7 @@ export async function runPush(filePath, opts) {
     // A sample shown inside a longer fence is an example, not data. It is
     // still pushed when named with --block-id.
     const samples  = db.blocks.filter(b => b.quoted && PUSHABLE_LABELS.has(b.label));
-    selectedBlocks = db.blocks.filter(b => !b.quoted && PUSHABLE_LABELS.has(b.label));
+    selectedBlocks = pushableIn(db);
     if (samples.length > 0) {
       process.stderr.write(
         `warn: W_SAMPLE_SKIPPED: ${samples.length} block(s) shown as samples inside a longer fence were not pushed ` +
@@ -195,46 +202,51 @@ export async function runPush(filePath, opts) {
   // through to the default graph — each PUT silently clobbers the previous one,
   // with no error and no indication of which block's data survived. Refuse by
   // default; --merge (POST, additive) sidesteps this entirely.
+  // Blocks that name one graph with databook:graph are meant to be in it
+  // together: the first replaces it and the rest are added.
+  const graphs = new Map(pushableBlocks.map(b =>
+    [b, graphForBlock(b, fm, { graph: effectiveGraphOpt, count: pushableBlocks.length })]));
+  const rdfBlocks = pushableBlocks.filter(b => b.label !== 'sparql-update');
   if (!merge) {
-    const resolvedGroups = new Map();
-    for (const b of pushableBlocks) {
-      const graphIri = resolveGraphIri(b, effectiveGraphOpt, fm, databookId, db.filePath, pushableBlocks.length);
-      const key = graphIri === null ? '\u0000default-graph' : graphIri;
-      if (!resolvedGroups.has(key)) resolvedGroups.set(key, []);
-      resolvedGroups.get(key).push(b);
-    }
-    for (const [key, blocksInGroup] of resolvedGroups) {
-      if (blocksInGroup.length > 1) {
-        const graphLabel = key === '\u0000default-graph' ? '(default graph)' : key;
-        const ids = blocksInGroup.map(b => b.id ?? '(unnamed)').join(', ');
-        die(
-          `${blocksInGroup.length} pushable blocks resolve to the same graph ${graphLabel} ` +
-          `(${ids}). This push uses PUT, which replaces the graph on each write — later ` +
-          `blocks would silently overwrite earlier ones.\n` +
-          `  Fix by giving each block a unique <!-- databook:id: ... --> annotation ` +
-          `(so it gets its own #fragment graph), or pass --merge to use POST instead, ` +
-          `or push the blocks individually with --block-id and --graph.`,
-          2,
-        );
-      }
+    for (const graph of new Set(rdfBlocks.map(b => graphs.get(b)))) {
+      const same = rdfBlocks.filter(b => graphs.get(b) === graph);
+      if (same.length < 2 || same.every(annotatedGraph)) continue;
+      const ids = same.map(b => b.id ?? '(unnamed)').join(', ');
+      die(
+        `${same.length} pushable blocks resolve to the same graph ${graph ?? '(default graph)'} ` +
+        `(${ids}). This push uses PUT, which replaces the graph on each write — later ` +
+        `blocks would silently overwrite earlier ones.\n` +
+        `  Fix by giving each block a unique <!-- databook:id: ... --> annotation ` +
+        `(so it gets its own #fragment graph), or pass --merge to use POST instead, ` +
+        `or push the blocks individually with --block-id and --graph.`,
+        2,
+      );
     }
   }
 
   // ── Execute pushes ────────────────────────────────────────────────────────────
   let pushed = 0, failed = 0, failure = 0;
 
+  const replaced = new Set();   // graphs this push has already written
+
   for (const block of pushableBlocks) {
-    const graphIri = resolveGraphIri(block, effectiveGraphOpt, fm, databookId, db.filePath, pushableBlocks.length);
+    const graphIri = graphs.get(block);
     const payload  = blockPayload(block);
 
     if (block.label === 'sparql-update') {
-      await executeSparlqUpdate(block, payload, updateEndpoint, auth, dryRun, verbose);
-      pushed++;
+      try {
+        await executeSparlqUpdate(block, payload, updateEndpoint, auth, dryRun, verbose);
+        pushed++;
+      } catch (e) {
+        process.stderr.write(`error: ${e.message}\n`);
+        failed++;
+        failure = exitCodeFor(e);
+      }
       continue;
     }
 
     const contentType = contentTypeForLabel(block.label);
-    const method      = merge ? 'POST' : 'PUT';
+    const method      = merge || replaced.has(graphIri) ? 'POST' : 'PUT';
 
     if (verbose || dryRun) {
       logBlockOp(method, gspEndpoint, graphIri, contentType, payload, dryRun);
@@ -247,6 +259,7 @@ export async function runPush(filePath, opts) {
           : await gspPost(gspEndpoint, graphIri, payload, contentType, auth);
 
         checkResponse(result, `block '${block.id}'`);
+        replaced.add(graphIri);
         if (verbose) log(`[push]       Status: ${result.status}`);
         pushed++;
       } catch (e) {
@@ -255,6 +268,7 @@ export async function runPush(filePath, opts) {
         failure = exitCodeFor(e);
       }
     } else {
+      replaced.add(graphIri);
       pushed++;
     }
   }
@@ -263,7 +277,8 @@ export async function runPush(filePath, opts) {
   if (meta) {
     const metaIri = databookId ? `${databookId}#meta` : null;
     if (metaIri) {
-      const metaTurtle = frontmatterToTurtle(fm, db.filePath);
+      const metaTurtle = frontmatterToTurtle(fm, db.filePath)
+        + (effectiveGraphOpt ? '' : blockGraphTriples(pushableIn(db), databookId));
       if (verbose || dryRun) {
         logBlockOp(merge ? 'POST' : 'PUT', gspEndpoint, metaIri, 'text/turtle', metaTurtle, dryRun, true);
       }
@@ -287,7 +302,8 @@ export async function runPush(filePath, opts) {
     const indexGraphIri = indexGraphOpt ?? inferIndexGraph(sparqlEndpoint);
     if (indexGraphIri) {
       const effectivePath = pathOpt ?? fm.path ?? null;
-      await upsertIndexRecord(fm, effectivePath, indexGraphIri, updateEndpoint, auth, verbose);
+      const namedGraph = graphForIndex(rdfBlocks.map(b => graphs.get(b)), fm);
+      await upsertIndexRecord({ ...fm, path: effectivePath, namedGraph }, indexGraphIri, updateEndpoint, auth, verbose);
     } else if (verbose) {
       log('[push] index upsert skipped — could not derive index graph IRI');
     }
@@ -308,59 +324,16 @@ export async function runPush(filePath, opts) {
 
 // ─── Index graph helpers (v1.5.0) ─────────────────────────────────────────────
 
-/**
- * Upsert a catalog record for this DataBook into the index named graph.
- * Uses WITH … DELETE … INSERT … WHERE for idempotent upsert.
- */
-async function upsertIndexRecord(fm, pathValue, indexGraphIri, updateEndpoint, auth, verbose) {
-  const id = fm.id;
-  if (!id) {
+/** Put this DataBook's record in the index graph, in place of the one it has. */
+async function upsertIndexRecord(record, indexGraphIri, updateEndpoint, auth, verbose) {
+  if (!record.id) {
     if (verbose) log('[push] index upsert skipped — DataBook has no id');
     return;
   }
-
-  const now         = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
-  const title       = (fm.title    ?? '').replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-  const type        = fm.type      ?? 'databook';
-  const version     = fm.version   ?? '1.0.0';
-  const created     = fm.created   ?? now.slice(0, 10);
-  const description = fm.description
-    ? `        dcterms:description "${fm.description.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
-    : null;
-  const pathTriple  = pathValue
-    ? `        db:path             "${pathValue.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`
-    : null;
-  const namedGraph  = fm.graph?.named_graph
-    ? `        db:namedGraph       <${fm.graph.named_graph}>`
-    : null;
-
-  const optionalTriples = [description, pathTriple, namedGraph]
-    .filter(Boolean)
-    .join(' ;\n') + (description || pathTriple || namedGraph ? ' ;' : '');
-
-  const update = `\
-PREFIX db:      <https://w3id.org/databook/ns#>
-PREFIX dcterms: <http://purl.org/dc/terms/>
-PREFIX xsd:     <http://www.w3.org/2001/XMLSchema#>
-
-WITH <${indexGraphIri}>
-DELETE { <${id}> ?p ?o }
-INSERT {
-    <${id}>
-        a db:DataBook ;
-        dcterms:title       "${title}" ;
-        dcterms:type        "${type}" ;
-        dcterms:created     "${created}"^^xsd:date ;
-${optionalTriples ? optionalTriples + '\n' : ''}\
-        db:version          "${version}" ;
-        db:indexedAt        "${now}"^^xsd:dateTime .
-}
-WHERE { OPTIONAL { <${id}> ?p ?o } }`;
-
   if (verbose) log(`[push] index upsert → ${indexGraphIri}`);
 
   try {
-    const result = await sparqlUpdate(updateEndpoint, update, auth);
+    const result = await sparqlUpdate(updateEndpoint, upsertRecord(indexGraphIri, record), auth);
     if (!result.ok) {
       process.stderr.write(`warn: index upsert failed (HTTP ${result.status}) — push succeeded\n`);
     } else if (verbose) {
@@ -372,15 +345,6 @@ WHERE { OPTIONAL { <${id}> ?p ?o } }`;
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
-
-function resolveGraphIri(block, graphOpt, fm, databookId, filePath, totalBlocks = 1) {
-  if (graphOpt) return graphOpt;
-  if (fm.graph?.named_graph && totalBlocks === 1) return fm.graph.named_graph;
-  const configGraph = getDefaultNamedGraph();
-  if (configGraph) return configGraph;
-  if (databookId && block.id) return `${databookId}#${block.id}`;
-  return null;
-}
 
 async function executeSparlqUpdate(block, payload, updateEndpoint, auth, dryRun, verbose) {
   if (verbose || dryRun) {

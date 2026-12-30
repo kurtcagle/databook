@@ -8,7 +8,14 @@ import re
 
 from .. import web
 from ..blocks import PUSHABLE_LABELS, Block, BlockDocument
-from ..config import default_named_graph, index_graph, triplestore
+from ..config import index_graph, triplestore
+from ..graphs import (
+    annotated_graph,
+    block_graph_triples,
+    graph_for_block,
+    graph_for_index,
+    pushable_blocks,
+)
 from ..header import header_turtle
 from ..support import CommandError, Stop, check_iri, find_block, load_blocks, log, now_seconds, plural, warn
 from ..yamlio import js_str
@@ -37,14 +44,14 @@ def run(file: str, options) -> None:
     for b in skipped if verbose else []:
         log(f"[push] SKIP  block '{b.id or '(unlabelled)'}' ({b.label}) — not a pushable type")
 
-    default = default_named_graph()
-    graphs = [_graph_for(b, options.graph, fm, doc_id, default, len(blocks)) for b in blocks]
+    graphs = [graph_for_block(b, fm, graph=options.graph, count=len(blocks)) for b in blocks]
     method = "POST" if options.merge else "PUT"
     if method == "PUT":
         _check_no_overwrites(blocks, graphs)
     target.gsp  # stop now if it cannot be worked out
 
     pushed = failed = 0
+    replaced = set()  # graphs this push has already written
     for block, graph in zip(blocks, graphs):
         is_update = block.label == "sparql-update"
         type_ = TYPES.get(block.label, "text/turtle")
@@ -53,17 +60,21 @@ def run(file: str, options) -> None:
             if options.dry_run:
                 log("[push]       [not sent]")
         elif verbose:
-            _log_request(method, target.gsp, graph, type_, block.payload, options.dry_run)
+            _log_request(_method(method, graph, replaced), target.gsp, graph, type_, block.payload, options.dry_run)
         try:
             if not options.dry_run:
                 if is_update:
                     answer = web.sparql_update(target, block.payload)
                 else:
-                    answer = web.graph_store(target, method, graph, body=block.payload, type=type_)
+                    answer = web.graph_store(
+                        target, _method(method, graph, replaced), graph, body=block.payload, type=type_
+                    )
                 web.check(answer, f"block '{block.id}'")
                 if verbose:
                     log(f"[push]       Status: {answer.status}")
             pushed += 1
+            if not is_update:
+                replaced.add(graph)
         except CommandError as exc:
             if exc.code == 4:
                 raise
@@ -72,7 +83,8 @@ def run(file: str, options) -> None:
             reason = exc.code
 
     if options.meta and doc_id:
-        text, graph = header_turtle(fm, file), f"{doc_id}#meta"
+        text = header_turtle(fm, file) + ("" if options.graph else block_graph_triples(pushable_blocks(book), doc_id))
+        graph = f"{doc_id}#meta"
         if verbose:
             _log_request(method, target.gsp, graph, "text/turtle", text, options.dry_run)
         if not options.dry_run:
@@ -88,13 +100,19 @@ def run(file: str, options) -> None:
         if index:
             log(f"[push] dry-run: would upsert index record → {index}")
     elif pushed and not failed and index and doc_id:
-        _update_index(target, index, fm, doc_id, verbose)
+        written = [g for b, g in zip(blocks, graphs) if b.label != "sparql-update"]
+        _update_index(target, index, fm, doc_id, graph_for_index(written, fm), verbose)
 
     if verbose:
         meta = "  (1 meta graph)" if options.meta and doc_id else ""
         log(f"[push] {plural(pushed, 'block')} pushed, {len(skipped)} skipped, {failed} failed{meta}")
     if failed:
         raise Stop(1 if pushed else reason)
+
+
+def _method(method: str, graph: str | None, replaced: set) -> str:
+    """The first block replaces what a graph holds, and any others that name it are added."""
+    return "POST" if graph in replaced else method
 
 
 def _names(blocks: list[Block]) -> str:
@@ -115,30 +133,20 @@ def _check_file_name(fm: dict, file: str) -> None:
 def _choose(book: BlockDocument, ids: list[str]) -> list[Block]:
     if ids:
         return [find_block(book, i) for i in ids]
-    found = [b for b in book.blocks if b.label in PUSHABLE_LABELS]
-    samples = [b for b in found if b.quoted]
+    samples = [b for b in book.blocks if b.label in PUSHABLE_LABELS and b.quoted]
     if samples:
         warn(
             f"W_SAMPLE_SKIPPED: {len(samples)} block(s) shown as samples inside a longer fence were not pushed "
             f"({', '.join(b.id or 'unnamed' for b in samples)}). Use --block-id to push one."
         )
-    return [b for b in found if not b.quoted]
-
-
-def _graph_for(block: Block, given: str | None, fm: dict, doc_id: str | None, default: str | None, count: int):
-    graph = fm.get("graph")
-    named = graph.get("named_graph") if isinstance(graph, dict) else None
-    if given:
-        return given
-    if named and count == 1:
-        return named
-    return default or (f"{doc_id}#{block.id}" if doc_id and block.id else None)
+    return pushable_blocks(book)
 
 
 def _check_no_overwrites(blocks: list[Block], graphs: list) -> None:
     for graph in dict.fromkeys(graphs):
         same = [b for b, g in zip(blocks, graphs) if g == graph and b.label != "sparql-update"]
-        if len(same) > 1:
+        # Blocks that name one graph with databook:graph are meant to be in it together.
+        if len(same) > 1 and not all(annotated_graph(b) for b in same):
             raise CommandError(
                 f"{len(same)} pushable blocks resolve to the same graph {graph or '(default graph)'} ({_names(same)}). "
                 "This push uses PUT, which replaces the graph on each write — later blocks would silently "
@@ -158,12 +166,10 @@ def _log_request(method: str, url: str, graph: str | None, type_: str, payload: 
         log("[push]       Status: [not sent]")
 
 
-def _update_index(target, index: str, fm: dict, doc_id: str, verbose) -> None:
+def _update_index(target, index: str, fm: dict, doc_id: str, named: str | None, verbose) -> None:
     def text(key: str, default: str = "") -> str:
         return json.dumps(js_str(fm.get(key) if fm.get(key) is not None else default), ensure_ascii=False)
 
-    graph = fm.get("graph")
-    named = graph.get("named_graph") if isinstance(graph, dict) else None
     now = now_seconds()
     facts = [
         "a db:DataBook",

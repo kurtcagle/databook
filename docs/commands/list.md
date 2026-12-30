@@ -12,7 +12,7 @@ databook list [options]
 
 ## Description
 
-`list` reads the dataset's index graph, which `push` keeps up to date. If a DataBook is missing from the index, use `--index-graph none` to look through the `#meta` graphs instead. That finds only DataBooks pushed since the terms in the `#meta` graph changed in September 2026, and it ignores `--path`. For older ones, run [`index --rebuild`](index.md) once.
+`list` reads the dataset's index graph, which `push` keeps up to date. If a DataBook is missing from the index, use `--index-graph none` to look through the `#meta` graphs instead. That finds only DataBooks pushed since the terms in the `#meta` graph changed in September 2026, and it ignores `--path`. To put older ones, or any that are missing, in the index, run [`index --rebuild`](index.md).
 
 It doesn't look at local files. To see the blocks in a file, use [`extract --list`](extract.md).
 

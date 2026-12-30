@@ -32,7 +32,7 @@ def main(words: list[str] | None = None) -> int:
         return stop.code
     except contract.CommandLineError as exc:
         log(f"error: {exc}")
-        return 1
+        return 2
     except contract.HelpRequested as asked:
         print(asked.command.help(contract.load().exit_codes), end="")
         return 0

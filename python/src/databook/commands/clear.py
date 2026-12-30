@@ -6,9 +6,8 @@ import sys
 
 from .. import web
 from ..config import triplestore
+from ..graphs import Graphs, graphs_of_file, warn_shared
 from ..support import CommandError, Stop, find_block, load_blocks, log, plural, warn
-
-RDF = ("turtle", "turtle12", "trig", "shacl", "json-ld")
 
 
 def run(file: str | None, options) -> None:
@@ -21,7 +20,9 @@ def run(file: str | None, options) -> None:
         _drop_all(target, options)
         return
 
-    graphs = _graphs(file, options)
+    found = _graphs(file, options)
+    graphs = [*found.own, *found.earlier]
+    warn_shared(found.shared)
     if options.verbose or options.dry_run:
         for graph in graphs:
             log(f"[clear] DELETE {target.gsp}?graph={graph}")
@@ -33,7 +34,8 @@ def run(file: str | None, options) -> None:
         try:
             answer = web.graph_store(target, "DELETE", graph)
             if answer.status == 404:
-                warn(f"graph not found (already empty?): {graph}")
+                if graph not in found.earlier:
+                    warn(f"graph not found (already empty?): {graph}")
                 continue
             web.check(answer, f"graph {graph}")
             if options.verbose:
@@ -72,20 +74,17 @@ def _drop_all(target, options) -> None:
     log(f"[clear] All graphs dropped ({answer.status}).")
 
 
-def _graphs(file: str | None, options) -> list[str]:
+def _graphs(file: str | None, options) -> Graphs:
     if options.graph:
-        return [options.graph]
+        return Graphs([options.graph], [], [])
     if not file:
         raise CommandError("no graph IRIs resolved — supply a DataBook file, --graph, or --block-id.")
     book = load_blocks(file)
-    fm = book.frontmatter
-    doc_id = fm.get("id") or f"file://{file}"
     if options.block_id:
-        return [f"{doc_id}#{find_block(book, options.block_id).id}"]
-    blocks = [b for b in book.blocks if b.label in RDF and not b.quoted]
-    if not blocks:
+        return graphs_of_file(book, find_block(book, options.block_id))
+    found = graphs_of_file(book)
+    if not found.own and not found.shared:
         raise CommandError(f"no pushable blocks found in {file}")
-    graph = fm.get("graph")
-    named = graph.get("named_graph") if isinstance(graph, dict) else None
-    graphs = [named] if named and len(blocks) == 1 else [f"{doc_id}#{b.id or b.label}" for b in blocks]
-    return [*dict.fromkeys(graphs), *([f"{doc_id}#meta"] if options.meta else [])]
+    if options.meta and book.frontmatter.get("id"):
+        found.own.append(f"{book.frontmatter['id']}#meta")
+    return found

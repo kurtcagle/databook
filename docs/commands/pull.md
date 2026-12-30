@@ -27,9 +27,9 @@ Every mode except recovery needs a source DataBook, even with `--query`.
 1. Each `--graph <iri>`
 2. `graph.named_graph` in frontmatter
 3. `named_graph` under `[default_endpoint]` in `.databook/processors.toml` or `~/.config/databook/processors.toml`
-4. `{document id}#{block id}` for the first block that has an id. Other blocks are not fetched
+4. For the first block that has an id, the graph in its `databook:graph` annotation, or else `{document id}#{block id}`. Other blocks are not fetched
 
-**Recovery** builds a DataBook from the graphs whose names start with `{databook id}#`. It brings back the RDF blocks and the title, version, and date. It does not bring back prose, queries, or a block that was pushed to a graph with another name. The result goes to a new file named after the IRI. If that file exists, the Node.js CLI overwrites it and the Python CLI stops. Use `--output` to choose the file, or `-o -` for stdout.
+**Recovery** builds a DataBook from the graphs whose names start with `{databook id}#`, and those that its `#meta` graph gives for a block. It brings back the RDF blocks and the title, version, and date. It does not bring back prose, queries, or a block that was pushed to `graph.named_graph` or with `--graph`. The result goes to a new file named after the IRI. If that file exists, the Node.js CLI overwrites it and the Python CLI stops. Use `--output` to choose the file, or `-o -` for stdout.
 
 The result can be wrapped in a new DataBook with full provenance frontmatter (`--wrap`, default) or emitted as raw content (`--no-wrap`).
 
@@ -74,7 +74,7 @@ The [usual exit codes](README.md#exit-codes).
 
 ```bash
 # Fetch a named graph
-databook pull sensors.databook.md -d ggsc --graph https://example.org/sensors
+databook pull sensors.databook.md -d ds --graph https://example.org/sensors
 
 # Execute an embedded SPARQL block and replace a block in-place
 databook pull sensors.databook.md -e http://host/sparql \
@@ -84,7 +84,7 @@ databook pull sensors.databook.md -e http://host/sparql \
 databook pull onto.databook.md -e http://host/sparql -Q queries/extract.sparql --no-wrap -o result.ttl
 
 # Fetch without DataBook wrapping
-databook pull sensors.databook.md -d ggsc --graph https://example.org/sensors --no-wrap
+databook pull sensors.databook.md -d ds --graph https://example.org/sensors --no-wrap
 
 # Recover a DataBook from the triplestore, without the source file
 databook pull --databook-id https://example.org/databooks/sensors-v1 -d sensors -o recovered.databook.md

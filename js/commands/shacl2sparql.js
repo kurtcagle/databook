@@ -136,6 +136,11 @@ export async function runShacl2Sparql(sourceArg, opts) {
     }
   }
 
+  // A query with something left out must not pass for a complete one, so --quiet keeps these.
+  for (const r of results) {
+    for (const w of r.warnings) warn(`W_SHACL_NOT_TRANSLATED: <${r.shapeId}>: ${w}`);
+  }
+
   // ── Output / insert mode ───────────────────────────────────────────────────
   if (insertMode && isDataBook) {
     // Insert generated blocks back into the DataBook
@@ -219,7 +224,7 @@ function insertSparqlBlocks(raw, results, queryType, blockPrefix, db, verbose, q
         : `select-${slug}`;
       // Guard: skip if already present
       if (db.blocks.some(b => b.id === blockId)) {
-        if (!quiet) warn(`[shacl2sparql] Block '${blockId}' already exists — skipped (use --force to overwrite)`);
+        if (!quiet) warn(`[shacl2sparql] Block '${blockId}' already exists — skipped`);
       } else {
         toInsert.push(
           ``,

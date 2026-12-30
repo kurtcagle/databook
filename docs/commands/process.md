@@ -24,7 +24,13 @@ Pipeline stages are declared as RDF in a `manifest` or `processor-registry` fenc
 
 `--params` puts its values where a payload says `<<db:inject>>`. Add `--interpolate` to fill in `{{name}}` as well.
 
-An output file that exists is overwritten, with or without `--force`. `--config` and `--source-block` have no effect yet, and `--set` changes only the `id`.
+`--pipeline` names the `build:Target` to run. Only the stages that it depends on are run, directly or through other stages. A target that says nothing about its stages gets all of them, and so does a run without `--pipeline`.
+
+`--source-block` gives the stages that block of the source as their input, in place of all its RDF blocks or the one that `build:inputBlock` names. A stage that depends on another still gets that stage's output.
+
+`--config` and `--set` write the output's header. `--config` names a YAML file with the keys to set, and `--set` sets one key, such as `--set title=Report` or `--set graph.named_graph=https://example.org/g`. `--set` wins where both have a key. The `process` stamp stays as `process` writes it.
+
+An output file that exists is replaced. Without `--force` there is a warning (`W_OUTPUT_REPLACED`). Without `-o`, the output's name is the source's with `-output` added.
 
 ## Running a document you did not write
 
@@ -47,8 +53,8 @@ A pipeline can do whatever its stages can: read files, call other servers, run a
 | `--params <source>` | Parameter source: inline JSON, `.json`/`.yaml` file, or fragment ref |
 | `--interpolate` | Enable `{{variable}}` template interpolation in payloads |
 | `--source-block <id>` | Use only this source block as input |
-| `-C, --config <file>` | Config YAML for output DataBook frontmatter |
-| `--set <k=v>` | Frontmatter NVP override (repeatable) |
+| `-C, --config <file>` | YAML file with keys for the output's frontmatter |
+| `--set <k=v>` | Set one key of the output's frontmatter (repeatable) |
 | `-o, --output <file>` | Output DataBook path (default: `{source-stem}-output.databook.md`) |
 | `--force` | Overwrite output if it exists |
 | `--encoding <enc>` | Output encoding: `utf8` (default), `utf8bom`, `utf16` |

@@ -9,7 +9,10 @@
  *   databook index --rebuild  Rebuild the index from #meta graphs (migration from pre-v1.5).
  */
 
-import { sparqlQuery, sparqlUpdate, checkResponse }                          from '../lib/gsp.js';
+import { sparqlQuery, sparqlUpdate, checkResponse, exitCodeFor }             from '../lib/gsp.js';
+import { RESULTS_JSON, select, sparqlIri }                                   from '../lib/pushed.js';
+import { removeRecord, upsertRecord }                                        from '../lib/index-record.js';
+import { getDatabookNamespace }                                              from '../lib/reify.js';
 import { getDefaultEndpoint, inferUpdateEndpoint, inferIndexGraph }                           from '../lib/config.js';
 import { resolveAuth }                                                       from '../lib/auth.js';
 import { resolveServer, LOCALHOST_FUSEKI, datasetToEndpoints }               from '../lib/serverConfig.js';
@@ -76,205 +79,163 @@ export async function runIndex(opts) {
 
 // ─── --repair ─────────────────────────────────────────────────────────────────
 
+/**
+ * Remove a record only if nothing of the DataBook is left: neither the graph
+ * the record names, nor any graph of its own, <id>#..., the #meta graph
+ * included. Versions before 2 recorded graph.named_graph without checking that
+ * the data went there, so the named graph being absent proves nothing by itself.
+ */
 async function runRepair({ indexGraphIri, sparqlEndpoint, updateEndpoint, auth, dryRun, verbose, quiet }) {
-  // Step 1: enumerate all namedGraph IRIs in the index
-  const enumQuery = `
-PREFIX db: <https://w3id.org/databook/ns#>
+  const ask = async pattern => {
+    const answer = await sparqlQuery(sparqlEndpoint, `ASK { ${pattern} }`, RESULTS_JSON, auth);
+    checkResponse(answer, 'index check');
+    const found = JSON.parse(answer.body)?.boolean;
+    if (typeof found !== 'boolean') throw new Error('the server did not answer with true or false');
+    return found;
+  };
 
+  if (verbose) log('[index] --repair: fetching index records');
+  const rows = await select(sparqlEndpoint, `PREFIX db: <https://w3id.org/databook/ns#>
 SELECT ?id ?namedGraph WHERE {
-    GRAPH <${indexGraphIri}> {
+    GRAPH ${sparqlIri(indexGraphIri)} {
         ?id a db:DataBook .
         OPTIONAL { ?id db:namedGraph ?namedGraph }
     }
-}`.trim();
+}`, auth, 'index enumeration');
 
-  if (verbose) log('[index] --repair: fetching index records');
-
-  let result;
-  try {
-    result = await sparqlQuery(sparqlEndpoint, enumQuery, 'application/sparql-results+json', auth);
-  } catch (e) { die(e.message, 1); }
-  checkResponse(result, 'index enumeration');
-
-  let records;
-  try {
-    const parsed = JSON.parse(result.body);
-    records = (parsed?.results?.bindings ?? []).map(b => ({
-      id:         b.id?.value,
-      namedGraph: b.namedGraph?.value ?? null,
-    }));
-  } catch (e) { die(`parse error: ${e.message}`, 1); }
-
-  if (records.length === 0) {
+  const records = new Map();
+  for (const { id, namedGraph } of rows) {
+    if (!id) continue;
+    if (!records.has(id)) records.set(id, new Set());
+    if (namedGraph) records.get(id).add(namedGraph);
+  }
+  if (records.size === 0) {
     if (!quiet) process.stderr.write('Index graph is empty — nothing to repair.\n');
     return;
   }
+  if (verbose) log(`[index] --repair: ${records.size} record(s) to check`);
 
-  if (verbose) log(`[index] --repair: ${records.length} record(s) to check`);
-
-  // Step 2: for each record with a namedGraph, ASK if the graph exists
   const stale = [];
-  for (const rec of records) {
-    if (!rec.namedGraph) {
-      // No named graph recorded — can't verify; skip
-      if (verbose) log(`[index] --repair: SKIP ${rec.id} (no namedGraph recorded)`);
+  let unchecked = 0;
+  for (const [id, graphs] of records) {
+    if (graphs.size === 0) {
+      // Its data may be in a graph that the record does not name.
+      if (verbose) log(`[index] --repair: SKIP ${id} (no namedGraph recorded)`);
       continue;
     }
-
-    const askQuery = `ASK { GRAPH <${rec.namedGraph}> { ?s ?p ?o } }`;
     try {
-      const askResult = await sparqlQuery(sparqlEndpoint, askQuery, 'application/sparql-results+json', auth);
-      checkResponse(askResult, `ASK for ${rec.namedGraph}`);
-      const askParsed = JSON.parse(askResult.body);
-      const exists = askParsed?.boolean === true;
-
-      if (!exists) {
-        stale.push(rec);
-        if (verbose) log(`[index] --repair: STALE ${rec.id}`);
-      } else if (verbose) {
-        log(`[index] --repair: OK    ${rec.id}`);
-      }
+      sparqlIri(id);
+      let there = false;
+      for (const graph of graphs) there ||= await ask(`GRAPH ${sparqlIri(graph)} { ?s ?p ?o }`);
+      there ||= await ask(`GRAPH ?g { ?s ?p ?o } FILTER(STRSTARTS(STR(?g), "${id}#"))`);
+      if (!there) stale.push(id);
+      if (verbose) log(`[index] --repair: ${there ? 'OK   ' : 'STALE'} ${id}`);
     } catch (e) {
-      process.stderr.write(`warn: ASK failed for ${rec.namedGraph}: ${e.message}\n`);
+      if (e.code === 'E_UNREACHABLE' || e.exitCode === 3) throw e;
+      process.stderr.write(`warn: could not check ${id}, so its record stays: ${e.message}\n`);
+      unchecked++;
     }
   }
 
   if (stale.length === 0) {
-    if (!quiet) process.stderr.write('Index is clean — no stale records found.\n');
+    if (!quiet) {
+      process.stderr.write(unchecked
+        ? `No stale records found. ${unchecked} could not be checked.\n`
+        : 'Index is clean — no stale records found.\n');
+    }
+    if (unchecked) process.exit(1);
     return;
   }
-
   if (!quiet) process.stderr.write(`Found ${stale.length} stale record(s).\n`);
 
-  // Step 3: remove stale records
-  for (const rec of stale) {
-    const update = `\
-PREFIX db: <https://w3id.org/databook/ns#>
-
-WITH <${indexGraphIri}>
-DELETE { <${rec.id}> ?p ?o }
-WHERE  { <${rec.id}> ?p ?o }`;
-
-    if (verbose || dryRun) log(`[index] --repair: ${dryRun ? '[dry-run] ' : ''}DELETE ${rec.id}`);
-
-    if (!dryRun) {
-      try {
-        const delResult = await sparqlUpdate(updateEndpoint, update, auth);
-        if (!delResult.ok) {
-          process.stderr.write(`warn: failed to remove stale record ${rec.id} (HTTP ${delResult.status})\n`);
-        }
-      } catch (e) {
-        process.stderr.write(`warn: error removing stale record ${rec.id}: ${e.message}\n`);
-      }
-    }
-  }
-
+  const removed = await updateAll(stale, id => removeRecord(indexGraphIri, id), {
+    updateEndpoint, auth, dryRun, note: verbose || dryRun ? id => `--repair: ${dryRun ? '[dry-run] ' : ''}DELETE ${id}` : null,
+  });
   if (!quiet) {
-    process.stderr.write(
-      `${dryRun ? '[dry-run] ' : ''}${stale.length} stale record${stale.length !== 1 ? 's' : ''} removed.\n`
-    );
+    process.stderr.write(dryRun
+      ? `[dry-run] ${plural(removed, 'stale record')} would be removed.\n`
+      : `${plural(removed, 'stale record')} removed.\n`);
   }
+  if (removed < stale.length || unchecked) process.exit(1);
 }
 
 // ─── --rebuild: reconstruct index from #meta graphs ───────────────────────────
 
+/**
+ * The header in a #meta graph has had three sets of terms: Dublin Core with
+ * db:DataBook until August 2026, then the header shapes' own under a first
+ * namespace, and under the present one since September 2026.
+ */
 async function runRebuild({ indexGraphIri, sparqlEndpoint, updateEndpoint, auth, dryRun, verbose, quiet }) {
-  // Query all #meta graphs and extract DataBook metadata
-  const metaQuery = `
-PREFIX db:      <https://w3id.org/databook/ns#>
-PREFIX dcterms: <http://purl.org/dc/terms/>
-PREFIX prov:    <http://www.w3.org/ns/prov#>
-PREFIX owl:     <http://www.w3.org/2002/07/owl#>
-
-SELECT ?id ?title ?type ?version ?created ?namedGraph WHERE {
-  GRAPH ?metaGraph {
-    ?id a db:DataBook .
-    OPTIONAL { ?id dcterms:title       ?title }
-    OPTIONAL { ?id dcterms:type        ?type  }
-    OPTIONAL { ?id owl:versionInfo     ?version }
-    OPTIONAL { ?id dcterms:created     ?created }
-    OPTIONAL { ?id db:namedGraph       ?namedGraph }
-  }
-  FILTER(STRENDS(STR(?metaGraph), "#meta"))
-}`.trim();
+  const header = term => [getDatabookNamespace(), 'https://w3id.org/holon/databook#']
+    .map(ns => `<${ns}${term}>`).join('|');
 
   if (verbose) log('[index] --rebuild: querying #meta graphs');
+  const rows = await select(sparqlEndpoint, `PREFIX db:      <https://w3id.org/databook/ns#>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX owl:     <http://www.w3.org/2002/07/owl#>
+SELECT ?id ?title ?class ?type ?version ?created ?description ?path ?namedGraph WHERE {
+  GRAPH ?metaGraph {
+    { ?id a db:DataBook } UNION { ?id ${header('title')} ?anyTitle }
+    OPTIONAL { ?id a ?class }
+    OPTIONAL { ?id dcterms:title|${header('title')}             ?title }
+    OPTIONAL { ?id dcterms:type                                 ?type }
+    OPTIONAL { ?id owl:versionInfo|${header('version')}         ?version }
+    OPTIONAL { ?id dcterms:created|${header('created')}         ?created }
+    OPTIONAL { ?id dcterms:description|${header('description')} ?description }
+    OPTIONAL { ?id db:namedGraph|((${header('graph')})/(${header('namedGraph')})) ?namedGraph }
+  }
+  FILTER(STR(?metaGraph) = CONCAT(STR(?id), "#meta"))
+  OPTIONAL { GRAPH ${sparqlIri(indexGraphIri)} { ?id db:path ?path } }   # the header has no path
+}`, auth, 'meta graph enumeration');
 
-  let result;
-  try {
-    result = await sparqlQuery(sparqlEndpoint, metaQuery, 'application/sparql-results+json', auth);
-  } catch (e) { die(e.message, 1); }
-  checkResponse(result, 'meta graph enumeration');
-
-  let records;
-  try {
-    const parsed = JSON.parse(result.body);
-    records = (parsed?.results?.bindings ?? []).map(b => ({
-      id:         b.id?.value,
-      title:      b.title?.value      ?? '(untitled)',
-      type:       b.type?.value       ?? 'databook',
-      version:    b.version?.value    ?? '1.0.0',
-      created:    b.created?.value    ?? new Date().toISOString().slice(0, 10),
-      namedGraph: b.namedGraph?.value ?? null,
-    })).filter(r => r.id);
-  } catch (e) { die(`parse error: ${e.message}`, 1); }
-
-  if (records.length === 0) {
+  const records = new Map();
+  for (const row of rows) if (!records.has(row.id)) records.set(row.id, row);
+  if (records.size === 0) {
     if (!quiet) process.stderr.write('No #meta graphs found — nothing to rebuild from.\n');
     return;
   }
+  if (!quiet) process.stderr.write(`Rebuilding index from ${records.size} #meta graph(s)...\n`);
 
-  if (!quiet) process.stderr.write(`Rebuilding index from ${records.length} #meta graph(s)...\n`);
-
-  let rebuilt = 0;
-  const now = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
-
-  for (const rec of records) {
-    const title       = rec.title.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-    const namedGraph  = rec.namedGraph ? `        db:namedGraph <${rec.namedGraph}> ;` : '';
-
-    const update = `\
-PREFIX db:      <https://w3id.org/databook/ns#>
-PREFIX dcterms: <http://purl.org/dc/terms/>
-PREFIX xsd:     <http://www.w3.org/2001/XMLSchema#>
-
-WITH <${indexGraphIri}>
-DELETE { <${rec.id}> ?p ?o }
-INSERT {
-    <${rec.id}>
-        a db:DataBook ;
-        dcterms:title   "${title}" ;
-        dcterms:type    "${rec.type}" ;
-        dcterms:created "${rec.created}"^^xsd:date ;
-${namedGraph ? namedGraph + '\n' : ''}\
-        db:version      "${rec.version}" ;
-        db:indexedAt    "${now}"^^xsd:dateTime .
-}
-WHERE { OPTIONAL { <${rec.id}> ?p ?o } }`;
-
-    if (verbose || dryRun) log(`[index] --rebuild: ${dryRun ? '[dry-run] ' : ''}upsert ${rec.id}`);
-
-    if (!dryRun) {
-      try {
-        const upResult = await sparqlUpdate(updateEndpoint, update, auth);
-        if (!upResult.ok) {
-          process.stderr.write(`warn: upsert failed for ${rec.id} (HTTP ${upResult.status})\n`);
-        } else {
-          rebuilt++;
-        }
-      } catch (e) {
-        process.stderr.write(`warn: upsert error for ${rec.id}: ${e.message}\n`);
-      }
-    } else {
-      rebuilt++;
+  const TYPES = { TransformerLibraryHeader: 'transformer-library', ProcessorRegistryHeader: 'processor-registry' };
+  for (const record of records.values()) {
+    record.type ??= TYPES[record.class?.split('#').pop()] ?? 'databook';
+    record.title ??= '(untitled)';
+    // The header says where the data is meant to be. Record it only if it is there.
+    if (record.namedGraph) {
+      const answer = await sparqlQuery(sparqlEndpoint, `ASK { GRAPH ${sparqlIri(record.namedGraph)} { ?s ?p ?o } }`, RESULTS_JSON, auth);
+      checkResponse(answer, `graph ${record.namedGraph}`);
+      if (JSON.parse(answer.body)?.boolean !== true) delete record.namedGraph;
     }
   }
 
+  const rebuilt = await updateAll([...records.keys()], id => upsertRecord(indexGraphIri, records.get(id)), {
+    updateEndpoint, auth, dryRun, note: verbose || dryRun ? id => `--rebuild: ${dryRun ? '[dry-run] ' : ''}upsert ${id}` : null,
+  });
   if (!quiet) {
     process.stderr.write(
-      `${dryRun ? '[dry-run] ' : ''}Index ${dryRun ? 'would have ' : ''}rebuilt: ${rebuilt} record${rebuilt !== 1 ? 's' : ''}.\n`
+      `${dryRun ? '[dry-run] ' : ''}Index ${dryRun ? 'would have ' : ''}rebuilt: ${plural(rebuilt, 'record')}.\n`
     );
   }
+  if (rebuilt < records.size) process.exit(1);
+}
+
+/** Send one update for each id and count those that worked. */
+async function updateAll(ids, updateFor, { updateEndpoint, auth, dryRun, note }) {
+  let done = 0;
+  for (const id of ids) {
+    if (note) log(`[index] ${note(id)}`);
+    if (dryRun) { done++; continue; }
+    try {
+      const update = updateFor(id);
+      checkResponse(await sparqlUpdate(updateEndpoint, update, auth), id);
+      done++;
+    } catch (e) {
+      if (done === 0 && exitCodeFor(e) > 2) throw e;
+      process.stderr.write(`warn: index not updated for ${id}: ${e.message}\n`);
+    }
+  }
+  return done;
 }
 
 // ─── Utilities ─────────────────────────────────────────────────────────────────
@@ -283,6 +244,8 @@ function deriveIndexGraphIri(datasetName, sparqlEndpoint) {
   if (datasetName) return `urn:${datasetName}:databook:index#graph`;
   return inferIndexGraph(sparqlEndpoint);
 }
+
+const plural = (count, noun) => `${count} ${noun}${count !== 1 ? 's' : ''}`;
 
 function log(msg)         { process.stderr.write(msg + '\n'); }
 function die(msg, code=2) { process.stderr.write(`error: ${msg}\n`); process.exit(code); }

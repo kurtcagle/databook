@@ -64,6 +64,8 @@ def run(source: str, options) -> None:
             block_id=block_id,
             label=block.info,
             content=block.payload,
+            meta={k: v for k, v in block.all_meta.items() if k != "id"},
+            directives=block.directives,
         )
         _write(options, wrapped, f"{block_id}.databook.md", address)
         return

@@ -20,9 +20,9 @@ databook fetch <source> [options]
 
 By default the fetched document is written to a file named from the URL slug, and a block to a file named from its id. Use `-o -` to write to stdout.
 
-`--format` converts the block in the Python CLI. In the Node.js CLI it only changes the extension of the output file, so use [`convert`](convert.md) there.
+`--format` converts the block, as [`convert`](convert.md) does. If there is no such conversion, it only changes the extension of the output file.
 
-The Node.js CLI does not use `--server` here. Give the credential with `--auth`, or in the `DATABOOK_AUTH` environment variable.
+The credential is the one in `--auth`, or else that of the server named with `--server`, or else the `DATABOOK_AUTH` environment variable.
 
 Fetched documents are cached only if `cache_dir` is set under `[databook_registry]`.
 

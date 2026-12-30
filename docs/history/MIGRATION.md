@@ -106,7 +106,7 @@ cp repo/implementations/js/test/* implementations/js/test/
 
 ### Move loose example files into examples/
 
-The following files currently at the CLI root are GGSC-specific and should move to `examples/` (or be removed if they contain client-sensitive content):
+The following files currently at the CLI root are specific to one project and should move to `examples/` (or be removed):
 
 ```bash
 # Evaluate each before moving:
@@ -160,7 +160,7 @@ git commit -m "chore: consolidate databook-cli-js into databook repo; update to 
 - Add SPEC.md (DataBook format spec v1.1)
 - Add examples/ with 8 reference DataBooks
 - Add schema/ (SHACL, JSON Schema, build vocabulary OWL)
-- Replace GGSC-specific test fixtures with generic project-management domain
+- Replace domain-specific test fixtures with generic project-management domain
 - Update implementations/js/README.md with full CLI command reference
 - Update CHANGELOG.md"
 

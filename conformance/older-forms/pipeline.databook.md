@@ -2,7 +2,7 @@
 
 ---
 id: https://w3id.org/databook/test/pipeline-v1
-title: "GGSC Test: Observatory Validation Pipeline"
+title: "Test: Observatory Validation Pipeline"
 type: processor-registry
 version: 1.0.0
 created: 2026-04-22
@@ -34,7 +34,7 @@ process:
 
 </script>
 
-# GGSC Test: Observatory Validation Pipeline
+# Test: Observatory Validation Pipeline
 
 A two-stage process pipeline:
 

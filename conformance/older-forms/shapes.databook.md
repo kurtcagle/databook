@@ -2,7 +2,7 @@
 
 ---
 id: https://w3id.org/databook/test/shapes-v1
-title: "GGSC Test: SHACL Shapes Library"
+title: "Test: SHACL Shapes Library"
 type: databook
 version: 1.0.0
 created: 2026-04-22
@@ -14,7 +14,7 @@ license: CC-BY-4.0
 subject:
   - SHACL
   - validation
-  - GGSC
+  - geodesy
   - observatory
 description: >
   SHACL shapes library DataBook for databook-cli testing.
@@ -33,7 +33,7 @@ process:
 
 </script>
 
-# GGSC Test: SHACL Shapes Library
+# Test: SHACL Shapes Library
 
 Named SHACL shapes blocks for use as fragment references in
 `databook process --shapes` tests. Reference any block as:

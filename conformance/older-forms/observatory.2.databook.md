@@ -1,6 +1,6 @@
 ---
 id: https://w3id.org/databook/test/observatory-v1#reconstructed-2026-04-27T17-50-00-239Z
-title: "GGSC Test: Geodetic Observatory Knowledge Graph v1 (reconstructed)"
+title: "Test: Geodetic Observatory Knowledge Graph v1 (reconstructed)"
 type: https://w3id.org/databook/ns#databook
 version: 1.0.0
 created: 2026-04-27
@@ -31,7 +31,7 @@ process:
     the original verbatim document.
 ---
 
-# GGSC Test: Geodetic Observatory Knowledge Graph v1 (reconstructed)
+# Test: Geodetic Observatory Knowledge Graph v1 (reconstructed)
 
 > **Important:** This DataBook was reconstructed from live graph state at
 > 2026-04-27T17:50:00.239Z. It is a derivative artifact. The original document IRI is

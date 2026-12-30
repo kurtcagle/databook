@@ -34,6 +34,10 @@ import { runStore, runRender, runSequence, runLand } from '../commands/bridge.js
 import { setLegacyNotes }   from '../lib/parser.js';
 
 // Commands say once per file when a DataBook uses an older form. -q silences it.
+// A command line that does not parse is a usage error, which ends with 2.
+// With no command there is only the help, which ends with 1.
+program.exitOverride(e => process.exit(e.exitCode === 0 ? 0 : e.code === 'commander.help' ? 1 : 2));
+
 program.hook('preAction', (_, command) => setLegacyNotes(!command.opts().quiet));
 
 program
@@ -194,11 +198,11 @@ program
   .command('create [inputs...]')
   .description('Wrap data files into a DataBook document')
   .option('-C, --config <file>',    'Config YAML (metabindings, input annotations, template)')
-  .option('--set <k=v>',            'Frontmatter NVP override (repeatable)', collect, [])
+  .option('--set <k=v>',            'Set one key of the output\'s frontmatter (repeatable)', collect, [])
   .option('--template <file>',      'Markdown prose template (overrides config template:)')
   .option('--format <blocktype>',   'Global format fallback for unresolved inputs')
   .option('-o, --output <file>',    'Output path (default: {stem}.databook.md, "-" for stdout)')
-  .option('--filepath <path>',      'Logical path for the DataBook (e.g. ggsc/country-risk/kenya). Sets frontmatter path field; terminal segment used as default output filename stem.')
+  .option('--filepath <path>',      'Logical path for the DataBook (e.g. reports/2026/kenya). Sets frontmatter path field; terminal segment used as default output filename stem.')
   .option('--id <iri>',             'Document id, used as the subject IRI when pushed (default: generated under https://w3id.org/databook/)')
   .option('--description <text>',   'One-line or longer description. Sets frontmatter description and opens the body.')
   .option('--title <text>',         'DataBook title. Sets frontmatter title and the # heading in the output. Defaults to humanized filepath/output stem when not given.')
@@ -215,7 +219,7 @@ program
 Template resolution order: (1) --template flag, (2) config template: field, (3) built-in minimal.
 
 --filepath sets frontmatter.path and uses the terminal segment as the default output filename
-when -o is not given (e.g. --filepath ggsc/country-risk/kenya → kenya.databook.md).
+when -o is not given (e.g. --filepath reports/2026/kenya → kenya.databook.md).
 
 --body / --body-file inject prose into the overview section. When provided without any input
 files, creates a scaffold DataBook with no data blocks.
@@ -225,8 +229,8 @@ Examples:
   databook create papers.ttl --id https://example.org/databooks/papers-v1 --title "Papers" --description "Submitted papers." -o papers.databook.md
   databook create ontology.ttl shapes.shacl.ttl -C project.yaml -o output.databook.md
   databook create -C pipeline/stage1.yaml -o output/stage1.databook.md
-  databook create --filepath ggsc/country-risk/kenya --body "Kenya 2026 Q2 risk projection."
-  databook create my-data.ttl --filepath ggsc/country-risk/kenya -o kenya.databook.md
+  databook create --filepath reports/2026/kenya --body "Notes on Kenya, 2026."
+  databook create my-data.ttl --filepath reports/2026/kenya -o kenya.databook.md
   `)
   .action(async (inputs, opts) => { await runCreate(inputs ?? [], opts); });
 
@@ -246,7 +250,7 @@ program
   .option('-a, --auth <credential>', 'Auth credential (Basic/Bearer or bare base64)')
   .option('--dry-run',               'Print requests without sending them')
   .option('-v, --verbose',           'Log per-block status')
-  .addHelpText('after', `\nExamples:\n  databook push ontology.databook.md -d ggsc\n  databook push ontology.databook.md -e http://localhost:3030/ds/sparql --dry-run\n  databook push ontology.databook.md -b primary-block -g https://example.org/my-graph\n  DATABOOK_FUSEKI_AUTH="Basic YWRtaW46cGFzc3dvcmQ=" databook push file.databook.md -e http://host/ds/sparql\n  `)
+  .addHelpText('after', `\nExamples:\n  databook push ontology.databook.md -d ds\n  databook push ontology.databook.md -e http://localhost:3030/ds/sparql --dry-run\n  databook push ontology.databook.md -b primary-block -g https://example.org/my-graph\n  DATABOOK_FUSEKI_AUTH="Basic YWRtaW46cGFzc3dvcmQ=" databook push file.databook.md -e http://host/ds/sparql\n  `)
   .action(async (file, opts) => { await runPush(file, opts); });
 
 // ─── databook pull ────────────────────────────────────────────────────────────────
@@ -271,7 +275,7 @@ program
   .option('--encoding <enc>',           'Output encoding: utf8 (default), utf8bom, utf16')
   .option('--dry-run',                  'Print requests without sending')
   .option('-v, --verbose',              'Log endpoint, query, status, result size')
-  .addHelpText('after', `\nPull modes:\n  Default           Named graph fetch (GSP GET)\n  --id / -i         Execute embedded SPARQL block by id\n  --query / -Q      Execute external .sparql/.rq file\n  --databook-id     Recover entire DataBook by IRI (no source file needed)\n\nNOTE: --fragment is now --id / -i; --out is now --output / -o; --block-id is now --replace-block\n\nExamples:\n  databook pull sensors.databook.md -d ggsc --graph https://example.org/sensors\n  databook pull sensors.databook.md -e http://host/sparql -i sensor-construct --replace-block sensor-graph --stats -o sensors.databook.md\n  databook pull onto.databook.md -e http://host/sparql -Q queries/extract.sparql -o result.ttl\n  databook pull --databook-id urn:databook:sensors-v1.0.0 -e http://localhost:3030/ds/sparql -o recovered.databook.md\n  `)
+  .addHelpText('after', `\nPull modes:\n  Default           Named graph fetch (GSP GET)\n  --id / -i         Execute embedded SPARQL block by id\n  --query / -Q      Execute external .sparql/.rq file\n  --databook-id     Recover entire DataBook by IRI (no source file needed)\n\nNOTE: --fragment is now --id / -i; --out is now --output / -o; --block-id is now --replace-block\n\nExamples:\n  databook pull sensors.databook.md -d ds --graph https://example.org/sensors\n  databook pull sensors.databook.md -e http://host/sparql -i sensor-construct --replace-block sensor-graph --stats -o sensors.databook.md\n  databook pull onto.databook.md -e http://host/sparql -Q queries/extract.sparql -o result.ttl\n  databook pull --databook-id urn:databook:sensors-v1.0.0 -e http://localhost:3030/ds/sparql -o recovered.databook.md\n  `)
   .action(async (file, opts) => { await runPull(file ?? null, opts); });
 
 // ─── databook sparql ──────────────────────────────────────────────────────────────
@@ -293,7 +297,7 @@ program
   .option('-v, --verbose',           'Log request details')
   .option('-q, --quiet',             'Suppress warnings')
   .option('--encoding <enc>',        'Output encoding: utf8 (default), utf8bom, utf16')
-  .addHelpText('after', `\nQuery source (one required): source#id  |  -i/--id <id>  |  -Q/--query <file>\n\nExamples:\n  databook sparql queries.databook.md#select-sensors -d ggsc\n  databook sparql queries.databook.md -i select-sensors -e http://localhost:3030/ds/sparql\n  databook sparql -Q queries/all.sparql -d ggsc -f json\n  databook sparql queries.databook.md#construct-graph -d ggsc --no-wrap -o result.ttl\n  `)
+  .addHelpText('after', `\nQuery source (one required): source#id  |  -i/--id <id>  |  -Q/--query <file>\n\nExamples:\n  databook sparql queries.databook.md#select-sensors -d ds\n  databook sparql queries.databook.md -i select-sensors -e http://localhost:3030/ds/sparql\n  databook sparql -Q queries/all.sparql -d ds -f json\n  databook sparql queries.databook.md#construct-graph -d ds --no-wrap -o result.ttl\n  `)
   .action(async (source, opts) => { await runSparql(source ?? null, opts); });
 
 // ─── databook sparql-update ───────────────────────────────────────────────────────
@@ -309,7 +313,7 @@ program
   .option('--dry-run',               'Print update without sending')
   .option('-v, --verbose',           'Log request details')
   .option('-q, --quiet',             'Suppress success summary line')
-  .addHelpText('after', `\nUpdate source (one required): source#id  |  -i/--id <id>  |  -Q/--query <file>\n\nExamples:\n  databook sparql-update updates.databook.md#insert-labels -d ggsc\n  databook sparql-update -Q updates/correct-dates.ru -d ggsc\n  databook sparql-update updates.databook.md#delete-orphans -d ggsc --dry-run\n  `)
+  .addHelpText('after', `\nUpdate source (one required): source#id  |  -i/--id <id>  |  -Q/--query <file>\n\nExamples:\n  databook sparql-update updates.databook.md#insert-labels -d ds\n  databook sparql-update -Q updates/correct-dates.ru -d ds\n  databook sparql-update updates.databook.md#delete-orphans -d ds --dry-run\n  `)
   .action(async (source, opts) => { await runSparqlUpdate(source ?? null, opts); });
 
 // ─── databook validate ────────────────────────────────────────────────────────────
@@ -356,7 +360,7 @@ program
   .option('-v, --verbose',          'Log request details')
   .option('-q, --quiet',            'Suppress warnings')
   .option('--encoding <enc>',       'Output encoding: utf8 (default), utf8bom, utf16')
-  .addHelpText('after', `\nPhase 2 (SHACL-guided CONSTRUCT) is planned. --shapes currently falls back to standard DESCRIBE.\n\nExamples:\n  databook describe -d ggsc --iri https://example.org/ns#Observatory\n  databook describe -d ggsc --iri https://example.org/ns#Observatory --iri https://example.org/ns#Station\n  databook describe -d ggsc --iri https://example.org/ns#Observatory --graph https://example.org/graphs/geodetic\n  databook describe -d ggsc --iri https://example.org/ns#Observatory --no-wrap\n  databook describe data.databook.md -d ggsc --iri https://example.org/ns#Observatory -o desc.databook.md\n  `)
+  .addHelpText('after', `\nPhase 2 (SHACL-guided CONSTRUCT) is planned. --shapes currently falls back to standard DESCRIBE.\n\nExamples:\n  databook describe -d ds --iri https://example.org/ns#Observatory\n  databook describe -d ds --iri https://example.org/ns#Observatory --iri https://example.org/ns#Station\n  databook describe -d ds --iri https://example.org/ns#Observatory --graph https://example.org/graphs/geodetic\n  databook describe -d ds --iri https://example.org/ns#Observatory --no-wrap\n  databook describe data.databook.md -d ds --iri https://example.org/ns#Observatory -o desc.databook.md\n  `)
   .action(async (file, opts) => { await runDescribe(file ?? null, opts); });
 
 // ─── databook from-markdown, once databook ingest ─────────────────────────────────
@@ -387,8 +391,8 @@ program
   .option('--params <source>',          'Parameter source: inline JSON, .json/.yaml file, or fragment ref')
   .option('--interpolate',              'Enable {{variable}} template interpolation in payloads')
   .option('--source-block <id>',        'Use only this source block as input')
-  .option('-C, --config <file>',        'Config YAML for output DataBook frontmatter')
-  .option('--set <k=v>',                'Frontmatter NVP override (repeatable)', collect, [])
+  .option('-C, --config <file>',        'YAML file with keys for the output\'s frontmatter')
+  .option('--set <k=v>',                'Set one key of the output\'s frontmatter (repeatable)', collect, [])
   .option('-o, --output <file>',        'Output DataBook path (default: {source-stem}-output.databook.md)')
   .option('--force',                    'Overwrite output if it exists')
   .option('--encoding <enc>',           'Output encoding: utf8 (default), utf8bom, utf16')
@@ -397,7 +401,7 @@ program
   .option('--dry-run',                  'Print execution plan without processing')
   .option('-v, --verbose',              'Emit per-stage execution details')
   .option('-q, --quiet',                'Suppress warnings')
-  .addHelpText('after', `\nFor single-operation SPARQL or SHACL, use dedicated commands:\n  databook sparql source.databook.md#construct-graph -d ggsc\n  databook validate source.databook.md --shapes shapes.databook.md#person-shapes\n\nExamples:\n  databook process source.databook.md -P pipeline.databook.md -o output.databook.md\n  databook process source.databook.md -P pipeline.databook.md --dry-run\n  databook process source.databook.md -P pipeline.databook.md --params '{"type":"ex:Person"}'\n  `)
+  .addHelpText('after', `\nFor single-operation SPARQL or SHACL, use dedicated commands:\n  databook sparql source.databook.md#construct-graph -d ds\n  databook validate source.databook.md --shapes shapes.databook.md#person-shapes\n\nExamples:\n  databook process source.databook.md -P pipeline.databook.md -o output.databook.md\n  databook process source.databook.md -P pipeline.databook.md --dry-run\n  databook process source.databook.md -P pipeline.databook.md --params '{"type":"ex:Person"}'\n  `)
   .action(async (source, opts) => { await runProcess(source ?? null, opts); });
 
 // ─── databook transform ───────────────────────────────────────────────────────────
@@ -458,7 +462,7 @@ program
   .option('-a, --auth <credential>','Auth credential (Basic/Bearer or bare base64)')
   .option('--dry-run',              'Print DELETE requests without sending them')
   .option('-v, --verbose',          'Log per-graph status')
-  .addHelpText('after', `\nExamples:\n  databook clear test/observatory.databook.md -d ggsc\n  databook clear -d ggsc --graph https://w3id.org/databook/test/observatory-v1#primary-graph\n  databook clear test/observatory.databook.md -d ggsc --all --force\n  databook clear test/observatory.databook.md -d ggsc --dry-run --verbose\n  `)
+  .addHelpText('after', `\nExamples:\n  databook clear test/observatory.databook.md -d ds\n  databook clear -d ds --graph https://w3id.org/databook/test/observatory-v1#primary-graph\n  databook clear test/observatory.databook.md -d ds --all --force\n  databook clear test/observatory.databook.md -d ds --dry-run --verbose\n  `)
   .action(async (file, opts) => { await runClear(file ?? null, opts); });
 
 // ─── databook fetch ───────────────────────────────────────────────────────────────
@@ -502,15 +506,10 @@ program
   .option('-v, --verbose',              'Log shape extraction and block insertion details')
   .option('-q, --quiet',                'Suppress info messages')
   .addHelpText('after', `
-Compiles each NodeShape in a SHACL shapes graph to a SPARQL query that
-retrieves all focus nodes (SELECT) or all matching triples (CONSTRUCT)
-satisfying that shape.
-
-Supports SHACL 1.2 Core including Node Expressions (sh:values / sh:this /
-sh:path / sh:filterShape / sh:intersection / sh:union / sh:distinct /
-sh:limit / sh:offset).
-
-Note: sh:maxCount uses a subquery + HAVING.  sh:xone emits a comment.
+Each shape becomes a query that finds the nodes conforming to it: its targets,
+without the nodes for which a SHACL processor would report a violation. What
+cannot be translated, such as sh:sparql, is named in a warning and in a comment
+in the query. docs/commands/shacl2sparql.md lists what is supported.
 
 Examples:
   # Print SELECT queries for all shapes in a DataBook

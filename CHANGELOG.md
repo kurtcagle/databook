@@ -34,6 +34,41 @@ All notable changes to the DataBook format specification and reference CLI are d
 - **Added:** a test that follows every link in the documentation and parses its
   examples.
 
+### Faults found while checking the documentation
+
+- **Fixed:** `index --repair` could remove the record of a DataBook that was still
+  in the triplestore. It now removes a record only if neither the graph it names
+  nor any graph of the DataBook's own is left. **Versions up to 1.5.0 have this
+  fault**, so use `--dry-run` there first.
+- **Fixed:** `push` recorded `graph.named_graph` in the index even if the data went
+  elsewhere, and a description with a line break stopped the record being written.
+- **Fixed:** `index --rebuild` found nothing that was pushed since August 2026. It
+  reads the `#meta` graphs of every version, and keeps a record's path.
+- **Changed:** `push` puts a block in the graph that its `databook:graph` names.
+  It used to ignore that line. [What to check](docs/migrating-to-2.md#push-follows-databookgraph).
+- **Fixed:** `clear` and `delete` look in the graphs that `push` writes, for blocks
+  with no id and for a named graph with several blocks too. They leave a graph that
+  other documents may share, and say so.
+- **Fixed:** `push` refused two unnamed SPARQL Update blocks.
+- **Fixed:** exit codes: 4 when a server or the API can't be reached and 3 when
+  access is refused, in `list`, `index`, `delete`, `clear --all` and `prompt`; 2 for
+  a command line that does not parse, which was 1.
+- **Fixed:** `process` runs only the stages that `--pipeline` needs, and uses
+  `--source-block`, `--config`, `--set` and `--force`.
+- **Fixed:** `create` knows `x.manifest.ttl` and `x.sparql.rq`, refuses two blocks
+  with one id, names the right file in a dry run, and keeps an absolute path out of
+  the document.
+- **Fixed:** `fetch` in the Node.js CLI uses `--server`, and `--format` converts the
+  block. In Python, `--wrap` keeps every annotation and directive.
+- **Fixed:** `validate` in the Node.js CLI put pySHACL's plain text in a Turtle block,
+  and Turtle in a JSON-LD one.
+- **Fixed:** `auth_env` works under `[servers]` in the Node.js CLI.
+- **Fixed:** `shacl2sparql` gives the nodes that conform to a shape, as a SHACL
+  processor would judge them, for logical constraints, several targets, `sh:closed`
+  and the rest. It warns about each constraint that it leaves out.
+- **Changed:** names from particular projects are gone from the help, the
+  documentation and the test files.
+
 ### Repository
 
 The repository now has room for more than one implementation. No command or
@@ -354,7 +389,7 @@ decision about which value is right.
 
 - **New:** `examples/` directory with 8 reference DataBooks covering all major format features.
 - **New:** `implementations/js/` consolidates the former `databook-cli-js` repository.
-- **Updated:** `implementations/js/test/` fixtures genericised (removed GGSC/domain-specific content).
+- **Updated:** `implementations/js/test/` fixtures genericised (removed domain-specific content).
 - **Updated:** `implementations/js/README.md` — full CLI command reference.
 
 ---

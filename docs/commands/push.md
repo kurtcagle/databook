@@ -16,22 +16,23 @@ databook push <file> [options]
 
 **Named graph assignment** (priority order):
 1. Explicit `--graph <iri>` — only valid when a single block is being pushed
-2. `graph.named_graph` in frontmatter — only used when a single block is being pushed
-3. `named_graph` under `[default_endpoint]` in `.databook/processors.toml` or `~/.config/databook/processors.toml`
-4. `{document id}#{block id}`
-5. Default graph (`?default`) — when the block or the document has no id
+2. The block's own `databook:graph` annotation, if it is a full IRI
+3. `graph.named_graph` in frontmatter — only used when a single block is being pushed
+4. `named_graph` under `[default_endpoint]` in `.databook/processors.toml` or `~/.config/databook/processors.toml`
+5. `{document id}#{block id}`
+6. Default graph (`?default`) — when the block or the document has no id
 
-A block's `databook:graph` annotation does not change where `push` puts it.
+Blocks whose annotations name the same graph are put in it together: the first replaces what is there, and the rest are added. If two blocks would go to the same graph for any other reason, `push` stops before it sends anything, because the second would replace the first. Give each block an id, or use `--merge`.
 
-If two blocks would go to the same graph, `push` stops before it sends anything, because the second would replace the first. Give each block an id, or use `--merge`.
+Versions before 2 did not read `databook:graph`. [What to do about data they pushed](../migrating-to-2.md#push-follows-databookgraph).
 
-**Frontmatter metadata graph:** unless suppressed with `--no-meta`, a serialisation of the frontmatter is pushed to `{document.id}#meta` as a provenance record.
+**Frontmatter metadata graph:** unless suppressed with `--no-meta`, a serialisation of the frontmatter is pushed to `{document.id}#meta` as a provenance record. It also notes the graph of each block that has a `databook:graph` annotation, so that `delete` and `pull` can find it from the document's IRI.
 
 If the document has no `id`, there is no `#meta` graph and no index record. A failure to write this graph is only a warning.
 
 **SPARQL Update blocks** are sent to the update endpoint rather than via GSP, and do not receive a named graph assignment. They do count as blocks for the "single block" rules above.
 
-**Index record:** when every block has been sent, `push` also records the DataBook in the dataset's index graph, `urn:{dataset}:databook:index#graph`, which [`list`](list.md) reads.
+**Index record:** when every block has been sent, `push` also records the DataBook in the dataset's index graph, `urn:{dataset}:databook:index#graph`, which [`list`](list.md) reads. The record names a graph only if this push wrote it.
 
 ## Options
 
@@ -73,7 +74,7 @@ Passing `--graph ""` exits immediately with an error. It does not mean the defau
 
 ```bash
 # Push all blocks to a local Fuseki dataset
-databook push onto.databook.md -d ggsc
+databook push onto.databook.md -d ds
 
 # Push to a GraphDB repository
 databook push ontology.databook.md -e http://localhost:7200/repositories/MyRepo
@@ -85,16 +86,16 @@ databook push onto.databook.md -e http://localhost:3030/ds/sparql --dry-run
 databook push onto.databook.md -b primary-block -g https://example.org/graphs/primary
 
 # Push two specific blocks
-databook push onto.databook.md -b data-graph -b shapes-graph -d ggsc
+databook push onto.databook.md -b data-graph -b shapes-graph -d ds
 
 # Push with authentication
 DATABOOK_FUSEKI_AUTH="Basic YWRtaW46cGFzc3dvcmQ=" databook push onto.databook.md -e http://host/ds/sparql
 
 # Push and merge (accumulate) rather than replace
-databook push onto.databook.md -d ggsc --merge
+databook push onto.databook.md -d ds --merge
 
 # Push without the meta graph
-databook push onto.databook.md -d ggsc --no-meta
+databook push onto.databook.md -d ds --no-meta
 ```
 
 ## Related commands
