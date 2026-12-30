@@ -1,0 +1,41 @@
+name: Python
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.10', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -e './python[test]'
+      - run: pytest python
+
+  # The package on its own, with none of the repository's files to fall back on.
+  wheel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: pip install build && python -m build --outdir "$RUNNER_TEMP/dist" python
+      - name: Install the wheel and run it from another folder
+        working-directory: ${{ runner.temp }}
+        run: |
+          python -m venv fresh
+          fresh/bin/pip install "$(ls dist/*.whl)[test]"
+          fresh/bin/databook create --body "Hello." --title Hello -o hello.databook.md
+          fresh/bin/databook to-rdf hello.databook.md
+          fresh/bin/databook validate hello.databook.md --header --dry-run
+          fresh/bin/python -m pytest "$GITHUB_WORKSPACE/python/tests"

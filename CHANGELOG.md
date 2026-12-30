@@ -30,6 +30,16 @@ option changes.
 - **Removed:** duplicate parser copies, old processor files, a patch folder
   and generated samples from the top folder.
 
+### Python
+
+- **Added:** `python/`, a Python library and CLI. It has every command that the
+  contract gives to Python: 17 of today's 22, with the same options, output
+  and exit codes, and ten that are new in version 2 (`format`, `migrate`,
+  `to-rdf`, `from-rdf`, `query`, `view`, `store`, `render`, `sequence` and
+  `land`). It reads the older forms in full. Not published yet.
+- **Added:** `from-markdown`, the new name for `ingest`, in the Python CLI. The
+  old name works too.
+
 ### CLI
 
 Every form that 1.5.0 reads is still read in full, and existing commands and

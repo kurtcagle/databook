@@ -35,7 +35,7 @@ Display-only (not uplifted): `javascript`, `js`, `python`, `bash`, `html`, `css`
 <!-- contract:options -->
 | Option | Description |
 | --- | --- |
-| `-o, --output <file>` | Output path (default: `{stem}.databook.md`; use `-` for stdout) |
+| `-o, --output <file>` | Output file (default: stdout) |
 | `--base-iri <iri>` | Base IRI for RDF triple counting (default: `https://example.org/`) |
 | `--namespace <iri>` | `graph.namespace` to inject into frontmatter |
 | `--domain <iri>` | `domain` to inject into frontmatter |
