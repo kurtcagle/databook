@@ -129,13 +129,16 @@ def test_clear_and_delete(book):
 
 def test_list(book):
     row = {"id": "https://example.org/x", "title": "X", "version": "1.0.0", "path": "a/b", "created": "2026-01-01"}
-    answer = {"head": {"vars": list(row)}, "results": {"bindings": [{k: {"type": "literal", "value": v} for k, v in row.items()}]}}
+    answer = {
+        "head": {"vars": list(row)},
+        "results": {"bindings": [{k: {"type": "literal", "value": v} for k, v in row.items()}]},
+    }
     with Server(lambda r: (200, ROWS, json.dumps(answer))) as server:
         run = lambda *a: databook("list", "-e", server.url("/ds/sparql"), *a, cwd=book)  # noqa: E731
         assert json.loads(run("--format", "json").stdout)[0]["title"] == "X"
         assert run().stdout.splitlines()[2].startswith("https://example.org/x  X ")
         assert run("--tree").stdout == "a/\n  b/\n    X (v1.0.0, 2026-01-01)\n"
-        assert "dcterms:title \"X\"" in run("--format", "turtle").stdout
+        assert 'dcterms:title "X"' in run("--format", "turtle").stdout
     assert "GRAPH <urn:ds:databook:index#graph>" in databook("list", "-d", "ds", "-f", "sparql").stdout
 
 
@@ -202,7 +205,9 @@ def test_pull_recovers_a_databook_from_its_graphs(scratch):
     def answer(request):
         if request.method == "GET":
             return 200, "text/turtle", TTL
-        found = {"title": "Kept", "version": "1.2.0"} if "#meta> {" in request.body else {"g": "https://example.org/x#a"}
+        found = (
+            {"title": "Kept", "version": "1.2.0"} if "#meta> {" in request.body else {"g": "https://example.org/x#a"}
+        )
         return 200, ROWS, json.dumps({"results": {"bindings": [{k: {"value": v} for k, v in found.items()}]}})
 
     with Server(answer) as server:
@@ -361,7 +366,10 @@ def test_validate_with_jena(scratch):
     tool = scratch / "shacl"
     args = ("validate", "source.databook.md", "--shapes", "shapes.ttl")
     env = {"PATH": f"{scratch}:{os.environ['PATH']}"}
-    for script, code in (("echo '[] a <http://www.w3.org/ns/shacl#ValidationReport> .'", 0), ("echo no >&2; exit 1", 3)):
+    for script, code in (
+        ("echo '[] a <http://www.w3.org/ns/shacl#ValidationReport> .'", 0),
+        ("echo no >&2; exit 1", 3),
+    ):
         tool.write_text(f"#!/bin/sh\n{script}\n")
         tool.chmod(tool.stat().st_mode | stat.S_IEXEC)
         result = databook(*args, cwd=scratch, env=env)
@@ -384,5 +392,30 @@ def test_profiles():
     book = read_blocks(SOURCE.replace("holon:layer", "okf:thing"))
     warnings = unregistered_prefixes(book.blocks, [holon])
     assert len(warnings) == 1 and "okf:thing" in warnings[0] and "block 'data'" in warnings[0]
-    for kind, name in (("databook", "DataBookHeader"), ("processor-registry", "ProcessorRegistryHeader"), ("x", "DataBookHeader")):
+    for kind, name in (
+        ("databook", "DataBookHeader"),
+        ("processor-registry", "ProcessorRegistryHeader"),
+        ("x", "DataBookHeader"),
+    ):
         assert f"a <https://w3id.org/databook/header#{name}> ." in header_turtle({"id": "a:b", "type": kind})
+
+
+def test_a_part_of_a_part_of_the_header_has_an_iri_with_one_hash():
+    from databook.header import header_turtle
+
+    process = {"transformer": "m", "inputs": [{"iri": "urn:in", "role": "primary"}]}
+    for iri, part in (
+        ("https://example.org/d", "#process"),
+        ("https://example.org/d#x", "-process"),
+        ("urn:d#", "process"),
+    ):
+        turtle = header_turtle({"id": iri, "type": "databook", "process": process})
+        assert f"<{iri}{part}> <https://w3id.org/databook/header#input> <{iri}{part}-inputs-0> ." in turtle
+
+
+def test_a_fault_deep_in_the_header_is_reported(tmp_path):
+    header = "id: urn:x:1\ntitle: T\ntype: databook\nversion: 1.0.0\nprocess:\n  inputs:\n    - iri: urn:in\n"
+    (tmp_path / "a.databook.md").write_text(f"---\n{header}---\n")
+    done = databook("validate", "a.databook.md", "--header", "--fail-on-violation", cwd=tmp_path)
+    assert done.code == 1 and "VIOLATION" in done.stderr, done.stderr
+    assert "urn:x:1#process-inputs-0" in done.stdout

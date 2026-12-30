@@ -22,8 +22,8 @@ The codes are `bad-frontmatter`, `duplicate-id` and `unterminated-fence`.
 
 The three `older-*` documents use the older forms, with a `<script>` element
 around the frontmatter or annotations inside the fence. Those forms stay
-readable for all of version 2. HolonBridge doesn't read them in full yet, so
-`NAME.current.databook.md` holds the same document written by hand in the current form,
+readable for all of version 2. The HolonBridge that gave the answers didn't read
+them in full, so `NAME.current.databook.md` holds the same document written by hand in the current form,
 and the answers come from that.
 
 To build the answers again, with `rdflib` and `PyYAML` installed:
@@ -33,7 +33,9 @@ python3 conformance/build_expected.py ../holon-bridge-python
 python3 conformance/build_expected.py ../holon-bridge-python --check   # writes nothing
 ```
 
-The answers here come from HolonBridge at commit `fb31f4d`.
+The answers here come from HolonBridge at commit `fb31f4d`, the last one with a reader
+of its own. Later versions use this repository's Python library, so check out that commit
+to build them: a newer one would compare the library with itself.
 
 ## `graphs/`
 

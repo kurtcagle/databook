@@ -4,6 +4,11 @@ from __future__ import annotations
 
 import re
 
+import pyoxigraph as ox
+
+from .convert import ConversionError, convert
+from .document import BlockSegment, DataBook, is_absolute_iri, segment_iris
+from .rdf import RDF_LANGUAGES, in_graph, parse_rdf
 from .support import CommandError, find_block, load_blocks, read_file
 
 QUERY_ACCEPT = {
@@ -84,3 +89,87 @@ def result_format(asked: str | None, kind: str, formats=QUERY_ACCEPT) -> str:
     if asked not in formats:
         raise CommandError(f"unknown format '{asked}'. Valid formats: {', '.join(formats)}")
     return asked
+
+
+# --- Queries on a DataBook's own data -----------------------------------------------------
+
+LOCAL_FORMATS = ("json", "csv", "tsv", "markdown", "turtle")
+_TABLES = {
+    "json": ox.QueryResultsFormat.JSON,
+    "csv": ox.QueryResultsFormat.CSV,
+    "tsv": ox.QueryResultsFormat.TSV,
+}
+
+
+def check_local(query: str, asked: str | None) -> tuple[str, str]:
+    """The type of a query that ``answer`` can run, and the format for its result.
+
+    Updates and SERVICE are refused, so that nothing is changed and nothing is fetched.
+    """
+    kind = query_type(query)
+    if kind == "UPDATE":
+        raise CommandError("E_QUERY_UPDATE: query changes nothing; it runs SELECT, ASK, CONSTRUCT and DESCRIBE")
+    if calls_a_service(query):
+        raise CommandError("E_QUERY_SERVICE: the query calls another server with SERVICE, which query does not do")
+    format = result_format(asked, kind, LOCAL_FORMATS)
+    if (format == "turtle") != (kind in ("CONSTRUCT", "DESCRIBE")) and kind != "UNKNOWN":
+        fits = "turtle" if kind in ("CONSTRUCT", "DESCRIBE") else "json, csv, tsv or markdown"
+        raise CommandError(f"a {kind} query gives {fits}, not {format}")
+    return kind, format
+
+
+def answer(book: DataBook, doc_iri: str, query: str, format: str, *, origin: str, only: list[str] = ()) -> str:
+    """Run a query that ``check_local`` has passed on the document's own RDF blocks."""
+    store, prefixes = load_graphs(book, doc_iri, only)
+    try:
+        results = store.query(query, base_iri=doc_iri)
+        if isinstance(results, ox.QueryTriples):
+            return ox.serialize(dict.fromkeys(results), format=ox.RdfFormat.TURTLE, prefixes=prefixes).decode()
+        if format == "markdown":
+            return as_markdown(results.serialize(format=ox.QueryResultsFormat.JSON).decode())
+        output = results.serialize(format=_TABLES[format]).decode()
+        return output if output.endswith("\n") else output + "\n"
+    except (SyntaxError, ValueError, OSError) as exc:
+        raise CommandError(f"E_QUERY_FAILED: {origin}: {exc}", 1) from exc
+
+
+def load_graphs(book: DataBook, doc_iri: str, only: list[str] = ()) -> tuple[ox.Store, dict[str, str]]:
+    """A store with each RDF block in the graph its ``databook:graph`` names, or else ``<doc>#<id>``.
+
+    The default graph holds all of them merged. Oxigraph can make that union itself,
+    but it then counts a triple once for each graph that has it.
+
+    Samples are left out unless ``only`` names them. A block that does not parse is
+    an error, because a query on part of the data could give a wrong answer.
+    """
+    blocks = {i: s for i, s in zip(segment_iris(book, doc_iri), book.segments) if isinstance(s, BlockSegment)}
+    if only:
+        ids = {s.id for s in blocks.values()}
+        for block_id in only:
+            if block_id not in ids:
+                raise CommandError(f"no block with id '{block_id}'")
+        chosen = {i: s for i, s in blocks.items() if s.id in only}
+        other = [s for s in chosen.values() if s.lang.lower() not in RDF_LANGUAGES]
+        if other:
+            raise CommandError(f"block '{other[0].id}' has label '{other[0].lang}', which is not RDF")
+    else:
+        chosen = {i: s for i, s in blocks.items() if s.lang.lower() in RDF_LANGUAGES and not s.is_sample}
+
+    store, prefixes = ox.Store(), {}
+    for iri, block in chosen.items():
+        graph = block.meta.get("graph")
+        try:
+            quads, declared = parse_rdf(block.source, RDF_LANGUAGES[block.lang.lower()], doc_iri)
+        except SyntaxError as exc:
+            raise CommandError(f"E_BLOCK_PARSE: block '{block.id or iri}' is not valid {block.lang}: {exc}", 1) from exc
+        named = in_graph(quads, ox.NamedNode(graph if is_absolute_iri(graph) else iri))
+        store.extend([*named, *(ox.Quad(q.subject, q.predicate, q.object) for q in quads)])
+        prefixes = {**declared, **prefixes}
+    return store, prefixes
+
+
+def as_markdown(results: str) -> str:
+    try:
+        return convert(results, "sparql-results", "markdown").content + "\n"
+    except ConversionError as exc:
+        raise CommandError(f"cannot make a table: {exc}", 1) from exc

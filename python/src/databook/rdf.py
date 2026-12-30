@@ -257,9 +257,10 @@ def _turtle(triples: list[ox.Triple]) -> str:
 def _string(text: str) -> str:
     escaped = text.replace("\\", "\\\\").replace("\r", "\\r")
     if "\n" in escaped:
-        escaped = escaped.replace('"""', '\\"\\"\\"')
+        # The last quote first, or the escape of a final """ is escaped again.
         if escaped.endswith('"'):
             escaped = escaped.removesuffix('"') + '\\"'
+        escaped = escaped.replace('"""', '\\"\\"\\"')
         return f'"""{escaped}"""'
     return '"' + escaped.replace('"', '\\"') + '"'
 

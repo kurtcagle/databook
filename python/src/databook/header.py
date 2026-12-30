@@ -136,8 +136,9 @@ def _walk(subject: str, holder, parent: str, out: list[str]) -> None:
                 if item != "":
                     out.append(f"<{subject}> <{prop.path}> {_term(item, prop)} .")
                 continue
-            fragment = prop.key.removesuffix("[]").replace(".", "-") + (f"-{index}" if repeats else "")
-            child = f"{subject.removesuffix('#')}#{fragment}"
+            # An IRI has at most one "#", so a part of a part goes on with "-".
+            joint = "" if subject.endswith("#") else "-" if "#" in subject else "#"
+            child = f"{subject}{joint}{name}" + (f"-{index}" if repeats else "")
             out.append(f"<{subject}> <{prop.path}> <{child}> .")
             out += [f"<{child}> a <{cls}> ." for cls in _shapes().classes.get(prop.node, [])]
             _walk(child, item, prop.key, out)

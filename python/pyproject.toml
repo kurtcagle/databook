@@ -25,10 +25,13 @@ dependencies = [
 
 [project.optional-dependencies]
 validate = ["pyshacl>=0.30", "rdflib>=7.0"]
-test = ["databook[validate]", "pytest>=8.0"]
+# Version 1 has no mcp.server.mcpserver, and 2.4 needs Python 3.11.
+mcp = ["databook[validate]", "mcp>=2.3,<3"]
+test = ["databook[mcp]", "pytest>=8.0"]
 
 [project.scripts]
 databook = "databook.cli:main"
+databook-mcp = "databook.mcp_server:main"
 
 [project.urls]
 Repository = "https://github.com/kurtcagle/databook"

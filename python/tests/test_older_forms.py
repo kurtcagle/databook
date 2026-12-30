@@ -7,7 +7,7 @@ import pytest
 
 from databook import parse
 from databook.blocks import read_blocks
-from databook.commands.migrate import current_form, reading
+from databook.rewrite import current_form, reading
 from databook.document import DataBookParseError
 
 from .helpers import CONFORMANCE, FENCE, ROOT, databook

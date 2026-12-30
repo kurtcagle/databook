@@ -207,7 +207,8 @@ export function toTurtle(quads) {
 function turtleString(text) {
   let escaped = text.replaceAll('\\', '\\\\').replaceAll('\r', '\\r');
   if (!escaped.includes('\n')) return `"${escaped.replaceAll('"', '\\"')}"`;
-  escaped = escaped.replaceAll('"""', '\\"\\"\\"').replace(/"$/, '\\"');
+  // The last quote first, or the escape of a final """ is escaped again.
+  escaped = escaped.replace(/"$/, '\\"').replaceAll('"""', '\\"\\"\\"');
   return `"""${escaped}"""`;
 }
 

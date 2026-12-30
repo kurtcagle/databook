@@ -72,6 +72,17 @@ option changes.
   `land`). It reads the older forms in full. Not published yet.
 - **Added:** `from-markdown`, the new name for `ingest`, in the Python CLI. The
   old name works too.
+- **Added:** `databook-mcp`, an MCP server with ten tools for the DataBook files
+  in one folder. It runs on your own computer, stores nothing in a dataset, and
+  opens nothing outside the folder. See [its section](python/README.md#the-mcp-server).
+
+### Both
+
+- **Fixed:** a text that ends in three quotes came back from Turtle with a
+  backslash in it.
+- **Fixed:** `validate --header`: a part of a part of the header, such as an entry
+  in `process.inputs`, had an IRI with two `#`, so a report about one could not be
+  read. It is now `<id>#process-inputs-0`. `push` sends the same IRIs.
 
 ### CLI
 
