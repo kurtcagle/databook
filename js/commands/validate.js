@@ -16,10 +16,11 @@ import { readFileSync, writeFileSync, unlinkSync }              from 'fs';
 import { resolve, basename, join }                              from 'path';
 import { tmpdir }                                                from 'os';
 import { execFileSync }                                          from 'child_process';
-import crypto                                                    from 'crypto';
 import { writeOutput, atomicWriteEncoded, resolveEncoding }      from '../lib/encoding.js';
 import { loadDataBookFile, blockPayload, PUSHABLE_LABELS }       from '../lib/parser.js';
-import { renderBlock, fileIri } from '../lib/writer.js';
+import { fileIri }                                               from '../lib/writer.js';
+import { wrapResult }                                            from '../lib/wrap.js';
+import { convert }                                               from '../lib/convert.js';
 import { resolveAuth }                                           from '../lib/auth.js';
 import { resolveServer, LOCALHOST_FUSEKI, datasetToEndpoints }   from '../lib/serverConfig.js';
 import { sparqlQuery, checkResponse }                             from '../lib/gsp.js';
@@ -137,7 +138,9 @@ export async function runValidate(source, opts) {
       log(`[validate] Shapes: ${shapesRef}`);
     }
 
-    dataText = dataBlocks.map(b => blockPayload(b)).join('\n');
+    // The engine reads one Turtle file, so the other formats are converted.
+    dataText = (await Promise.all(dataBlocks.map(async b => ['trig', 'json-ld'].includes(b.label)
+      ? (await convert(blockPayload(b), b.label, 'turtle')).content : blockPayload(b)))).join('\n');
 
     if (dryRun) {
       log(`[validate] Would validate ${dataBlocks.length} block(s) against ${shapesRef}`);
@@ -260,62 +263,21 @@ async function executeRemoteValidation(dataText, shapesText, endpoint, formatOpt
 // ─── Wrapped DataBook generation ──────────────────────────────────────────────
 
 function buildWrappedDataBook({ source, fm, shapesRef, reportText, formatOpt, hasViolation }) {
-  const now      = new Date();
-  const isoDate  = now.toISOString().slice(0, 10);
-  const isoTs    = now.toISOString().replace(/\.\d+Z$/, 'Z');
-  const slug     = crypto.randomBytes(4).toString('hex');
-  const id       = `urn:databook:shacl-report:${slug}`;
-  const status   = hasViolation ? 'VIOLATION' : 'CONFORMS';
-  const title    = `SHACL Report — ${fm.title ?? basename(source)} (${status})`;
-  const blockLabel = formatOpt === 'json-ld' ? 'json-ld' : 'turtle';
-
-  const frontmatter = [
-    '---',
-    `id: ${id}`,
-    `title: "${title.replace(/"/g, '\\"')}"`,
-    'type: databook',
-    'version: 1.0.0',
-    `created: ${isoDate}`,
-    '',
-    'author:',
-    `  - name: ${fm.author?.[0]?.name ?? 'Kurt Cagle'}`,
-    `    iri: ${fm.author?.[0]?.iri ?? 'https://holongraph.com/people/kurt-cagle'}`,
-    '    role: orchestrator',
-    '  - name: Chloe Shannon',
-    '    iri: https://holongraph.com/people/chloe-shannon',
-    '    role: transformer',
-    '',
-    'process:',
-    '  transformer: "databook validate"',
-    '  transformer_type: service',
-    '  transformer_iri: urn:shacl:local',
-    '  inputs:',
-    `    - iri: ${fileIri(resolve(source))}`,
-    '      role: primary',
-    `      description: "Source DataBook: ${fm.title ?? basename(source)}"`,
-    `    - iri: ${shapesRef.includes('://') ? shapesRef : fileIri(resolve(shapesRef.split('#')[0]))}`,
-    '      role: constraint',
-    `      description: "SHACL shapes: ${shapesRef}"`,
-    `  timestamp: ${isoTs}`,
-    '  agent:',
-    '    name: Chloe Shannon',
-    '    iri: https://holongraph.com/people/chloe-shannon',
-    '    role: transformer',
-    '---',
-  ].join('\n');
-
-  const body = [
-    '',
-    `## SHACL Validation Report`,
-    '',
-    `Status: **${status}**`,
-    `Validated: \`${source}\` against \`${shapesRef}\` on ${isoDate}.`,
-    '',
-    renderBlock({ id: 'shacl-report', label: blockLabel, content: reportText.trimEnd() }),
-    '',
-  ].join('\n');
-
-  return frontmatter + '\n' + body;
+  const status = hasViolation ? 'VIOLATION' : 'CONFORMS';
+  return wrapResult({
+    kind: 'shacl-report', command: 'validate', sourceFm: fm, service: 'urn:shacl:local',
+    title: `SHACL Report — ${fm.title ?? basename(source)} (${status})`,
+    inputs: [
+      { iri: fileIri(resolve(source)), role: 'primary', description: `Source DataBook: ${fm.title ?? basename(source)}` },
+      {
+        iri: shapesRef.includes('://') ? shapesRef : fileIri(resolve(shapesRef.split('#')[0])),
+        role: 'constraint', description: `SHACL shapes: ${shapesRef}`,
+      },
+    ],
+    heading: 'SHACL Validation Report',
+    text: [`Status: **${status}**`, `Validated: \`${source}\` against \`${shapesRef}\` on ${new Date().toISOString().slice(0, 10)}.`],
+    block: { id: 'shacl-report', label: formatOpt === 'json-ld' ? 'json-ld' : 'turtle', content: reportText },
+  });
 }
 
 // ─── Utilities ────────────────────────────────────────────────────────────────

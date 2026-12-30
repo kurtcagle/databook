@@ -365,7 +365,7 @@ function overwriteBlock(lines, blockId, blockLines, proseLines, db, quiet) {
     );
   }
 
-  return [...before, ...insert, '', ...after].join('\n');
+  return [...before, ...insert, ...(after[0]?.trim() ? [''] : []), ...after].join('\n');
 }
 
 // ─── Utilities ────────────────────────────────────────────────────────────────

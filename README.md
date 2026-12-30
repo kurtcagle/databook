@@ -12,8 +12,9 @@ Namespace: `https://w3id.org/databook/ns#`
 | [`schema/`](schema/) | SHACL shapes for the header and for the document model, profiles, the build vocabulary |
 | [`contract/`](contract/) | The list of commands and options that every DataBook CLI follows |
 | [`conformance/`](conformance/) | The shared test set: DataBooks, and what a reader has to make of each |
-| [`js/`](js/) | The Node.js CLI |
+| [`js/`](js/) | The JavaScript library and the Node.js CLI |
 | [`python/`](python/) | The Python library and CLI |
+| [`web/`](web/) | The JavaScript library as one file for web pages, and the page of `databook view` |
 | [`docs/`](docs/) | A page for each command, and installation |
 | [`examples/`](examples/) | DataBooks to start from |
 | [`viewer/`](viewer/) | A browser extension that shows a DataBook as a formatted page |
@@ -45,6 +46,19 @@ A guide to the YAML Front Matter and data block properties for databooks is avai
 ---
 
 ## Commands
+
+[`docs/commands`](docs/commands/README.md) has a page for each command. New in version 2:
+
+| Command | What it does |
+|---|---|
+| [`view`](docs/commands/view.md) | Open a DataBook in the web browser as a formatted page |
+| [`query`](docs/commands/query.md) | Run a SPARQL query on a DataBook's own data, with no server |
+| [`to-rdf`](docs/commands/to-rdf.md), [`from-rdf`](docs/commands/from-rdf.md) | A whole document as RDF, and back |
+| [`format`](docs/commands/format.md), [`migrate`](docs/commands/migrate.md) | Rewrite a file in canonical form, or only its older parts |
+| [`store`](docs/commands/store.md), [`render`](docs/commands/render.md), [`sequence`](docs/commands/sequence.md), [`land`](docs/commands/land.md) | Keep documents and land their data through HolonBridge |
+
+`ingest` is now called [`from-markdown`](docs/commands/from-markdown.md). The old name still works.
+
 
 ### `databook head` — Inspect a DataBook
 
@@ -302,8 +316,30 @@ The CLI reads every form a DataBook has been written in, in full: block ids insi
 
 It writes the current form only: plain `---` frontmatter, and annotations above the fence.
 
-- **To convert a file:** `node js/scripts/modernise.mjs FILE...`, or `--check` to list the files that would change. This is optional. Each result is read back and compared before it is saved.
+- **To convert a file:** [`databook migrate FILE...`](docs/commands/migrate.md), or `--check` to list the files that would change. This is optional. Each result is read back and compared before it is saved.
 - **To exchange files with an old copy of the CLI:** copies from before 19 May 2026 cannot read ids above the fence. Set `DATABOOK_BLOCK_STYLE=inline` to write them inside it. HolonBridge cannot read those, so leave it unset otherwise.
+
+---
+
+## JavaScript library
+
+The reader and writer that the CLI uses need no Node.js API, so they work in a web page too.
+
+```js
+import { parse, toRdf, toTurtle, fromRdf } from 'databook-cli';   // Node.js, or a bundler
+import { parse } from './web/databook.mjs';                       // a web page, with nothing to install
+
+const book = parse(text);
+book.frontmatter.title;
+book.blocks.map(block => [block.id, block.lang]);
+book.render();                              // canonical form
+
+const { quads } = toRdf(book);              // header, prose and blocks, in order
+toTurtle(quads);
+fromRdf(quads).render() === book.render();  // true
+```
+
+`parse` refuses a fence that is never closed, two blocks with one id, and a header that is not valid YAML. The error's `code` says which: `unterminated-fence`, `duplicate-id` or `bad-frontmatter`. The quads are plain RDF/JS terms, so N3.js, Oxigraph and other libraries can take them.
 
 ---
 
@@ -334,7 +370,8 @@ Any payload reference uses the form `{document}#{block-id}`:
 | `commander` | CLI argument parsing |
 | `js-yaml` | YAML frontmatter parsing |
 | `@iarna/toml` | `processors.toml` parsing |
-| `n3` | Turtle parsing for stats; process DataBook catalogue parsing |
+| `n3` | Parsing and writing Turtle and TriG |
+| `oxigraph` | SPARQL in memory, and parsing every RDF format |
 
 Requires **Node.js ≥ 18** for native `fetch`.
 

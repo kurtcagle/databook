@@ -23,6 +23,7 @@ import { Parser as N3Parser, Writer as N3Writer, Store } from 'n3';
 import { spawnSync } from 'child_process';
 import yaml from 'js-yaml';
 import { getProcessor } from './config.js';
+import { declaredPrefixes } from './documents.js';
 
 const require = createRequire(import.meta.url);
 const jsonld  = require('jsonld');
@@ -42,6 +43,7 @@ const FORMAT_ALIASES = {
   'jsonld':         'json-ld',
   'json-ld':        'json-ld',
   'jsonld-compact': 'json-ld-compact',
+  'json-ld-compact': 'json-ld-compact',
   'yamlld':         'yaml-ld',
   'yaml-ld':        'yaml-ld',
   'rdfxml':         'xml-rdf',
@@ -207,7 +209,10 @@ async function rdfToN3Format(content, inputLabel, targetFmt, baseIri) {
     'trig':     'TriG',
   }[targetFmt];
 
-  const result = await storeToString(store, n3Format, baseIri);
+  if (targetFmt !== 'trig' && [...store].some(q => q.graph.termType !== 'DefaultGraph')) {
+    throw new Error(`the block has named graphs, which ${targetFmt} cannot hold; use trig or json-ld`);
+  }
+  const result = await storeToString(store, n3Format, declaredPrefixes(content));
   return {
     content: result,
     label:   labelForFormat(targetFmt),
@@ -219,7 +224,7 @@ async function rdfToN3Format(content, inputLabel, targetFmt, baseIri) {
 
 async function rdfToJsonLd(content, inputLabel, compact, baseIri) {
   const store = await parseRdfToStore(content, inputLabel, baseIri);
-  const nquads = await storeToString(store, 'N-Quads', baseIri);
+  const nquads = await storeToString(store, 'N-Quads');
 
   // Parse N-Quads into JSON-LD RDF dataset then convert to JSON-LD
   const doc = await jsonld.fromRDF(nquads, { format: 'application/n-quads' });
@@ -227,7 +232,7 @@ async function rdfToJsonLd(content, inputLabel, compact, baseIri) {
   let output;
   if (compact) {
     // Compact with a minimal context derived from prefixes in source
-    const prefixes = extractPrefixes(content);
+    const prefixes = declaredPrefixes(content);
     const context = Object.fromEntries(
       Object.entries(prefixes).filter(([k]) => k)  // skip empty prefix
     );
@@ -501,10 +506,9 @@ async function parseRdfToStore(content, inputLabel, baseIri = 'https://example.o
   });
 }
 
-async function storeToString(store, format, baseIri = 'https://example.org/') {
+async function storeToString(store, format, prefixes = {}) {
   return new Promise((resolve, reject) => {
-    const chunks = [];
-    const writer = new N3Writer({ format, baseIRI: baseIri });
+    const writer = new N3Writer({ format, prefixes });
     writer.addQuads([...store]);
     writer.end((err, result) => {
       if (err) reject(err);
@@ -540,16 +544,6 @@ function termToString(term, forCsv = false) {
     return val;
   }
   return String(term);
-}
-
-function extractPrefixes(turtleContent) {
-  const prefixes = {};
-  const re = /^@prefix\s+(\w*):\s*<([^>]+)>\s*\./gm;
-  let m;
-  while ((m = re.exec(turtleContent)) !== null) {
-    prefixes[m[1]] = m[2];
-  }
-  return prefixes;
 }
 
 // ─── String escaping ──────────────────────────────────────────────────────────

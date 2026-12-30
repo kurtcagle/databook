@@ -22,6 +22,7 @@ import yaml from 'js-yaml';
 import { convert, resolveFormat } from '../lib/convert.js';
 import { writeOutput, resolveEncoding }   from '../lib/encoding.js';
 import { fetchDatabook, parseSourceRef, loadRegistry } from '../lib/fetchDatabook.js';
+import { NOT_CLOSED, SAXON_CLOSED, checkShapes, checkTransform, checkXml, closedQuery } from '../lib/closed.js';
 
 // Canonical processor IRIs — used by single-op mode (no explicit build:processorRef on stage)
 const CANONICAL_PROCESSOR_IRIS = {
@@ -93,6 +94,7 @@ export async function runProcess(sourceArg, opts) {
     output: outputPath,
     encoding: encOpt,       // ← FIX: was missing from destructure
     force = false,
+    closed = false,
     dryRun = false,
     verbose = false,
     quiet = false,
@@ -162,6 +164,8 @@ export async function runProcess(sourceArg, opts) {
     return;
   }
 
+  if (!closed && !quiet) process.stderr.write(NOT_CLOSED);
+
   // ── Execute stages ─────────────────────────────────────────────────────
   const stageOutputs = {};  // outputBlock → RDF turtle content
 
@@ -172,7 +176,7 @@ export async function runProcess(sourceArg, opts) {
     const inputContent = resolveStageInput(stage, sourceDb, stageOutputs, processFile ? loadDataBookFile(processFile) : null);
 
     // Resolve payload (query, shapes, stylesheet, etc.)
-    const payload = await resolvePayload(stage, processFile, sourceDb);
+    const payload = await resolvePayload(stage, processFile, sourceDb, closed);
     if (!payload && ['sparql', 'shacl', 'xslt', 'xquery'].includes(stage.processorType)) {
       die(`E_PAYLOAD_NOT_FOUND: no payload resolved for stage '${stage.id}'`, 1);
     }
@@ -190,7 +194,7 @@ export async function runProcess(sourceArg, opts) {
 
     // Execute
     try {
-      const output = await executeStage(stage, inputContent, finalPayload, tempDir, verbose);
+      const output = await executeStage(stage, inputContent, finalPayload, tempDir, verbose, closed);
       stageOutputs[stage.outputBlock] = output;
       if (verbose) log(`[process] Stage complete → block '${stage.outputBlock}'`);
     } catch (e) {
@@ -388,7 +392,16 @@ function topologicalSort(stageMap, rootIri, targetIris = []) {
 
 // ─── Stage execution ───────────────────────────────────────────────────────
 
-async function executeStage(stage, inputContent, payload, tempDir, verbose) {
+async function executeStage(stage, inputContent, payload, tempDir, verbose, closed) {
+  if (closed) {
+    switch (stage.processorType) {
+      case 'sparql': return closedQuery(inputContent ?? '', payload);
+      case 'shacl':  checkShapes(payload); break;
+      case 'xslt':
+      case 'xquery': checkTransform(payload, `the ${stage.processorType === 'xslt' ? 'stylesheet' : 'query'}`); checkXml(inputContent ?? '', 'the input'); break;
+      default:       throw new Error(`E_CLOSED: --closed does not run ${stage.processorType}, which reads files by design`);
+    }
+  }
   const processorIri = stage.processorIri
     ?? CANONICAL_PROCESSOR_IRIS[stage.processorType]
     ?? null;
@@ -397,8 +410,8 @@ async function executeStage(stage, inputContent, payload, tempDir, verbose) {
   switch (stage.processorType) {
     case 'sparql':          return executeJenaSparql(stage, inputContent, payload, config, tempDir, verbose);
     case 'shacl':           return executeJenaShacl(stage, inputContent, payload, config, tempDir, verbose);
-    case 'xslt':            return executeSaxon(stage, inputContent, payload, config, tempDir, verbose, 'xslt');
-    case 'xquery':          return executeSaxon(stage, inputContent, payload, config, tempDir, verbose, 'xquery');
+    case 'xslt':            return executeSaxon(stage, inputContent, payload, config, tempDir, verbose, 'xslt', closed);
+    case 'xquery':          return executeSaxon(stage, inputContent, payload, config, tempDir, verbose, 'xquery', closed);
     case 'sparql-anything': return executeSparqlAnything(stage, inputContent, payload, config, tempDir, verbose);
     default:
       throw new Error(`E_PROC_NOT_CONFIGURED: unknown processorType '${stage.processorType}'`);
@@ -475,7 +488,7 @@ async function executeJenaShacl(stage, inputContent, shapes, config, tempDir, ve
   return spawnCapture(config.command, args, config);
 }
 
-async function executeSaxon(stage, inputContent, payload, config, tempDir, verbose, mode) {
+async function executeSaxon(stage, inputContent, payload, config, tempDir, verbose, mode, closed) {
   if (!config?.jar) {
     throw new Error(
       `E_PROC_NOT_CONFIGURED: no processors.toml entry for Saxon ${mode}.\n` +
@@ -495,8 +508,8 @@ async function executeSaxon(stage, inputContent, payload, config, tempDir, verbo
 
   const jvmFlags = (config.jvm_flags ?? '-Xmx2g').split(/\s+/).filter(Boolean);
   const saxonArgs = mode === 'xslt'
-    ? ['-jar', config.jar, `-s:${inputFile}`, `-xsl:${payloadFile}`, `-o:${outputFile}`]
-    : ['-jar', config.jar, `-q:${payloadFile}`, `-s:${inputFile}`, `-o:${outputFile}`];
+    ? ['-jar', config.jar, `-s:${inputFile}`, `-xsl:${payloadFile}`, `-o:${outputFile}`, ...(closed ? SAXON_CLOSED : [])]
+    : ['-jar', config.jar, `-q:${payloadFile}`, `-s:${inputFile}`, `-o:${outputFile}`, ...(closed ? SAXON_CLOSED : [])];
   const args = [...jvmFlags, ...saxonArgs];
 
   if (verbose) log(`[process]   Saxon: java ${args.join(' ')}`);
@@ -607,13 +620,14 @@ function resolveStageInput(stage, sourceDb, stageOutputs, processDb) {
   return '';
 }
 
-async function resolvePayload(stage, processFileP, sourceDb) {
+async function resolvePayload(stage, processFileP, sourceDb, closed) {
   if (!stage.payloadRef && !stage.shapesRef) return null;
 
   const ref = stage.shapesRef ?? stage.payloadRef;
 
   const cleanRef = ref.startsWith('<') ? ref.slice(1, -1) : ref;
 
+  if (closed && !cleanRef.startsWith('#')) die(`E_CLOSED: stage '${stage.id}' takes its payload from ${cleanRef}, and --closed allows only a block of the process DataBook`, 1);
   const contextDb = processFileP ? loadDataBookFile(processFileP) : null;
 
   try {

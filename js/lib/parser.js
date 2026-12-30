@@ -32,13 +32,12 @@ const noted = new Set();
  */
 export function setLegacyNotes(on) { legacyNotes = on; }
 
-function noteLegacy(db) {
-  if (!legacyNotes || db.legacy.length === 0) return;
-  const name = db.filePath ?? 'input';
-  if (noted.has(name)) return;
+/** Say once per file which older forms it uses. */
+export function noteOlderForms(name, forms) {
+  if (!legacyNotes || forms.length === 0 || noted.has(name)) return;
   noted.add(name);
   process.stderr.write(
-    `warn: W_OLDER_FORM: ${name} has ${db.legacy.map(f => LEGACY_FORMS[f]).join(' and ')}. ` +
+    `warn: W_OLDER_FORM: ${name} has ${forms.map(f => LEGACY_FORMS[f]).join(' and ')}. ` +
     `It is read in full; other tools may miss these.\n`
   );
 }
@@ -52,7 +51,7 @@ function noteLegacy(db) {
  */
 export function parseDataBook(content, filePath = null) {
   const db = core.parseDataBook(content, filePath);
-  if (db) noteLegacy(db);
+  if (db) noteOlderForms(db.filePath ?? 'input', db.legacy);
   return db;
 }
 

@@ -1,6 +1,6 @@
 """Put the files that the repository shares with the Node.js CLI into the package.
 
-They are kept once, in ``contract/`` and ``schema/``, and a build copies them in. A
+They are kept once, in ``contract/``, ``schema/`` and ``web/``, and a build copies them in. A
 build from a source distribution finds them already there.
 """
 
@@ -13,6 +13,7 @@ SHARED = {
     "schema/holon-databook-header.shacl.ttl": "schema/holon-databook-header.shacl.ttl",
     "schema/databook-document.shacl.ttl": "schema/databook-document.shacl.ttl",
     "schema/profiles": "schema/profiles",
+    "web": "web",
 }
 
 

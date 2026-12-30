@@ -1,0 +1,2 @@
+PREFIX ex: <https://example.org/ns#>
+CONSTRUCT { ?p ex:residentOf ?l } WHERE { ?p ex:lives ?l }

@@ -50,7 +50,7 @@ export async function runFetch(source, opts) {
     server: serverName,
     auth: authOpt,
     timeout: timeoutOpt,
-    noCache = false,
+    cache = true,
     verbose = false,
     encoding: encOpt,
   } = opts;
@@ -72,7 +72,7 @@ export async function runFetch(source, opts) {
     auth,
     blockId:   blockIdOpt ?? null,
     verifyId,
-    noCache,
+    noCache: !cache,
     timeoutMs: timeoutOpt ? parseInt(timeoutOpt, 10) : undefined,
   });
 

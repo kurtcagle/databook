@@ -13,13 +13,11 @@ from databook.cli import NO_EFFECT
 from .helpers import ROOT, databook
 
 RAW = yaml.safe_load((ROOT / "contract/commands.yaml").read_text("utf-8"))
-MINE = {n: c for n, c in {**RAW["commands"], **RAW["planned"]}.items() if "python" in c["clis"]}
+MINE = {n: c for n, c in RAW["commands"].items() if "python" in c["clis"]}
 
 
 def test_every_command_in_the_contract_is_here():
-    commands = contract.load().commands
-    renamed = {old: entry["to"] for old, entry in RAW["renamed"].items()}
-    assert sorted(commands) == sorted(renamed.get(n, n) for n in MINE)
+    assert sorted(contract.load().commands) == sorted(MINE)
     for name, entry in MINE.items():
         command = contract.load().find(name)
         module = importlib.import_module(f"databook.commands.{command.name.replace('-', '_')}")

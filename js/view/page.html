@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-SCRIPT_HASH' blob: 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DataBook</title>
+<style>STYLE</style>
+</head>
+<body>
+<header>
+<span id="file-name"></span>
+<button type="button" id="header-button" aria-expanded="false" aria-controls="header-panel" hidden>Show header</button>
+</header>
+<nav aria-label="Contents"></nav>
+<div id="document">
+<section id="header-panel" aria-label="Header" hidden></section>
+<main></main>
+</div>
+<script type="application/json" id="databook-data">{}</script>
+<script type="module">SCRIPT</script>
+</body>
+</html>

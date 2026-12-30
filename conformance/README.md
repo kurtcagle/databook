@@ -46,17 +46,13 @@ the graph they were made from.
 
 `cases.json` is a list of commands to run in a copy of `commands/input/`, with the
 exit code, the output and any file each one writes. A dry run also has what it
-says on stderr, without `W_OLDER_FORM` notes. Every answer was recorded from
-1.5.0. Where the output has changed since on purpose, `changed` has the 1.5.0
-output and the reason. Nothing here needs a network or a server.
+says on stderr, without `W_OLDER_FORM` notes. A case with no
+`since` was recorded from 1.5.0. Where its output has changed since on purpose,
+`changed` has the 1.5.0 output and the reason. A case with `since` is for a command
+or option that came later. With `"compare": "graph"`, compare the output as RDF and
+not as text. Nothing here needs a network or a server.
 
 ## `older-forms/` and `read-by-1.5.0.json`
 
 DataBooks written before the current form, and what 1.5.0 read from each. An
 implementation must read at least as much. Leave the files in their old form.
-
-## Known gaps
-
-A list in each implementation's tests names the cases it doesn't meet yet. For
-JavaScript that is `KNOWN_GAPS` in `js/test/conformance.test.mjs`. A case that
-starts to pass fails the test until it comes off the list.

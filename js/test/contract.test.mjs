@@ -39,12 +39,14 @@ for (const [name, c] of Object.entries(contract.commands)) {
   });
 }
 
-test('every entry has a known group and language, and planned names are new', () => {
-  for (const [name, c] of [...Object.entries(contract.commands), ...Object.entries(contract.planned)]) {
+test('every entry has a known group and language, and old names still work', () => {
+  for (const [name, c] of Object.entries(contract.commands)) {
     assert.ok(contract.groups[c.group], `${name}: ${c.group}`);
     assert.ok(c.summary && c.clis.every(l => ['js', 'python'].includes(l)), name);
   }
-  assert.deepEqual(Object.keys(contract.planned).filter(n => contract.commands[n]), []);
+  for (const [old, { to }] of Object.entries(contract.renamed)) {
+    assert.ok(program.commands.find(c => c.name() === to).aliases().includes(old), old);
+  }
 });
 
 test('the command pages are up to date', () => {

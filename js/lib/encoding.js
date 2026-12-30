@@ -10,9 +10,7 @@
  * Internal temp files used by Jena/Saxon invocations always stay UTF-8.
  */
 
-import { writeFileSync, mkdtempSync, renameSync } from 'fs';
-import { tmpdir } from 'os';
-import { join } from 'path';
+import { existsSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'fs';
 
 const UTF8_BOM  = Buffer.from([0xEF, 0xBB, 0xBF]);
 const UTF16_BOM = Buffer.from([0xFF, 0xFE]);
@@ -95,12 +93,19 @@ export function writeOutput(filePath, content, encoding = 'utf8') {
 }
 
 /**
- * Atomic write — write to temp then rename, preserving encoding.
- * Used by pull for in-place DataBook block replacement.
+ * Write to a file by way of a new one beside it, so that an error part-way
+ * leaves the old file whole. "-" is stdout.
  */
 export function atomicWriteEncoded(targetPath, content, encoding) {
-  const tmpDir  = mkdtempSync(join(tmpdir(), 'databook-enc-'));
-  const tmpFile = join(tmpDir, 'out.tmp');
-  writeEncoded(tmpFile, content, encoding);
-  renameSync(tmpFile, targetPath);
+  if (targetPath === '-') { writeEncodedStdout(content, encoding); return; }
+  const target = existsSync(targetPath) ? realpathSync(targetPath) : targetPath;
+  if (existsSync(target) && !statSync(target).isFile()) { writeEncoded(target, content, encoding); return; }
+  const temp = `${target}.${process.pid}.tmp`;
+  try {
+    writeFileSync(temp, encodeContent(content, encoding), existsSync(target) ? { mode: statSync(target).mode } : {});
+    renameSync(temp, target);
+  } catch (e) {
+    rmSync(temp, { force: true });
+    throw e;
+  }
 }

@@ -1,0 +1,2 @@
+PREFIX ex: <https://example.org/ns#>
+SELECT ?place WHERE { ?place a ex:Place }

@@ -47,7 +47,7 @@ export async function runDelete(filePath, opts) {
     ?? LOCALHOST_FUSEKI.endpoint;
 
   let gspEndpoint;
-  try       { gspEndpoint = inferGspEndpoint(sparqlEndpoint); }
+  try       { gspEndpoint = (endpointOpt ? null : serverCfg?.gsp) ?? inferGspEndpoint(sparqlEndpoint); }
   catch (e) { die(e.message, 2); }
 
   const updateEndpoint = inferUpdateEndpoint(sparqlEndpoint);

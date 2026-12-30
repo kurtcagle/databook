@@ -201,19 +201,18 @@ class Contract:
 def load() -> Contract:
     """The commands that this CLI has: those that list ``python``, under their new names."""
     raw = yaml.safe_load(data.path("commands.yaml").read_text("utf-8"))
-    renamed = {old: entry["to"] for old, entry in raw["renamed"].items()}
+    old_names = {entry["to"]: old for old, entry in raw["renamed"].items()}
     commands = {}
-    for name, entry in {**raw["commands"], **raw["planned"]}.items():
+    for name, entry in raw["commands"].items():
         if "python" not in entry["clis"]:
             continue
-        new = renamed.get(name, name)
-        commands[new] = Command(
-            new,
+        commands[name] = Command(
+            name,
             entry["summary"],
             entry["group"],
             entry.get("arguments", []),
             [Option(**o) for o in entry.get("options", [])],
             entry.get("exit_codes", {}),
-            name if new != name else None,
+            old_names.get(name),
         )
     return Contract(raw["contract"], commands, raw["groups"], raw["exit_codes"])

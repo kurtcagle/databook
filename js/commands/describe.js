@@ -14,10 +14,10 @@
  */
 
 import { resolve, basename }                                   from 'path';
-import crypto                                                  from 'crypto';
 import { writeOutput, atomicWriteEncoded, resolveEncoding }    from '../lib/encoding.js';
 import { loadDataBookFile }                                    from '../lib/parser.js';
-import { renderBlock, fileIri } from '../lib/writer.js';
+import { fileIri }                                             from '../lib/writer.js';
+import { wrapResult }                                          from '../lib/wrap.js';
 import { getDefaultEndpoint }                                  from '../lib/config.js';
 import { resolveAuth }                                         from '../lib/auth.js';
 import { resolveServer, listServers, LOCALHOST_FUSEKI, datasetToEndpoints } from '../lib/serverConfig.js';
@@ -131,82 +131,32 @@ export async function runDescribe(file, opts) {
 // ─── Wrapped DataBook generation ──────────────────────────────────────────────
 
 function buildWrappedDataBook({ file, sourceFm, sparqlEndpoint, iris, graphOpt, resultBody, formatOpt }) {
-  const now      = new Date();
-  const isoDate  = now.toISOString().slice(0, 10);
-  const isoTs    = now.toISOString().replace(/\.\d+Z$/, 'Z');
-  const slug     = crypto.randomBytes(4).toString('hex');
-  const id       = `urn:databook:describe-result:${slug}`;
-
-  // One block per IRI; if only one IRI, single block; if multiple, one block
-  // for the merged result (Phase 2 will split per IRI when shapes are available).
-  const blockLabel = formatOpt === 'trig'    ? 'trig'
-                   : formatOpt === 'json-ld' ? 'json-ld'
-                   : 'turtle';
-
-  const title = iris.length === 1
-    ? `Describe — ${localName(iris[0])}`
-    : `Describe — ${iris.length} resources`;
-
-  const sourceRef = file
-    ? fileIri(resolve(file))
-    : `urn:input:none`;
-
-  const frontmatter = [
-    '---',
-    `id: ${id}`,
-    `title: "${title.replace(/"/g, '\\"')}"`,
-    'type: databook',
-    'version: 1.0.0',
-    `created: ${isoDate}`,
-    '',
-    'author:',
-    `  - name: ${sourceFm.author?.[0]?.name ?? 'Kurt Cagle'}`,
-    `    iri: ${sourceFm.author?.[0]?.iri ?? 'https://holongraph.com/people/kurt-cagle'}`,
-    '    role: orchestrator',
-    '  - name: Chloe Shannon',
-    '    iri: https://holongraph.com/people/chloe-shannon',
-    '    role: transformer',
-    '',
-    'graph:',
-    `  namespace: ${sourceFm.graph?.namespace ?? sourceFm.domain ?? `${id}#`}`,
-    `  named_graph: ${id}#describe-result`,
-    '  rdf_version: "1.1"',
-    '',
-    'describe:',
-    `  iris:`,
-    ...iris.map(i => `    - ${i}`),
-    ...(graphOpt ? [`  graph: ${graphOpt}`] : []),
-    '',
-    'process:',
-    '  transformer: "databook describe"',
-    '  transformer_type: service',
-    `  transformer_iri: ${sparqlEndpoint}`,
-    '  inputs:',
-    `    - iri: ${sourceRef}`,
-    '      role: context',
-    `      description: "${file ? `Source DataBook: ${sourceFm.title ?? basename(file)}` : 'No source DataBook'}"`,
-    `  timestamp: ${isoTs}`,
-    '  agent:',
-    '    name: Chloe Shannon',
-    '    iri: https://holongraph.com/people/chloe-shannon',
-    '    role: transformer',
-    '---',
-  ].join('\n');
-
-  const body = [
-    '',
-    `## Describe Result`,
-    '',
-    iris.length === 1
-      ? `Resource: \`${iris[0]}\` from \`${sparqlEndpoint}\` on ${isoDate}.`
-      : `Resources: ${iris.map(i => `\`${localName(i)}\``).join(', ')} from \`${sparqlEndpoint}\` on ${isoDate}.`,
-    ...(graphOpt ? [`Graph scope: \`${graphOpt}\``] : []),
-    '',
-    renderBlock({ id: 'describe-result', label: blockLabel, content: resultBody.trimEnd() }),
-    '',
-  ].join('\n');
-
-  return frontmatter + '\n' + body;
+  const date = new Date().toISOString().slice(0, 10);
+  const one  = iris.length === 1;
+  return wrapResult({
+    kind: 'describe-result', command: 'describe', sourceFm, service: sparqlEndpoint,
+    title: one ? `Describe — ${localName(iris[0])}` : `Describe — ${iris.length} resources`,
+    extra: id => ({
+      graph: {
+        namespace: sourceFm.graph?.namespace ?? sourceFm.domain ?? `${id}#`,
+        named_graph: `${id}#describe-result`,
+        rdf_version: '1.1',
+      },
+      describe: { iris, ...(graphOpt && { graph: graphOpt }) },
+    }),
+    inputs: [{
+      iri: file ? fileIri(resolve(file)) : 'urn:input:none',
+      role: 'context',
+      description: file ? `Source DataBook: ${sourceFm.title ?? basename(file)}` : 'No source DataBook',
+    }],
+    heading: 'Describe Result',
+    text: [
+      one ? `Resource: \`${iris[0]}\` from \`${sparqlEndpoint}\` on ${date}.`
+        : `Resources: ${iris.map(i => `\`${localName(i)}\``).join(', ')} from \`${sparqlEndpoint}\` on ${date}.`,
+      ...(graphOpt ? [`Graph scope: \`${graphOpt}\``] : []),
+    ],
+    block: { id: 'describe-result', label: ['trig', 'json-ld'].includes(formatOpt) ? formatOpt : 'turtle', content: resultBody },
+  });
 }
 
 // ─── Utilities ────────────────────────────────────────────────────────────────

@@ -24,7 +24,7 @@ import { getDefaultEndpoint,
          inferGspEndpoint,
          inferUpdateEndpoint }                          from '../lib/config.js';
 import { resolveAuth }                                  from '../lib/auth.js';
-import { sparqlUpdate, checkResponse }                  from '../lib/gsp.js';
+import { gspDelete, sparqlUpdate, checkResponse, exitCodeFor } from '../lib/gsp.js';
 import { resolveServer,
          listServers,
          LOCALHOST_FUSEKI,
@@ -128,7 +128,7 @@ export async function runClear(file, opts) {
   }
 
   // ── Execute GSP DELETE for each graph ─────────────────────────────────────
-  let cleared = 0, failed = 0;
+  let cleared = 0, failed = 0, failure = 0;
 
   for (const iri of graphIris) {
     try {
@@ -143,13 +143,14 @@ export async function runClear(file, opts) {
     } catch (e) {
       process.stderr.write(`error: ${e.message}\n`);
       failed++;
+      failure = exitCodeFor(e);
     }
   }
 
   if (!verbose && cleared > 0) {
     log(`[clear] ${cleared} graph${cleared !== 1 ? 's' : ''} cleared.`);
   }
-  if (failed > 0) process.exit(failed === cleared + failed ? 2 : 1);
+  if (failed > 0) process.exit(cleared === 0 ? failure : 1);
 }
 
 // ── Graph IRI resolution ───────────────────────────────────────────────────
@@ -201,16 +202,6 @@ function resolveGraphIris(file, graphOpt, blockId, includeMeta) {
   }
 
   return iris;
-}
-
-// ── GSP DELETE ─────────────────────────────────────────────────────────────
-
-async function gspDelete(gspEndpoint, graphIri, auth) {
-  const url     = `${gspEndpoint}?graph=${encodeURIComponent(graphIri)}`;
-  const headers = { ...(auth ? { Authorization: auth } : {}) };
-
-  const res = await fetch(url, { method: 'DELETE', headers });
-  return { status: res.status, ok: res.ok, body: '' };
 }
 
 // ── Confirmation prompt ────────────────────────────────────────────────────

@@ -63,7 +63,7 @@ const packageVersion = pkg.version ?? null;
 
 const binSource = readFileSync(join(ROOT, 'js', 'bin', 'databook.js'), 'utf8');
 
-const commentMatch = /DataBook semantic documents\.\s*v(\d+\.\d+\.\d+)/.exec(binSource);
+const commentMatch = /DataBook semantic documents\.\s*v(\d+\.\d+\.\d+(?:-[\w.]+)?)/.exec(binSource);
 const commentVersion = commentMatch ? commentMatch[1] : null;
 
 const versionCallMatch = /\.version\(\s*['"]([^'"]+)['"]\s*\)/.exec(binSource);

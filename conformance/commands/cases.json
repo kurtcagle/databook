@@ -454,5 +454,403 @@
     ],
     "exit": 1,
     "stdout": ""
+  },
+  {
+    "name": "format, dry run",
+    "args": [
+      "format",
+      "untidy.databook.md",
+      "--dry-run"
+    ],
+    "since": "2.0",
+    "exit": 0,
+    "stdout": "---\nid: https://example.org/databooks/untidy\ntitle: Untidy\n---\n\nFirst.   \n\n<!-- databook:id: a -->\n<!-- databook:label: L -->\n<!-- mode=printed -->\n```text\nx\n```\n\nAfter.\n"
+  },
+  {
+    "name": "format in place",
+    "args": [
+      "format",
+      "untidy.databook.md"
+    ],
+    "since": "2.0",
+    "exit": 0,
+    "stdout": "",
+    "files": {
+      "untidy.databook.md": "---\nid: https://example.org/databooks/untidy\ntitle: Untidy\n---\n\nFirst.   \n\n<!-- databook:id: a -->\n<!-- databook:label: L -->\n<!-- mode=printed -->\n```text\nx\n```\n\nAfter.\n"
+    }
+  },
+  {
+    "name": "format an older document",
+    "args": [
+      "format",
+      "older.databook.md",
+      "--output",
+      "out.md"
+    ],
+    "since": "2.0",
+    "exit": 0,
+    "stdout": "",
+    "files": {
+      "out.md": "---\nid: https://example.org/databooks/older\ntitle: An older document\ntype: databook\nversion: 1.0.0\ncreated: 2026-04-30\n---\n\n# An older document\n\n<!-- databook:id: people -->\n<!-- databook:graph: https://example.org/graphs/people -->\n```turtle\n@prefix ex: <https://example.org/ns#> .\nex:ann ex:name \"Ann\" .\n```\n\n<!-- databook:id: names -->\n```sparql\nSELECT ?s WHERE { ?s ?p ?o }\n```\n"
+    }
+  },
+  {
+    "name": "format --check",
+    "args": [
+      "format",
+      "untidy.databook.md",
+      "current.databook.md",
+      "--check"
+    ],
+    "since": "2.0",
+    "exit": 1,
+    "stdout": "untidy.databook.md\n"
+  },
+  {
+    "name": "format a document that cannot be read",
+    "args": [
+      "format",
+      "broken.databook.md"
+    ],
+    "since": "2.0",
+    "exit": 1,
+    "stdout": ""
+  },
+  {
+    "name": "migrate, dry run",
+    "args": [
+      "migrate",
+      "older.databook.md",
+      "--dry-run"
+    ],
+    "since": "2.0",
+    "exit": 0,
+    "stdout": "---\nid: https://example.org/databooks/older\ntitle: An older document\ntype: databook\nversion: 1.0.0\ncreated: 2026-04-30\n---\n\n# An older document\n\n<!-- databook:id: people -->\n<!-- databook:graph: https://example.org/graphs/people -->\n```turtle\n@prefix ex: <https://example.org/ns#> .\nex:ann ex:name \"Ann\" .\n```\n\n<!-- databook:id: names -->\n```sparql\nSELECT ?s WHERE { ?s ?p ?o }\n```\n",
+    "stderr": ""
+  },
+  {
+    "name": "migrate --check",
+    "args": [
+      "migrate",
+      "older.databook.md",
+      "current.databook.md",
+      "--check"
+    ],
+    "since": "2.0",
+    "exit": 1,
+    "stdout": "older.databook.md\n"
+  },
+  {
+    "name": "to-rdf",
+    "args": [
+      "to-rdf",
+      "current.databook.md"
+    ],
+    "since": "2.0",
+    "exit": 0,
+    "stdout": "@prefix dbk: <https://w3id.org/databook/doc#> .\n@prefix lang: <https://w3id.org/databook/lang#> .\n@prefix dcterms: <http://purl.org/dc/terms/> .\n@prefix owl: <http://www.w3.org/2002/07/owl#> .\n\n<https://example.org/databooks/current> a dbk:DataBook ;\n    dbk:frontmatter \"\"\"id: https://example.org/databooks/current\ntitle: People and places\ntype: databook\nversion: 1.2.0\ncreated: 2026-06-01\nauthor:\n  - name: A. Writer\n    role: orchestrator\nsubject: [people, places]\ngraph:\n  named_graph: https://example.org/graphs/people\"\"\"^^lang:yaml ;\n    dcterms:title \"People and places\" ;\n    dcterms:identifier \"https://example.org/databooks/current\" ;\n    owl:versionInfo \"1.2.0\" ;\n    dbk:type \"databook\" ;\n    dbk:sequence (\n        <https://example.org/databooks/current#p-0657c5fc5b>\n        <https://example.org/databooks/current#people>\n        <https://example.org/databooks/current#p-e8ca2fb43c>\n        <https://example.org/databooks/current#names>\n        <https://example.org/databooks/current#person-shape> ) .\n\n<https://example.org/databooks/current#p-0657c5fc5b> a dbk:Prose ;\n    dbk:inDocument <https://example.org/databooks/current> ;\n    dbk:text \"# People and places\"^^lang:markdown .\n\n<https://example.org/databooks/current#people> a dbk:Block ;\n    dbk:inDocument <https://example.org/databooks/current> ;\n    dbk:blockId \"people\" ;\n    dbk:info \"turtle\" ;\n    dbk:meta <https://example.org/databooks/current#people/meta/label> ;\n    dbk:source \"\"\"@prefix ex: <https://example.org/ns#> .\nex:ann a ex:Person ; ex:name \"Ann\" ; ex:lives ex:leeds .\nex:leeds a ex:Place .\"\"\"^^lang:turtle .\n\n<https://example.org/databooks/current#people/meta/label> a dbk:Meta ;\n    dbk:key \"label\" ;\n    dbk:value \"Who is who\" .\n\n<https://example.org/databooks/current#p-e8ca2fb43c> a dbk:Prose ;\n    dbk:inDocument <https://example.org/databooks/current> ;\n    dbk:text \"## Query\"^^lang:markdown .\n\n<https://example.org/databooks/current#names> a dbk:Block ;\n    dbk:inDocument <https://example.org/databooks/current> ;\n    dbk:blockId \"names\" ;\n    dbk:info \"sparql\" ;\n    dbk:source \"\"\"PREFIX ex: <https://example.org/ns#>\nSELECT ?name WHERE { ?who ex:name ?name }\"\"\"^^lang:sparql .\n\n<https://example.org/databooks/current#person-shape> a dbk:Block ;\n    dbk:inDocument <https://example.org/databooks/current> ;\n    dbk:blockId \"person-shape\" ;\n    dbk:info \"shacl\" ;\n    dbk:source \"\"\"@prefix sh: <http://www.w3.org/ns/shacl#> .\n@prefix ex: <https://example.org/ns#> .\nex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person ;\n  sh:property [ sh:path ex:name ; sh:minCount 1 ] .\"\"\"^^lang:shacl .\n"
+  },
+  {
+    "name": "to-rdf as N-Triples",
+    "args": [
+      "to-rdf",
+      "current.databook.md",
+      "--format",
+      "n-triples"
+    ],
+    "since": "2.0",
+    "exit": 0,
+    "stdout": "<https://example.org/databooks/current> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#DataBook> .\n<https://example.org/databooks/current> <https://w3id.org/databook/doc#frontmatter> \"id: https://example.org/databooks/current\\ntitle: People and places\\ntype: databook\\nversion: 1.2.0\\ncreated: 2026-06-01\\nauthor:\\n  - name: A. Writer\\n    role: orchestrator\\nsubject: [people, places]\\ngraph:\\n  named_graph: https://example.org/graphs/people\"^^<https://w3id.org/databook/lang#yaml> .\n<https://example.org/databooks/current> <http://purl.org/dc/terms/title> \"People and places\" .\n<https://example.org/databooks/current> <http://purl.org/dc/terms/identifier> \"https://example.org/databooks/current\" .\n<https://example.org/databooks/current> <http://www.w3.org/2002/07/owl#versionInfo> \"1.2.0\" .\n<https://example.org/databooks/current> <https://w3id.org/databook/doc#type> \"databook\" .\n<https://example.org/databooks/current#p-0657c5fc5b> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Prose> .\n<https://example.org/databooks/current#p-0657c5fc5b> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/current> .\n<https://example.org/databooks/current#p-0657c5fc5b> <https://w3id.org/databook/doc#text> \"# People and places\"^^<https://w3id.org/databook/lang#markdown> .\n<https://example.org/databooks/current#people> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Block> .\n<https://example.org/databooks/current#people> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/current> .\n<https://example.org/databooks/current#people> <https://w3id.org/databook/doc#blockId> \"people\" .\n<https://example.org/databooks/current#people> <https://w3id.org/databook/doc#info> \"turtle\" .\n<https://example.org/databooks/current#people> <https://w3id.org/databook/doc#meta> <https://example.org/databooks/current#people/meta/label> .\n<https://example.org/databooks/current#people/meta/label> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Meta> .\n<https://example.org/databooks/current#people/meta/label> <https://w3id.org/databook/doc#key> \"label\" .\n<https://example.org/databooks/current#people/meta/label> <https://w3id.org/databook/doc#value> \"Who is who\" .\n<https://example.org/databooks/current#people> <https://w3id.org/databook/doc#source> \"@prefix ex: <https://example.org/ns#> .\\nex:ann a ex:Person ; ex:name \\\"Ann\\\" ; ex:lives ex:leeds .\\nex:leeds a ex:Place .\"^^<https://w3id.org/databook/lang#turtle> .\n<https://example.org/databooks/current#p-e8ca2fb43c> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Prose> .\n<https://example.org/databooks/current#p-e8ca2fb43c> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/current> .\n<https://example.org/databooks/current#p-e8ca2fb43c> <https://w3id.org/databook/doc#text> \"## Query\"^^<https://w3id.org/databook/lang#markdown> .\n<https://example.org/databooks/current#names> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Block> .\n<https://example.org/databooks/current#names> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/current> .\n<https://example.org/databooks/current#names> <https://w3id.org/databook/doc#blockId> \"names\" .\n<https://example.org/databooks/current#names> <https://w3id.org/databook/doc#info> \"sparql\" .\n<https://example.org/databooks/current#names> <https://w3id.org/databook/doc#source> \"PREFIX ex: <https://example.org/ns#>\\nSELECT ?name WHERE { ?who ex:name ?name }\"^^<https://w3id.org/databook/lang#sparql> .\n<https://example.org/databooks/current#person-shape> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Block> .\n<https://example.org/databooks/current#person-shape> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/current> .\n<https://example.org/databooks/current#person-shape> <https://w3id.org/databook/doc#blockId> \"person-shape\" .\n<https://example.org/databooks/current#person-shape> <https://w3id.org/databook/doc#info> \"shacl\" .\n<https://example.org/databooks/current#person-shape> <https://w3id.org/databook/doc#source> \"@prefix sh: <http://www.w3.org/ns/shacl#> .\\n@prefix ex: <https://example.org/ns#> .\\nex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person ;\\n  sh:property [ sh:path ex:name ; sh:minCount 1 ] .\"^^<https://w3id.org/databook/lang#shacl> .\n<https://example.org/databooks/current> <https://w3id.org/databook/doc#sequence> _:c0 .\n_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/current#p-0657c5fc5b> .\n_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c1 .\n_:c1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/current#people> .\n_:c1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c2 .\n_:c2 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/current#p-e8ca2fb43c> .\n_:c2 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c3 .\n_:c3 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/current#names> .\n_:c3 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c4 .\n_:c4 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/current#person-shape> .\n_:c4 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil> .\n"
+  },
+  {
+    "name": "to-rdf of an older document",
+    "args": [
+      "to-rdf",
+      "older.databook.md"
+    ],
+    "since": "2.0",
+    "exit": 0,
+    "stdout": "@prefix dbk: <https://w3id.org/databook/doc#> .\n@prefix lang: <https://w3id.org/databook/lang#> .\n@prefix dcterms: <http://purl.org/dc/terms/> .\n@prefix owl: <http://www.w3.org/2002/07/owl#> .\n\n<https://example.org/databooks/older> a dbk:DataBook ;\n    dbk:frontmatter \"\"\"id: https://example.org/databooks/older\ntitle: An older document\ntype: databook\nversion: 1.0.0\ncreated: 2026-04-30\"\"\"^^lang:yaml ;\n    dcterms:title \"An older document\" ;\n    dcterms:identifier \"https://example.org/databooks/older\" ;\n    owl:versionInfo \"1.0.0\" ;\n    dbk:type \"databook\" ;\n    dbk:sequence (\n        <https://example.org/databooks/older#p-891d9484a4>\n        <https://example.org/databooks/older#people>\n        <https://example.org/databooks/older#names> ) .\n\n<https://example.org/databooks/older#p-891d9484a4> a dbk:Prose ;\n    dbk:inDocument <https://example.org/databooks/older> ;\n    dbk:text \"# An older document\"^^lang:markdown .\n\n<https://example.org/databooks/older#people> a dbk:Block ;\n    dbk:inDocument <https://example.org/databooks/older> ;\n    dbk:blockId \"people\" ;\n    dbk:info \"turtle\" ;\n    dbk:meta <https://example.org/databooks/older#people/meta/graph> ;\n    dbk:source \"\"\"@prefix ex: <https://example.org/ns#> .\nex:ann ex:name \"Ann\" .\"\"\"^^lang:turtle .\n\n<https://example.org/databooks/older#people/meta/graph> a dbk:Meta ;\n    dbk:key \"graph\" ;\n    dbk:value \"https://example.org/graphs/people\" .\n\n<https://example.org/databooks/older#names> a dbk:Block ;\n    dbk:inDocument <https://example.org/databooks/older> ;\n    dbk:blockId \"names\" ;\n    dbk:info \"sparql\" ;\n    dbk:source \"SELECT ?s WHERE { ?s ?p ?o }\"^^lang:sparql .\n"
+  },
+  {
+    "name": "to-rdf with a document IRI",
+    "args": [
+      "to-rdf",
+      "current.databook.md",
+      "--doc-iri",
+      "https://example.org/other",
+      "--format",
+      "n-triples"
+    ],
+    "since": "2.0",
+    "exit": 0,
+    "stdout": "<https://example.org/other> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#DataBook> .\n<https://example.org/other> <https://w3id.org/databook/doc#frontmatter> \"id: https://example.org/databooks/current\\ntitle: People and places\\ntype: databook\\nversion: 1.2.0\\ncreated: 2026-06-01\\nauthor:\\n  - name: A. Writer\\n    role: orchestrator\\nsubject: [people, places]\\ngraph:\\n  named_graph: https://example.org/graphs/people\"^^<https://w3id.org/databook/lang#yaml> .\n<https://example.org/other> <http://purl.org/dc/terms/title> \"People and places\" .\n<https://example.org/other> <http://purl.org/dc/terms/identifier> \"https://example.org/databooks/current\" .\n<https://example.org/other> <http://www.w3.org/2002/07/owl#versionInfo> \"1.2.0\" .\n<https://example.org/other> <https://w3id.org/databook/doc#type> \"databook\" .\n<https://example.org/other#p-0657c5fc5b> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Prose> .\n<https://example.org/other#p-0657c5fc5b> <https://w3id.org/databook/doc#inDocument> <https://example.org/other> .\n<https://example.org/other#p-0657c5fc5b> <https://w3id.org/databook/doc#text> \"# People and places\"^^<https://w3id.org/databook/lang#markdown> .\n<https://example.org/other#people> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Block> .\n<https://example.org/other#people> <https://w3id.org/databook/doc#inDocument> <https://example.org/other> .\n<https://example.org/other#people> <https://w3id.org/databook/doc#blockId> \"people\" .\n<https://example.org/other#people> <https://w3id.org/databook/doc#info> \"turtle\" .\n<https://example.org/other#people> <https://w3id.org/databook/doc#meta> <https://example.org/other#people/meta/label> .\n<https://example.org/other#people/meta/label> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Meta> .\n<https://example.org/other#people/meta/label> <https://w3id.org/databook/doc#key> \"label\" .\n<https://example.org/other#people/meta/label> <https://w3id.org/databook/doc#value> \"Who is who\" .\n<https://example.org/other#people> <https://w3id.org/databook/doc#source> \"@prefix ex: <https://example.org/ns#> .\\nex:ann a ex:Person ; ex:name \\\"Ann\\\" ; ex:lives ex:leeds .\\nex:leeds a ex:Place .\"^^<https://w3id.org/databook/lang#turtle> .\n<https://example.org/other#p-e8ca2fb43c> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Prose> .\n<https://example.org/other#p-e8ca2fb43c> <https://w3id.org/databook/doc#inDocument> <https://example.org/other> .\n<https://example.org/other#p-e8ca2fb43c> <https://w3id.org/databook/doc#text> \"## Query\"^^<https://w3id.org/databook/lang#markdown> .\n<https://example.org/other#names> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Block> .\n<https://example.org/other#names> <https://w3id.org/databook/doc#inDocument> <https://example.org/other> .\n<https://example.org/other#names> <https://w3id.org/databook/doc#blockId> \"names\" .\n<https://example.org/other#names> <https://w3id.org/databook/doc#info> \"sparql\" .\n<https://example.org/other#names> <https://w3id.org/databook/doc#source> \"PREFIX ex: <https://example.org/ns#>\\nSELECT ?name WHERE { ?who ex:name ?name }\"^^<https://w3id.org/databook/lang#sparql> .\n<https://example.org/other#person-shape> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Block> .\n<https://example.org/other#person-shape> <https://w3id.org/databook/doc#inDocument> <https://example.org/other> .\n<https://example.org/other#person-shape> <https://w3id.org/databook/doc#blockId> \"person-shape\" .\n<https://example.org/other#person-shape> <https://w3id.org/databook/doc#info> \"shacl\" .\n<https://example.org/other#person-shape> <https://w3id.org/databook/doc#source> \"@prefix sh: <http://www.w3.org/ns/shacl#> .\\n@prefix ex: <https://example.org/ns#> .\\nex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person ;\\n  sh:property [ sh:path ex:name ; sh:minCount 1 ] .\"^^<https://w3id.org/databook/lang#shacl> .\n<https://example.org/other> <https://w3id.org/databook/doc#sequence> _:c0 .\n_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/other#p-0657c5fc5b> .\n_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c1 .\n_:c1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/other#people> .\n_:c1 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c2 .\n_:c2 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/other#p-e8ca2fb43c> .\n_:c2 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c3 .\n_:c3 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/other#names> .\n_:c3 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> _:c4 .\n_:c4 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/other#person-shape> .\n_:c4 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil> .\n"
+  },
+  {
+    "name": "to-rdf in an unknown format",
+    "args": [
+      "to-rdf",
+      "current.databook.md",
+      "--format",
+      "nonsense"
+    ],
+    "since": "2.0",
+    "exit": 2,
+    "stdout": ""
+  },
+  {
+    "name": "from-rdf",
+    "args": [
+      "from-rdf",
+      "description.ttl"
+    ],
+    "since": "2.0",
+    "exit": 0,
+    "stdout": "---\nid: https://example.org/databooks/current\ntitle: People and places\ntype: databook\nversion: 1.2.0\ncreated: 2026-06-01\nauthor:\n  - name: A. Writer\n    role: orchestrator\nsubject: [people, places]\ngraph:\n  named_graph: https://example.org/graphs/people\n---\n\n# People and places\n\n<!-- databook:id: people -->\n<!-- databook:label: Who is who -->\n```turtle\n@prefix ex: <https://example.org/ns#> .\nex:ann a ex:Person ; ex:name \"Ann\" ; ex:lives ex:leeds .\nex:leeds a ex:Place .\n```\n\n## Query\n\n<!-- databook:id: names -->\n```sparql\nPREFIX ex: <https://example.org/ns#>\nSELECT ?name WHERE { ?who ex:name ?name }\n```\n\n<!-- databook:id: person-shape -->\n```shacl\n@prefix sh: <http://www.w3.org/ns/shacl#> .\n@prefix ex: <https://example.org/ns#> .\nex:PersonShape a sh:NodeShape ; sh:targetClass ex:Person ;\n  sh:property [ sh:path ex:name ; sh:minCount 1 ] .\n```\n"
+  },
+  {
+    "name": "from-rdf from a graph that breaks the model",
+    "args": [
+      "from-rdf",
+      "bad.nt"
+    ],
+    "since": "2.0",
+    "exit": 1,
+    "stdout": ""
+  },
+  {
+    "name": "query",
+    "args": [
+      "query",
+      "current.databook.md#names"
+    ],
+    "since": "2.0",
+    "exit": 0,
+    "stdout": "{\"head\":{\"vars\":[\"name\"]},\"results\":{\"bindings\":[{\"name\":{\"type\":\"literal\",\"value\":\"Ann\"}}]}}\n"
+  },
+  {
+    "name": "query as CSV",
+    "args": [
+      "query",
+      "current.databook.md#names",
+      "--format",
+      "csv"
+    ],
+    "since": "2.0",
+    "exit": 0,
+    "stdout": "name\r\nAnn\r\n"
+  },
+  {
+    "name": "query as TSV",
+    "args": [
+      "query",
+      "current.databook.md#names",
+      "--format",
+      "tsv"
+    ],
+    "since": "2.0",
+    "exit": 0,
+    "stdout": "?name\n\"Ann\"\n"
+  },
+  {
+    "name": "query as Markdown",
+    "args": [
+      "query",
+      "current.databook.md#names",
+      "--format",
+      "markdown"
+    ],
+    "since": "2.0",
+    "exit": 0,
+    "stdout": "| name |\n| --- |\n| Ann |\n"
+  },
+  {
+    "name": "query from a file",
+    "args": [
+      "query",
+      "current.databook.md",
+      "--query",
+      "places.rq",
+      "--format",
+      "csv"
+    ],
+    "since": "2.0",
+    "exit": 0,
+    "stdout": "place\r\nhttps://example.org/ns#leeds\r\n"
+  },
+  {
+    "name": "query, one block only",
+    "args": [
+      "query",
+      "current.databook.md",
+      "--query",
+      "places.rq",
+      "--block-id",
+      "people",
+      "--format",
+      "csv"
+    ],
+    "since": "2.0",
+    "exit": 0,
+    "stdout": "place\r\nhttps://example.org/ns#leeds\r\n"
+  },
+  {
+    "name": "query that builds a graph",
+    "args": [
+      "query",
+      "current.databook.md",
+      "--query",
+      "build.rq"
+    ],
+    "since": "2.0",
+    "exit": 0,
+    "stdout": "@prefix sh: <http://www.w3.org/ns/shacl#>.\n@prefix ex: <https://example.org/ns#>.\n\nex:ann ex:residentOf ex:leeds.\n",
+    "compare": "graph"
+  },
+  {
+    "name": "query that asks",
+    "args": [
+      "query",
+      "current.databook.md",
+      "--query",
+      "ask.rq"
+    ],
+    "since": "2.0",
+    "exit": 0,
+    "stdout": "{\"head\":{},\"boolean\":false}\n"
+  },
+  {
+    "name": "query that calls a service",
+    "args": [
+      "query",
+      "current.databook.md",
+      "--query",
+      "service.rq"
+    ],
+    "since": "2.0",
+    "exit": 2,
+    "stdout": ""
+  },
+  {
+    "name": "query that is an update",
+    "args": [
+      "query",
+      "current.databook.md",
+      "--query",
+      "update.rq"
+    ],
+    "since": "2.0",
+    "exit": 2,
+    "stdout": ""
+  },
+  {
+    "name": "query with a syntax error",
+    "args": [
+      "query",
+      "current.databook.md",
+      "--query",
+      "wrong.rq"
+    ],
+    "since": "2.0",
+    "exit": 1,
+    "stdout": ""
+  },
+  {
+    "name": "from-markdown needs a file",
+    "args": [
+      "from-markdown",
+      "nothing.md"
+    ],
+    "since": "2.0",
+    "exit": 2,
+    "stdout": ""
+  },
+  {
+    "name": "from-markdown, dry run",
+    "args": [
+      "from-markdown",
+      "plain.md",
+      "--dry-run"
+    ],
+    "since": "2.0",
+    "exit": 0,
+    "stdout": "",
+    "stderr": "[ingest] Source: plain.md\n[ingest] Front matter keys: title, tags\n[ingest] Blocks scanned:  2\n[ingest] Uplifted blocks:  1\n[ingest] Literal blocks:   1\n  ↑ turtle       [label-inferred]  id=data\n  · bash         [display-only]  id=(none)\n"
+  },
+  {
+    "name": "store, dry run",
+    "args": [
+      "store",
+      "current.databook.md",
+      "--graph",
+      "https://example.org/g",
+      "--endpoint",
+      "http://localhost:9/",
+      "--dry-run"
+    ],
+    "since": "2.0",
+    "exit": 0,
+    "stdout": "",
+    "stderr": "[store] POST http://localhost:9/databook/store\n[store]       Authorization: (none)\n[store]       databook: 39 lines\n[store]       graph_iri: https://example.org/g\n[store]       [not sent]\n"
+  },
+  {
+    "name": "store an older document, dry run",
+    "args": [
+      "store",
+      "older.databook.md",
+      "--graph",
+      "https://example.org/g",
+      "--endpoint",
+      "http://localhost:9",
+      "--dataset",
+      "notes",
+      "--auth",
+      "secret",
+      "--dry-run"
+    ],
+    "since": "2.0",
+    "exit": 0,
+    "stdout": "",
+    "stderr": "[store] POST http://localhost:9/databook/store\n[store]       Authorization: (set)\n[store]       Dataset: notes\n[store]       databook: 21 lines\n[store]       graph_iri: https://example.org/g\n[store]       doc_iri: https://example.org/databooks/older\n[store]       [not sent]\n"
+  },
+  {
+    "name": "land, dry run",
+    "args": [
+      "land",
+      "current.databook.md",
+      "--endpoint",
+      "http://localhost:9",
+      "--replace",
+      "--dry-run"
+    ],
+    "since": "2.0",
+    "exit": 0,
+    "stdout": "",
+    "stderr": "[land] POST http://localhost:9/ingest\n[land]       Authorization: (none)\n[land]       databook: 39 lines\n[land]       mode: replace\n[land]       [not sent]\n"
+  },
+  {
+    "name": "store with no address",
+    "args": [
+      "store",
+      "current.databook.md",
+      "--graph",
+      "https://example.org/g",
+      "--dry-run"
+    ],
+    "since": "2.0",
+    "exit": 2,
+    "stdout": "",
+    "stderr": "error: no HolonBridge address: use --endpoint, --server with a [bridges.NAME] entry in processors.toml, or DATABOOK_BRIDGE_ENDPOINT\n"
+  },
+  {
+    "name": "render needs a graph",
+    "args": [
+      "render",
+      "--endpoint",
+      "http://localhost:9"
+    ],
+    "since": "2.0",
+    "exit": 1,
+    "stdout": ""
   }
 ]

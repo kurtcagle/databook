@@ -16,6 +16,7 @@ import path             from 'path';
 import os               from 'os';
 import { execFileSync } from 'child_process';
 import crypto           from 'crypto';
+import { NOT_CLOSED, SAXON_CLOSED, XSLTPROC_CLOSED, checkTransform, checkXml } from '../lib/closed.js';
 import { normaliseText, parseBlocks, splitBlock } from '../lib/core/read.js';
 
 // ── Public entry point ─────────────────────────────────────────────────────
@@ -53,6 +54,13 @@ export async function runTransform(source, opts) {
       xsltPath = opts.xslt;
     }
 
+    if (opts.closed) {
+      checkTransform(fs.readFileSync(xsltPath, 'utf8'), 'the stylesheet');
+      checkXml(fs.readFileSync(sourcePath, 'utf8'), 'the source');
+    } else if (!opts.quiet) {
+      process.stderr.write(NOT_CLOSED);
+    }
+
     // 3. Detect processor ────────────────────────────────────────────────────
     const proc = resolveProcessor(opts.processor ?? 'auto');
 
@@ -64,10 +72,14 @@ export async function runTransform(source, opts) {
     let execCmd, execArgs;
     if (proc.type === 'saxon') {
       execCmd  = proc.cmd;
-      execArgs = buildSaxonArgs(proc.preamble, xsltPath, sourcePath, outputPath, toFormat, params);
+      execArgs = buildSaxonArgs([...proc.preamble, ...(opts.closed ? SAXON_CLOSED : [])], xsltPath, sourcePath, outputPath, toFormat, params);
     } else {
       execCmd  = proc.cmd;
-      execArgs = buildXsltprocArgs(toFormat, params, xsltPath, sourcePath, outputPath);
+      execArgs = [
+        // With an output file, xsltproc has to be able to write that one.
+        ...(opts.closed ? XSLTPROC_CLOSED.filter(f => !outputPath || f !== '--nowrite') : []),
+        ...buildXsltprocArgs(toFormat, params, xsltPath, sourcePath, outputPath),
+      ];
     }
 
     let result;

@@ -24,7 +24,7 @@ import { resolveEncoding, writeOutput }                     from '../lib/encodin
 import { getDefaultEndpoint, inferGspEndpoint, inferUpdateEndpoint, inferIndexGraph, getDefaultNamedGraph } from '../lib/config.js';
 import { resolveAuth } from '../lib/auth.js';
 import { resolveServer, listServers, LOCALHOST_FUSEKI, datasetToEndpoints } from '../lib/serverConfig.js';
-import { gspPut, gspPost, sparqlUpdate, contentTypeForLabel, checkResponse } from '../lib/gsp.js';
+import { gspPut, gspPost, sparqlUpdate, contentTypeForLabel, checkResponse, exitCodeFor } from '../lib/gsp.js';
 import { frontmatterToTurtle } from '../lib/reify.js';
 
 export async function runPush(filePath, opts) {
@@ -221,7 +221,7 @@ export async function runPush(filePath, opts) {
   }
 
   // ── Execute pushes ────────────────────────────────────────────────────────────
-  let pushed = 0, failed = 0;
+  let pushed = 0, failed = 0, failure = 0;
 
   for (const block of pushableBlocks) {
     const graphIri = resolveGraphIri(block, effectiveGraphOpt, fm, databookId, db.filePath, pushableBlocks.length);
@@ -252,6 +252,7 @@ export async function runPush(filePath, opts) {
       } catch (e) {
         process.stderr.write(`error: ${e.message}\n`);
         failed++;
+        failure = exitCodeFor(e);
       }
     } else {
       pushed++;
@@ -302,7 +303,7 @@ export async function runPush(filePath, opts) {
   }
 
   if (failed > 0 && pushed > 0)  process.exit(1);
-  if (failed > 0 && pushed === 0) process.exit(2);
+  if (failed > 0 && pushed === 0) process.exit(failure);
 }
 
 // ─── Index graph helpers (v1.5.0) ─────────────────────────────────────────────

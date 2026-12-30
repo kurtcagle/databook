@@ -13,10 +13,11 @@
 
 import { readFileSync }                                        from 'fs';
 import { basename, resolve }                                   from 'path';
-import crypto                                                  from 'crypto';
 import { writeOutput, atomicWriteEncoded, resolveEncoding }    from '../lib/encoding.js';
 import { loadDataBookFile, blockPayload }                      from '../lib/parser.js';
-import { renderBlock, fileIri } from '../lib/writer.js';
+import { fileIri } from '../lib/writer.js';
+import { wrapResult } from '../lib/wrap.js';
+import { convert } from '../lib/convert.js';
 import { getDefaultEndpoint }                                  from '../lib/config.js';
 import { resolveAuth }                                         from '../lib/auth.js';
 import { resolveServer, listServers, LOCALHOST_FUSEKI, datasetToEndpoints } from '../lib/serverConfig.js';
@@ -84,12 +85,7 @@ export async function runSparql(source, opts) {
     querySourceDesc = queryFile;
   }
 
-  // ── Optionally inject named graph restriction ─────────────────────────────
-  // If --graph supplied and query doesn't already have a FROM clause, we wrap
-  // the WHERE body with GRAPH <iri> { ... } as a convenience. This is advisory
-  // only — complex queries should express graph scoping themselves.
-  // (Not applied for now; left as a TODO for Phase 2.)
-
+  const graphs     = [graphOpts].flat();
   const queryType  = detectQueryType(query);
   const accept     = formatOpt ? mimeForFormat(formatOpt) : acceptForQueryType(queryType);
   const outputType = formatOpt ?? outputTypeForQueryType(queryType);
@@ -99,17 +95,19 @@ export async function runSparql(source, opts) {
     log(`[sparql]       Source: ${querySourceDesc}`);
     log(`[sparql]       Type: ${queryType}`);
     log(`[sparql]       Accept: ${accept}`);
+    for (const g of graphs) log(`[sparql]       Graph: ${g}`);
     if (dryRun) {
       log(`[sparql]       [not sent]\n\nQuery:\n${query}`);
       process.exit(0);
     }
   }
 
-  const result = await sparqlQuery(sparqlEndpoint, query, accept, auth);
+  const result = await sparqlQuery(sparqlEndpoint, query, accept, auth, graphs);
   checkResponse(result, `sparql query ${querySourceDesc}`);
   if (verbose) log(`[sparql]       Status: ${result.status}, ${result.body.length} bytes`);
 
-  const resultBody = result.body;
+  const resultBody = formatOpt === 'markdown'
+    ? `${(await convert(result.body, 'sparql-results', 'markdown')).content}\n` : result.body;
 
   // ── Emit output ───────────────────────────────────────────────────────────
   if (wrap) {
@@ -136,58 +134,17 @@ export async function runSparql(source, opts) {
 // ─── Wrapped DataBook generation ──────────────────────────────────────────────
 
 function buildWrappedDataBook({ sourceFile, sourceFm, sparqlEndpoint, querySourceDesc, queryType, resultBody, outputType }) {
-  const now     = new Date();
-  const isoDate = now.toISOString().slice(0, 10);
-  const isoTs   = now.toISOString().replace(/\.\d+Z$/, 'Z');
-  const slug    = crypto.randomBytes(4).toString('hex');
-  const id      = `urn:databook:sparql-result:${slug}`;
-  const title   = `SPARQL Result — ${querySourceDesc}`;
-  const blockLabel = fenceLabelForOutputType(outputType);
-  const blockId    = 'sparql-result';
-
-  const frontmatter = [
-    '---',
-    `id: ${id}`,
-    `title: "${title.replace(/"/g, '\\"')}"`,
-    'type: databook',
-    'version: 1.0.0',
-    `created: ${isoDate}`,
-    '',
-    'author:',
-    `  - name: ${sourceFm.author?.[0]?.name ?? 'Kurt Cagle'}`,
-    `    iri: ${sourceFm.author?.[0]?.iri ?? 'https://holongraph.com/people/kurt-cagle'}`,
-    '    role: orchestrator',
-    '  - name: Chloe Shannon',
-    '    iri: https://holongraph.com/people/chloe-shannon',
-    '    role: transformer',
-    '',
-    'process:',
-    '  transformer: "databook sparql"',
-    '  transformer_type: service',
-    `  transformer_iri: ${sparqlEndpoint}`,
-    '  inputs:',
-    `    - iri: ${sourceFile ? fileIri(resolve(sourceFile)) : 'urn:input:inline'}`,
-    '      role: primary',
-    `      description: "SPARQL ${queryType} from ${querySourceDesc}"`,
-    `  timestamp: ${isoTs}`,
-    '  agent:',
-    '    name: Chloe Shannon',
-    '    iri: https://holongraph.com/people/chloe-shannon',
-    '    role: transformer',
-    '---',
-  ].join('\n');
-
-  const body = [
-    '',
-    `## SPARQL ${queryType} Result`,
-    '',
-    `Query: \`${querySourceDesc}\` against \`${sparqlEndpoint}\` on ${isoDate}.`,
-    '',
-    renderBlock({ id: blockId, label: blockLabel, content: resultBody.trimEnd() }),
-    '',
-  ].join('\n');
-
-  return frontmatter + '\n' + body;
+  return wrapResult({
+    kind: 'sparql-result', title: `SPARQL Result — ${querySourceDesc}`, command: 'sparql', sourceFm,
+    service: sparqlEndpoint,
+    inputs: [{
+      iri: sourceFile ? fileIri(resolve(sourceFile)) : 'urn:input:inline',
+      role: 'primary', description: `SPARQL ${queryType} from ${querySourceDesc}`,
+    }],
+    heading: `SPARQL ${queryType} Result`,
+    text: [`Query: \`${querySourceDesc}\` against \`${sparqlEndpoint}\` on ${new Date().toISOString().slice(0, 10)}.`],
+    block: { id: 'sparql-result', label: fenceLabelForOutputType(outputType), content: resultBody },
+  });
 }
 
 // ─── Utilities ────────────────────────────────────────────────────────────────
@@ -212,7 +169,7 @@ function mimeForFormat(fmt) {
     json:     'application/sparql-results+json',
     csv:      'text/csv',
     tsv:      'text/tab-separated-values',
-    markdown: 'text/csv',   // fetch CSV, render as markdown downstream
+    markdown: 'application/sparql-results+json',   // made into a table here
   };
   return map[fmt] ?? '*/*';
 }

@@ -1,0 +1,11 @@
+<https://example.org/databooks/numeric-version#p-f752d73d48> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#Prose> .
+<https://example.org/databooks/numeric-version#p-f752d73d48> <https://w3id.org/databook/doc#inDocument> <https://example.org/databooks/numeric-version> .
+<https://example.org/databooks/numeric-version#p-f752d73d48> <https://w3id.org/databook/doc#text> "The version is a number, and keeps its point. The title is not a string in YAML 1.1, so the description has none."^^<https://w3id.org/databook/lang#markdown> .
+<https://example.org/databooks/numeric-version> <http://purl.org/dc/terms/identifier> "https://example.org/databooks/numeric-version" .
+<https://example.org/databooks/numeric-version> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://w3id.org/databook/doc#DataBook> .
+<https://example.org/databooks/numeric-version> <http://www.w3.org/2002/07/owl#versionInfo> "2.0" .
+<https://example.org/databooks/numeric-version> <https://w3id.org/databook/doc#frontmatter> "id: https://example.org/databooks/numeric-version\ntitle: 12:30\ntype: databook\nversion: 2.0"^^<https://w3id.org/databook/lang#yaml> .
+<https://example.org/databooks/numeric-version> <https://w3id.org/databook/doc#sequence> _:c0 .
+<https://example.org/databooks/numeric-version> <https://w3id.org/databook/doc#type> "databook" .
+_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#first> <https://example.org/databooks/numeric-version#p-f752d73d48> .
+_:c0 <http://www.w3.org/1999/02/22-rdf-syntax-ns#rest> <http://www.w3.org/1999/02/22-rdf-syntax-ns#nil> .

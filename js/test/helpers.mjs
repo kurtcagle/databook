@@ -45,10 +45,10 @@ export async function fakeServer(reply = () => ({ body: TTL })) {
     let body = '';
     req.on('data', d => { body += d; });
     req.on('end', () => {
-      const request = { method: req.method, url: req.url, body };
+      const request = { method: req.method, url: req.url, headers: req.headers, body };
       requests.push(request);
-      const { status = 200, type = 'text/turtle', body: out = '' } = reply(request);
-      res.writeHead(status, { 'Content-Type': type });
+      const { status = 200, type = 'text/turtle', headers = {}, body: out = '' } = reply(request);
+      res.writeHead(status, { 'Content-Type': type, ...headers });
       res.end(out);
     });
   });

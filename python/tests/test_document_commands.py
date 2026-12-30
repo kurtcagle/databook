@@ -230,11 +230,15 @@ def slot(page):
 
 def test_view_puts_the_document_in_the_page(scratch):
     text = BOOK + "\n</script><script>alert(1)</script> \\1 é\n"
+    text += f"\n<!-- mode=hidden -->\n{FENCE}text\nnot for the page\n{FENCE}\n"
     (scratch / "x.databook.md").write_text(text, encoding="utf-8")
     assert databook("view", "x.databook.md", "-o", "x.html", "--header", cwd=scratch).code == 0
     data = slot((scratch / "x.html").read_text("utf-8"))
     assert "<" not in data
-    assert json.loads(data) == {"name": "x.databook.md", "text": text, "header": True}
+    data = json.loads(data)
+    assert (data["name"], data["docIri"], data["header"], data["hidden"]) == ("x.databook.md", "https://example.org/doc", True, 1)
+    assert "</script><script>alert(1)</script> \\1 é" in data["text"] and "not for the page" not in data["text"]
+    assert list(data["engines"]) == (["query"] if "sparql" in BOOK else [])
 
     result = databook("view", "x.databook.md", "--no-open", cwd=scratch, env={"TMPDIR": str(scratch)})
     path = scratch / result.stdout.strip().split("/")[-1]
