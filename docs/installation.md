@@ -2,24 +2,20 @@
 
 There are two command-line tools, one for Node.js and one for Python. They take the same commands and give the same answers, so install the one that suits you. Five commands are in the Node.js one only: `process`, `transform`, `prompt`, `shacl2sparql` and `index`. The MCP server comes with the Python one.
 
-Version 2 is not published to npm or PyPI yet, so both are installed from a copy of the repository:
-
-```bash
-git clone https://github.com/kurtcagle/databook.git
-cd databook
-```
+> **Check the name on npm.** The packages called `databook` and `databook-cli` there are other people's, and have nothing to do with this one. This one is `databook-rdf`. On PyPI it is `databook`.
 
 ## Node.js
 
 Needs Node.js 18 or later. It is tested on 20 and 22.
 
 ```bash
-npm install
-npm link
+npm install -g databook-rdf
 databook --version
 ```
 
-To use it without `npm link`, run `node bin/databook.js` in place of `databook`.
+If you had version 1 from a copy of the repository, run `npm unlink -g databook-cli` first. Otherwise npm stops, because a command called `databook` is there already.
+
+To use the library in a project of your own, run `npm install databook-rdf` in it. [DataBooks in a web page](web-apps.md) shows what is in it.
 
 ## Python
 
@@ -28,15 +24,28 @@ Needs Python 3.10 or later. Use a virtual environment, so that nothing else on y
 ```bash
 python -m venv .venv
 . .venv/bin/activate            # Windows: .venv\Scripts\activate
-pip install './python[validate]'
+pip install 'databook[validate]'
 databook --version
 ```
 
 | Install | What you get |
 | --- | --- |
-| `./python` | The library and the command-line tool |
-| `./python[validate]` | The same, with pySHACL for `databook validate` |
-| `./python[mcp]` | All of that, and [the MCP server](mcp-server.md) |
+| `databook` | The library and the command-line tool |
+| `databook[validate]` | The same, with pySHACL for `databook validate` |
+| `databook[mcp]` | All of that, and [the MCP server](mcp-server.md) |
+
+## From a copy of the repository
+
+For a change that is not released yet, or to work on the tools:
+
+```bash
+git clone https://github.com/kurtcagle/databook.git
+cd databook
+npm install && npm link                  # Node.js
+pip install './python[validate]'         # Python, in a virtual environment
+```
+
+To use the Node.js one without `npm link`, run `node bin/databook.js` in place of `databook`.
 
 ## Both at once
 
@@ -57,6 +66,8 @@ Everything else works without them. That includes queries over a DataBook's own 
 
 ## Try it
 
+In a copy of the repository, which has the examples:
+
 ```bash
 databook head examples/minimal.databook.md
 databook to-rdf examples/minimal.databook.md
@@ -69,5 +80,7 @@ Next, [name your servers](configuration.md), if you use any.
 
 | | Node.js | Python |
 | --- | --- | --- |
-| Update | `git pull`, then `npm install` | `git pull`, then `pip install --upgrade './python[validate]'` |
-| Remove | `npm unlink -g databook-cli` | `pip uninstall databook` |
+| Update | `npm install -g databook-rdf@latest` | `pip install --upgrade 'databook[validate]'` |
+| Remove | `npm uninstall -g databook-rdf` | `pip uninstall databook` |
+| Update a copy of the repository | `git pull`, then `npm install` | `git pull`, then `pip install --upgrade './python[validate]'` |
+| Remove a linked copy | `npm unlink -g databook-cli` | `pip uninstall databook` |

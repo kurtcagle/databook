@@ -124,7 +124,7 @@ Ten commands are new: `format`, `migrate`, `to-rdf`, `from-rdf`, `query`, `view`
 
 - The Node.js CLI is in `js/`. `bin/databook.js` at the top still runs it. `implementations/js/` is gone, so a link made from there has to be made again: run `npm link` in the top folder.
 - The specification is in `spec/`, the skill in `skill/`, and the Chrome viewer in `viewer/`. Point Chrome at `viewer/` if you load the viewer from your copy.
-- Code that imports `js/lib/parser.js` still works. New code should use the library: `import { parse } from 'databook-cli'`.
+- Code that imports `js/lib/parser.js` still works. New code should use the library: `import { parse } from 'databook-rdf'`.
 
 ## If you use the DataBook skill
 

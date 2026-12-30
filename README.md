@@ -29,21 +29,18 @@ This repository holds the specification, a command-line tool for Node.js and one
 
 ## Start
 
-```bash
-git clone https://github.com/kurtcagle/databook.git
-cd databook
-```
-
-Then one of these. They take the same commands.
+Install one of these. They take the same commands.
 
 ```bash
-npm install && npm link                  # Node.js 18 or later
+npm install -g databook-rdf      # Node.js 18 or later
 ```
 
 ```bash
 python -m venv .venv && . .venv/bin/activate
-pip install './python[validate]'         # Python 3.10 or later
+pip install 'databook[validate]'         # Python 3.10 or later
 ```
+
+The npm packages called `databook` and `databook-cli` are other people's.
 
 [Installation](docs/installation.md) has the details, and the optional tools.
 
@@ -73,7 +70,7 @@ databook store people.databook.md --server home --graph urn:example:people   # k
 | [The Python library](python/README.md) | Reading, writing and converting from Python |
 | [The primer](spec/databook-specification-primer.databook.md), [the format reference](spec/SPEC.md) and [the property reference](spec/databook-property-reference.databook.md) | The format itself |
 
-Version 2 is in development. Nothing here is published to npm or PyPI yet.
+Version 2 changes some things for scripts and services that use version 1.5. The [release notes](docs/releases/2.0.0.md) say which.
 
 ## What is here
 

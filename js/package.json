@@ -1,7 +1,15 @@
 {
-  "name": "databook-cli",
-  "version": "2.0.0-dev.0",
-  "description": "DataBook CLI — inspect, push, pull, and process DataBook semantic documents",
+  "name": "databook-rdf",
+  "version": "2.0.0",
+  "description": "Read, write, query, convert and store DataBooks: Markdown documents that carry RDF, SPARQL, SHACL and other data. A command line, and a library for Node.js and web pages",
+  "author": "Kurt Cagle",
+  "homepage": "https://github.com/kurtcagle/databook#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kurtcagle/databook.git",
+    "directory": "js"
+  },
+  "bugs": "https://github.com/kurtcagle/databook/issues",
   "type": "module",
   "bin": {
     "databook": "./bin/databook.js"
@@ -42,7 +50,6 @@
     "commands",
     "lib",
     "schema",
-    "scripts",
     "templates",
     "web",
     "processors.default.toml"

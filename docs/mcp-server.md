@@ -4,12 +4,12 @@
 
 ## Install
 
-From a copy of the repository, with Python 3.10 or later:
+With Python 3.10 or later:
 
 ```bash
 python -m venv .venv
 . .venv/bin/activate            # Windows: .venv\Scripts\activate
-pip install './python[mcp]'
+pip install 'databook[mcp]'
 databook-mcp --version
 ```
 
@@ -23,7 +23,7 @@ Open **Settings**, then **Developer**, then **Edit Config**. Add the server, wit
 {
   "mcpServers": {
     "databook-files": {
-      "command": "/path/to/databook/.venv/bin/databook-mcp",
+      "command": "/path/to/.venv/bin/databook-mcp",
       "args": ["/path/to/my/databooks"]
     }
   }
@@ -35,7 +35,7 @@ On Windows, write each `\` in a path as `\\`.
 ## Connect Claude Code
 
 ```bash
-claude mcp add databook-files -- /path/to/databook/.venv/bin/databook-mcp /path/to/my/databooks
+claude mcp add databook-files -- /path/to/.venv/bin/databook-mcp /path/to/my/databooks
 ```
 
 ## Try it

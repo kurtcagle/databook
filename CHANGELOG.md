@@ -4,6 +4,12 @@ All notable changes to the DataBook format specification and reference CLI are d
 
 ## [Unreleased]
 
+## [2.0.0] — 2026-12-30
+
+The first release on npm, as `databook-rdf`, and on PyPI, as `databook`. The
+[release notes](docs/releases/2.0.0.md) are shorter than this list, and start with what
+affects scripts and services.
+
 ### Specification and documentation
 
 - **Changed:** `spec/SPEC.md` is now a draft of version 2.0. It follows the Holon
@@ -134,7 +140,7 @@ option changes.
   contract gives to Python: 17 of today's 22, with the same options, output
   and exit codes, and ten that are new in version 2 (`format`, `migrate`,
   `to-rdf`, `from-rdf`, `query`, `view`, `store`, `render`, `sequence` and
-  `land`). It reads the older forms in full. Not published yet.
+  `land`). It reads the older forms in full.
 - **Added:** `from-markdown`, the new name for `ingest`, in the Python CLI. The
   old name works too.
 - **Added:** `databook-mcp`, an MCP server with ten tools for the DataBook files

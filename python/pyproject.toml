@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "databook"
-version = "2.0.0.dev0"
+version = "2.0.0"
 description = "Read, write, convert, query and store DataBooks"
 readme = "README.md"
 license = "Apache-2.0"
@@ -35,6 +35,9 @@ databook-mcp = "databook.mcp_server:main"
 
 [project.urls]
 Repository = "https://github.com/kurtcagle/databook"
+Documentation = "https://github.com/kurtcagle/databook/blob/main/docs/README.md"
+Changelog = "https://github.com/kurtcagle/databook/blob/main/CHANGELOG.md"
+Issues = "https://github.com/kurtcagle/databook/issues"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/databook"]

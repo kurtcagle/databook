@@ -26,7 +26,7 @@ from the top of the repository, then open `http://127.0.0.1:8000/examples/web/in
 </script>
 ```
 
-With a bundler, import the same functions from `databook-cli` (from a copy of the repository until it is published).
+With a bundler, install the npm package and import the same functions from `databook-rdf`.
 
 | On a `DataBook` | |
 | --- | --- |

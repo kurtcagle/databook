@@ -1230,7 +1230,7 @@ A DataBook is designed to remain useful to parsers that understand only part of 
 Use a tested parser where you can. Regular expressions over the whole text go wrong on longer fences, tilde fences and fences inside a payload.
 
 ```javascript
-import { parse } from 'databook-cli';
+import { parse } from 'databook-rdf';
 
 const book = parse(text);
 book.frontmatter.title;

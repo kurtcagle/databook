@@ -116,6 +116,31 @@ for (const [label, value] of [
   }
 }
 
+// ── The other places a release needs ────────────────────────────────────
+const text = (...path) => readFileSync(join(ROOT, ...path), 'utf8');
+const lock = JSON.parse(text('js', 'package-lock.json'));
+// Python writes 2.0.0-dev.0 as 2.0.0.dev0.
+const pythonForm = packageVersion?.replace(/-(dev|rc)\.(\d+)$/, (_, kind, n) => (kind === 'dev' ? `.dev${n}` : `rc${n}`));
+for (const [label, value, expected] of [
+  ['package.json at the top', JSON.parse(text('package.json')).version, packageVersion],
+  ['js/package-lock.json', lock.version, packageVersion],
+  ['js/package-lock.json, packages', lock.packages[''].version, packageVersion],
+  ['python/pyproject.toml', /^version = "([^"]+)"/m.exec(text('python', 'pyproject.toml'))?.[1], pythonForm],
+  ['python/src/databook/__init__.py', /__version__ = "([^"]+)"/.exec(text('python', 'src', 'databook', '__init__.py'))?.[1], pythonForm],
+]) {
+  if (value === expected) ok(`${label} (${value}) agrees.`);
+  else fail(`${label} has version ${value}, not ${expected}.`);
+}
+
+// "databook" and "databook-cli" on npm are other people's packages, so no page may tell a
+// reader to install them.
+for (const page of ['README.md', 'js/README.md', 'docs/installation.md', 'docs/releases/2.0.0.md']) {
+  const names = [...text(page).matchAll(/npm (?:install|i) (?:-g )?(@?[a-z][\w./-]*)/g)].map(m => m[1]);
+  const wrong = names.filter(name => name !== pkg.name);
+  if (names.length && !wrong.length) ok(`${page} installs ${pkg.name}.`);
+  else fail(`${page} should install ${pkg.name} from npm, and has: ${wrong.join(', ') || 'nothing'}.`);
+}
+
 console.log('');
 if (failed) {
   console.error('Version consistency check FAILED.');
