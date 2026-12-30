@@ -12,17 +12,28 @@ databook pull [file] [options]
 
 ## Description
 
-`pull` reads from a triplestore and delivers the result either to stdout, a new file, or in-place into a block of an existing DataBook. It operates in three modes:
+`pull` reads from a triplestore and delivers the result either to stdout, a new file, or in-place into a block of an existing DataBook. It operates in four modes:
 
 | Mode | Trigger | Protocol |
 |---|---|---|
 | **Named graph fetch** | Default | GSP GET |
 | **Embedded query** | `-i / --id <id>` | SPARQL query POST |
 | **External query** | `-Q / --query <file>` | SPARQL query POST |
+| **Recovery** | `--databook-id <iri>` | SPARQL query POST, then GSP GET |
+
+Every mode except recovery needs a source DataBook, even with `--query`.
+
+**Which graph is fetched** (priority order):
+1. Each `--graph <iri>`
+2. `graph.named_graph` in frontmatter
+3. `named_graph` under `[default_endpoint]` in `.databook/processors.toml` or `~/.config/databook/processors.toml`
+4. `{document id}#{block id}` for the first block that has an id. Other blocks are not fetched
+
+**Recovery** builds a DataBook from the graphs whose names start with `{databook id}#`. It brings back the RDF blocks and the title, version, and date. It does not bring back prose, queries, or a block that was pushed to a graph with another name. The result goes to a new file named after the IRI. If that file exists, the Node.js CLI overwrites it and the Python CLI stops. Use `--output` to choose the file, or `-o -` for stdout.
 
 The result can be wrapped in a new DataBook with full provenance frontmatter (`--wrap`, default) or emitted as raw content (`--no-wrap`).
 
-`--replace-block` enables in-place block replacement: the result is written into a specific block of the source DataBook (requires `--output` or defaults to overwriting).
+`--replace-block` enables in-place block replacement: the result takes the place of a specific block of the source DataBook. It requires `--output`. Name the source file there to change it in place.
 
 ## Options
 
@@ -49,6 +60,8 @@ The result can be wrapped in a new DataBook with full provenance frontmatter (`-
 | `-v, --verbose` | Log endpoint, query, status, result size |
 <!-- /contract -->
 
+> **Note:** `--infer` has no effect yet.
+
 > **Note:** Options were renamed in v1.2.0: `--fragment` → `-i/--id`; `--out` → `--output`; `--block-id` → `--replace-block`.
 
 ## Exit codes
@@ -68,10 +81,13 @@ databook pull sensors.databook.md -e http://host/sparql \
   -i sensor-construct --replace-block sensor-graph --stats -o sensors.databook.md
 
 # Execute an external query, output raw Turtle
-databook pull onto.databook.md -e http://host/sparql -Q queries/extract.sparql -o result.ttl
+databook pull onto.databook.md -e http://host/sparql -Q queries/extract.sparql --no-wrap -o result.ttl
 
 # Fetch without DataBook wrapping
 databook pull sensors.databook.md -d ggsc --graph https://example.org/sensors --no-wrap
+
+# Recover a DataBook from the triplestore, without the source file
+databook pull --databook-id https://example.org/databooks/sensors-v1 -d sensors -o recovered.databook.md
 ```
 
 ## Related commands

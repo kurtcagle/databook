@@ -12,9 +12,13 @@ databook clear [file] [options]
 
 ## Description
 
-`clear` deletes named graphs from a triplestore. When a DataBook file is provided, it determines the graph IRIs from the document's blocks and the `#meta` graph. Alternatively, specify a graph IRI directly with `--graph`.
+`clear` deletes named graphs from a triplestore. When a DataBook file is provided, it deletes `{document id}#{block id}` for each RDF block, and the `#meta` graph. If the file has a single RDF block and `graph.named_graph` in its frontmatter, it deletes that graph instead of the block's own. Alternatively, specify a graph IRI directly with `--graph`, and only that graph is deleted.
 
-`--all` issues a `DROP ALL` SPARQL Update, which removes every named graph in the dataset. This operation is destructive and prompts for confirmation unless `--force` is also given.
+With `--block-id`, it deletes only `{document id}#{block id}` and leaves the `#meta` graph.
+
+`clear` does not find data that `push` sent to a graph named by `--graph` or by the configuration file, or to the default graph. Use `--graph` for the first two. It also leaves the record in the index graph, so [`list`](list.md) still shows the DataBook. Use [`delete`](delete.md) to remove the record too.
+
+`--all` issues a `DROP ALL` SPARQL Update, which removes everything in the dataset, the default graph included. This operation is destructive and prompts for confirmation unless `--force` is also given.
 
 ## Options
 
@@ -71,4 +75,5 @@ databook clear onto.databook.md -d ggsc --dry-run --verbose
 ## Related commands
 
 - [`push`](push.md) — upload graphs (inverse of clear)
+- [`delete`](delete.md) — remove a DataBook's graphs and its index record
 - [`sparql-update`](sparql-update.md) — fine-grained DELETE WHERE operations

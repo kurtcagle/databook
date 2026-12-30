@@ -14,7 +14,7 @@ databook query <source> [options]
 
 `query` runs SPARQL on the data inside a DataBook. It loads the document's RDF blocks into memory, so no server is needed. [`sparql`](sparql.md) is the command for a query against a triplestore.
 
-Each RDF block is in a named graph: the one in its `databook:graph` annotation, or else the document's IRI, `#` and the block's id. A query with no `FROM` sees all the blocks together. Blocks marked `printed` or `reference` are samples and are left out unless `--block-id` names them.
+Each RDF block is in a named graph: the one in its `databook:graph` annotation, or else the document's IRI, `#` and the block's id. A query with no `FROM` sees all the blocks together. Blocks marked `printed`, `hidden` or `reference` are left out unless `--block-id` names them. Blocks labelled `manifest`, `transformer-library` or `processor-registry` are not loaded.
 
 RDF 1.2 and SPARQL 1.2, with triple terms and reifiers, work.
 

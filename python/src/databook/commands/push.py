@@ -69,6 +69,7 @@ def run(file: str, options) -> None:
                 raise
             log(f"error: {exc}")
             failed += 1
+            reason = exc.code
 
     if options.meta and doc_id:
         text, graph = header_turtle(fm, file), f"{doc_id}#meta"
@@ -93,7 +94,7 @@ def run(file: str, options) -> None:
         meta = "  (1 meta graph)" if options.meta and doc_id else ""
         log(f"[push] {plural(pushed, 'block')} pushed, {len(skipped)} skipped, {failed} failed{meta}")
     if failed:
-        raise Stop(1 if pushed else 2)
+        raise Stop(1 if pushed else reason)
 
 
 def _names(blocks: list[Block]) -> str:

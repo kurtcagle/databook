@@ -129,7 +129,7 @@ colour:Blue skos:broader colour:CoolColour
 
 ## Querying Reification Annotations
 
-With Jena 6.0, query annotation metadata using the `rdf:reifies` predicate:
+SPARQL 1.2 matches an annotated triple with a triple term, `<<( … )>>`. This runs with no server: `databook query rdf12-reification.databook.md#select-annotations`. Jena 6 takes it too.
 
 <!-- databook:id: select-annotations -->
 ```sparql
@@ -138,15 +138,12 @@ PREFIX dcterms: <http://purl.org/dc/terms/>
 PREFIX prov:    <http://www.w3.org/ns/prov#>
 PREFIX rdfs:    <http://www.w3.org/2000/01/rdf-schema#>
 
-SELECT ?triple ?predicate ?object ?date ?comment WHERE {
-    ?reifier rdf:reifies ?triple ;
+SELECT ?subject ?predicate ?object ?date ?comment WHERE {
+    ?reifier rdf:reifies <<( ?subject ?predicate ?object )>> ;
              dcterms:date ?date .
-    ?triple rdf:subject ?subject ;
-            rdf:predicate ?predicate ;
-            rdf:object ?object .
     OPTIONAL { ?reifier rdfs:comment ?comment }
 }
-ORDER BY ?date ?predicate
+ORDER BY ?subject
 ```
 
 ## Parser Compatibility Notes
@@ -154,7 +151,7 @@ ORDER BY ?date ?predicate
 | Parser | Behaviour |
 | --- | --- |
 | Jena 6.0 | Full RDF 1.2 support. Load the block directly as Turtle 1.2. Query reification with `rdf:reifies`. |
-| rdflib (Python) | Loads base graph only; reification annotations silently ignored. Strip the `~ reifier {| ... |}` syntax before passing to rdflib if needed. |
-| Any RDF 1.1 parser | Will fail on the reification syntax. Pre-process to strip annotations or use the non-annotated example in `skos-taxonomy.databook.md`. |
+| Oxigraph and pyoxigraph 0.5 | Full RDF 1.2 support. `databook query` and `databook to-rdf --payloads` use them. |
+| Any RDF 1.1 parser, such as rdflib 7 | Will fail on the reification syntax. Pre-process to strip annotations or use the non-annotated example in `skos-taxonomy.databook.md`. |
 
 > **Note:** The `turtle12` fence label in this block signals that a Turtle 1.2 parser is required. Tools that only recognise `turtle` will skip or display this block without loading it.

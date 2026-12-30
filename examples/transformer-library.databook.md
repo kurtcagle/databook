@@ -28,7 +28,9 @@ description: >
 process:
   transformer: human
   transformer_type: human
-  inputs: []
+  inputs:
+    - iri: urn:example:written-by-hand
+      role: primary
   timestamp: 2026-04-25T12:00:00Z
   agent:
     name: Kurt Cagle

@@ -1,14 +1,14 @@
 ---
 id: https://w3id.org/databook/spec/v1.2/property-reference
-title: "DataBook Property Reference v1.2"
+title: "DataBook Property Reference"
 type: databook
-version: 1.0.0
+version: 1.1.0
 created: 2026-05-19
 description: >
   Reference specification for all DataBook YAML frontmatter properties,
   block comment annotation keys (databook:*), and block directive attributes,
   with accompanying SHACL shapes for programmatic validation.
-  Applies to DataBook specification v1.2.
+  Applies to version 2 of the DataBook specification.
 tags:
   - databook
   - specification
@@ -27,6 +27,11 @@ process:
     name: Chloe Shannon
     iri: https://holongraph.com/people/chloe-shannon
     role: orchestrator
+  note: >
+    1.1.0 (2026-12-29): brought level with version 2 of the specification. The
+    frontmatter's RDF properties are now given in the header vocabulary that the
+    tools write, and blocks in the document model. The shapes in section 4 are
+    unchanged and are marked as those of version 1.2.
 graph:
   named_graph: https://w3id.org/databook/spec/v1.2/property-reference#graph
   triple_count: 274
@@ -37,21 +42,19 @@ shapes:
   - https://w3id.org/databook/spec/v1.2/property-reference#block-zone-shapes
 ---
 
----
-
-# Databook Property Reference Guide
-
----
+# DataBook Property Reference
 
 ## Overview
 
-This DataBook is the normative property reference for the DataBook specification v1.2. It documents every property defined in three zones of a DataBook document:
+This document lists every property of a DataBook, in three groups. [`SPEC.md`](SPEC.md) has the rules they follow, and wins where the two differ.
 
 1. **YAML frontmatter** — the `---`-delimited metadata block that opens every DataBook, carrying identity, descriptive, graph, and provenance metadata.
 2. **Block annotation keys** — `<!-- databook:key: value -->` HTML comment lines in the pre-fence zone immediately preceding a fenced data block.
 3. **Block directive attributes** — `<!-- key=value -->` HTML comment lines in the same pre-fence zone, carrying processing instructions for DataBook-aware tools.
 
-For each property the following are recorded: the YAML key (or comment syntax), its RDF representation as a `db:` namespace property, cardinality, datatype or node type, permitted values where constrained, and a prose description.
+For each property the tables give the YAML key or comment syntax, its RDF property, how often it may appear, its datatype, and the values it may take.
+
+**How often** is what the header shapes ask for, the ones that `databook validate --header` uses. Reading a DataBook asks for less: only `id` and `type` are required, and a tool does not refuse a document that lacks the others.
 
 The document is self-describing: its own frontmatter is a conformant instance of the shapes it defines.
 
@@ -59,33 +62,33 @@ The document is self-describing: its own frontmatter is a conformant instance of
 
 ## 1. YAML Frontmatter Properties
 
-The frontmatter is a single YAML document delimited by `---` ... `---` at the opening of the file. All keys are in `snake_case`. Their RDF equivalents use `camelCase` under the DataBook namespace (`https://w3id.org/databook/ns#`, prefix `db:`).
+The frontmatter is a single YAML document delimited by `---` ... `---` at the opening of the file. All keys are in `snake_case`. Their RDF equivalents use `camelCase` in the header vocabulary (`https://w3id.org/databook/header#`, prefix `databook:`). This is what `push` sends to a document's `#meta` graph, and what `validate --header` checks.
 
-> **Important:** The `---` delimiters are plain YAML frontmatter. The `<script language="application/yaml">` wrapper form is accepted by parsers for backward compatibility with v1.0 documents but must never be written in new DataBooks.
+> **Important:** The `---` delimiters are plain YAML frontmatter. The `<script language="application/yaml">` wrapper of version 1.0 is an older form. The tools here still read it, and nothing should write it. See `SPEC.md` §21.
 
-### 1.1 Required Identity Fields
+### 1.1 Identity Fields
 
-Every DataBook must carry these five fields. A document missing any of them is invalid.
+`id` and `type` are required in every DataBook. The other three are recommended, and the header shapes ask for them, so a DataBook meant for publication should have all five.
 
 | YAML key | RDF property | Datatype / Kind | Cardinality |
 |---|---|---|---|
 | `id` | `@id` | IRI (the document identity) | exactly 1 |
-| `title` | `db:title` | `xsd:string` | exactly 1 |
-| `type` | `rdf:type` | one of: `db:DataBook`, `db:TransformerLibrary`, `db:ProcessorRegistry` | exactly 1 |
-| `version` | `db:version` | `xsd:string` — semver `MAJOR.MINOR.PATCH` | exactly 1 |
-| `created` | `db:created` | `xsd:date` (`YYYY-MM-DD`) | exactly 1 |
+| `title` | `databook:title` | `xsd:string` | exactly 1 |
+| `type` | `rdf:type` | one of: `databook:DataBookHeader`, `databook:TransformerLibraryHeader`, `databook:ProcessorRegistryHeader` | exactly 1 |
+| `version` | `databook:version` | `xsd:string` — semver `MAJOR.MINOR.PATCH` | exactly 1 |
+| `created` | `databook:created` | `xsd:date` (`YYYY-MM-DD`) | exactly 1 |
 
 **`id`** — A stable, globally unique IRI identifying this DataBook. Used as the subject IRI in all RDF representations of the document's metadata. Should remain stable across revisions; use versioned IRIs (`-v1`, `-v1.1`) for variant releases. Constructed from `https://w3id.org/databook/{slug}-v{version}` when no external IRI is available.
 
 **`title`** — A human-readable name for the DataBook. Quote in YAML if the value contains a colon. Used as `rdfs:label` in graph representations.
 
-**`type`** — Declares the document's structural role. Three values are defined:
+**`type`** — Declares the document's structural role. Three values are defined, and a profile may add more. A tool that meets a type it does not know reads the document as an ordinary DataBook:
 
 | YAML value | RDF class | Purpose |
 |---|---|---|
-| `databook` | `db:DataBook` | Standard DataBook carrying domain data, queries, shapes, or prompts |
-| `transformer-library` | `db:TransformerLibrary` | Catalogue of named, reusable transformer definitions |
-| `processor-registry` | `db:ProcessorRegistry` | Catalogue of named processors with IRI and capability declarations |
+| `databook` | `databook:DataBookHeader` | Standard DataBook carrying domain data, queries, shapes, or prompts |
+| `transformer-library` | `databook:TransformerLibraryHeader` | Catalogue of named, reusable transformer definitions |
+| `processor-registry` | `databook:ProcessorRegistryHeader` | Catalogue of named processors with IRI and capability declarations |
 
 **`version`** — A semantic version string following `MAJOR.MINOR.PATCH` convention. MAJOR increments on breaking schema changes; MINOR on additive changes; PATCH on corrections. Distinct from the DataBook spec version.
 
@@ -97,15 +100,18 @@ These fields are optional but strongly recommended for DataBooks intended for ca
 
 | YAML key | RDF property | Datatype / Kind | Cardinality |
 |---|---|---|---|
-| `description` | `db:description` | `xsd:string` | 0..1 |
-| `author` | `db:author` | `db:AuthorStamp` (blank node) | 0..* |
-| `license` | `db:license` | IRI or SPDX identifier string | 0..1 |
-| `domain` | `db:domain` | IRI (primary ontology namespace) | 0..1 |
-| `subject` | `db:subject` | `xsd:string` | 0..* |
-| `tags` | `db:tag` | `xsd:string` | 0..* |
-| `publisher` | `db:publisher` | `xsd:string` or IRI | 0..1 |
-| `imports` | `db:imports` | IRI | 0..* |
-| `shapes` | `db:shapes` | IRI | 0..* |
+| `description` | `databook:description` | `xsd:string` | 0..1 |
+| `author` | `databook:author` | `databook:AuthorStamp` (a node) | 0..* |
+| `license` | `databook:license` | IRI or SPDX identifier string | 0..1 |
+| `domain` | `databook:domain` | IRI (primary ontology namespace) | 0..1 |
+| `subject` | `databook:subject` | `xsd:string` | 0..* |
+| `tags` | `databook:tag` | `xsd:string` | 0..* |
+| `publisher` | `databook:publisher` | `xsd:string` or IRI | 0..1 |
+| `imports` | `databook:imports` | IRI | 0..* |
+| `shapes` | `databook:shapes` | IRI | 0..* |
+| `profiles` | `databook:profile` | IRI | 0..* |
+| `generated` | none | date-time | 0..1 |
+| `@context` | none | JSON-LD context | 0..1 |
 
 **`description`** — A one-paragraph abstract suitable for catalogue and discovery. Distinct from body prose — the description should stand alone without the document context.
 
@@ -113,11 +119,11 @@ These fields are optional but strongly recommended for DataBooks intended for ca
 
 | Sub-key | RDF property | Description |
 |---|---|---|
-| `name` | `db:authorName` | Full name of the contributor |
-| `iri` | `db:authorIri` | Stable IRI identifying the contributor |
-| `role` | `db:authorRole` | One of: `orchestrator`, `transformer`, `reviewer`, `editor`, `contributor` |
+| `name` | `databook:authorName` | Full name of the contributor |
+| `iri` | `databook:authorIri` | Stable IRI identifying the contributor |
+| `role` | `databook:authorRole` | One of: `orchestrator`, `transformer`, `reviewer`, `editor`, `contributor` |
 
-**`license`** — The licence under which the DataBook's content may be used. Either an SPDX identifier (e.g. `CC-BY-4.0`, `MIT`, `Apache-2.0`) or a full IRI. When absent, no licence is asserted and the content is assumed proprietary.
+**`license`** — The licence under which the DataBook's content may be used. Either an SPDX identifier (e.g. `CC-BY-4.0`, `MIT`, `Apache-2.0`) or a full IRI. When absent, no licence is asserted.
 
 **`domain`** — The IRI of the primary ontology namespace that the data blocks in this DataBook instantiate. Enables namespace-aware tools to locate the governing ontology without inspecting block content.
 
@@ -131,30 +137,36 @@ These fields are optional but strongly recommended for DataBooks intended for ca
 
 **`shapes`** — A list of SHACL shape IRIs that this DataBook's data is expected to conform to. Informational — not enforced at the DataBook level — but enables downstream validators to locate governing shapes without inspecting block content.
 
+**`profiles`** — The IRIs of the profiles this document claims to follow. A tool that does not know one warns and carries on.
+
+**`generated`** — When a machine-made DataBook was written. HolonBridge gives it on a projection of a holon.
+
+**`@context`** — A JSON-LD context that makes the frontmatter RDF in its own terms. HolonBridge reads it when a DataBook lands, and keeps the result apart from its own record. A remote context is refused.
+
 ### 1.3 Graph Metadata
 
 The optional `graph:` block carries metadata about the primary RDF graph payload of the DataBook. Required when the DataBook contains Turtle, JSON-LD, TriG, or other RDF blocks intended for loading into a triplestore.
 
 | YAML key | RDF property | Datatype / Kind | Cardinality |
 |---|---|---|---|
-| `graph.namespace` | `db:namespace` | IRI | 0..1 |
-| `graph.named_graph` | `db:namedGraph` | IRI | 0..1 |
-| `graph.triple_count` | `db:tripleCount` | `xsd:integer` ≥ 0 | 0..1 |
-| `graph.subjects` | `db:subjectCount` | `xsd:integer` ≥ 0 | 0..1 |
-| `graph.rdf_version` | `db:rdfVersion` | `"1.1"` or `"1.2"` | 0..1 |
-| `graph.turtle_version` | `db:turtleVersion` | `"1.1"` or `"1.2"` | 0..1 |
-| `graph.reification` | `db:usesReification` | `xsd:boolean` | 0..1 |
-| `graph.validator_note` | `db:validatorNote` | `xsd:string` | 0..1 |
+| `graph.namespace` | `databook:namespace` | IRI | 0..1 |
+| `graph.named_graph` | `databook:namedGraph` | IRI | 0..1 |
+| `graph.triple_count` | `databook:tripleCount` | `xsd:integer` ≥ 0 | 0..1 |
+| `graph.subjects` | `databook:subjectCount` | `xsd:integer` ≥ 0 | 0..1 |
+| `graph.rdf_version` | `databook:rdfVersion` | `"1.1"` or `"1.2"` | 0..1 |
+| `graph.turtle_version` | `databook:turtleVersion` | `"1.1"` or `"1.2"` | 0..1 |
+| `graph.reification` | `databook:usesReification` | `xsd:boolean` | 0..1 |
+| `graph.validator_note` | `databook:validatorNote` | `xsd:string` | 0..1 |
 
 **`graph.namespace`** — The primary ontology namespace IRI for the graph content. Typically the value of the default prefix in the Turtle blocks.
 
-**`graph.named_graph`** — The named graph IRI under which this DataBook's content should be loaded in a quad-aware triplestore. Conventionally formed as `{document-id}#graph`. Block-level `databook:graph` keys override this value for specific blocks.
+**`graph.named_graph`** — The named graph IRI under which this DataBook's content should be loaded in a quad-aware triplestore. Conventionally formed as `{document-id}#graph`. `land` and HolonBridge use it as the target when the request names none. A block-level `databook:graph` overrides it for `query` and `to-rdf --payloads`; `push` and `land` do not read that annotation.
 
 **`graph.triple_count`** — The total number of triples in the DataBook's primary data block(s). Used for integrity checking on load and for catalogue metadata. Should be accurate; update on every revision.
 
 **`graph.subjects`** — The number of distinct subject IRIs across the DataBook's primary data block(s). Together with `triple_count` gives a quick density measure.
 
-**`graph.rdf_version`** — The RDF version of the graph payload. Set to `"1.2"` when the payload uses RDF 1.2 features (reifiers, triple terms). Jena 6.0 is required for full RDF 1.2 support; rdflib requires a workaround.
+**`graph.rdf_version`** — The RDF version of the graph payload. Set to `"1.2"` when the payload uses RDF 1.2 features (reifiers, triple terms). Jena 6 and Oxigraph read RDF 1.2. rdflib and pySHACL do not yet.
 
 **`graph.turtle_version`** — The Turtle serialisation version. Set to `"1.2"` when using Turtle 1.2 syntax (e.g. the `~` reifier shorthand). Set to `"1.1"` for standard Turtle.
 
@@ -168,16 +180,16 @@ The `process:` block records the provenance of the DataBook's content — who or
 
 | YAML key | RDF property | Datatype / Kind | Cardinality |
 |---|---|---|---|
-| `process.transformer` | `db:transformer` | `xsd:string` (display name) | 1 |
-| `process.transformer_type` | `db:transformerType` | controlled vocabulary (see below) | 1 |
-| `process.transformer_iri` | `db:transformerIri` | IRI | 0..1 |
-| `process.timestamp` | `db:timestamp` | `xsd:dateTime` (ISO 8601) | 1 |
-| `process.inputs` | `db:input` | `db:ProcessInput` (blank node list) | 1..* |
-| `process.agent` | `db:agent` | `db:AgentStamp` (blank node) | 0..1 |
-| `process.note` | `db:note` | `xsd:string` | 0..1 |
-| `process.output_format` | `db:outputFormat` | fence-label string | 0..1 |
-| `process.output_media_type` | `db:outputMediaType` | MIME type string | 0..1 |
-| `process.output` | `db:output` | `db:OutputSpec` (blank node) | 0..1 |
+| `process.transformer` | `databook:transformer` | `xsd:string` (display name) | 1 |
+| `process.transformer_type` | `databook:transformerType` | controlled vocabulary (see below) | 1 |
+| `process.transformer_iri` | `databook:transformerIri` | IRI | 0..1 |
+| `process.timestamp` | `databook:timestamp` | `xsd:dateTime` (ISO 8601) | 1 |
+| `process.inputs` | `databook:input` | `databook:ProcessInput` (a node for each) | 1..* |
+| `process.agent` | `databook:agent` | `databook:AgentStamp` (a node) | 0..1 |
+| `process.note` | `databook:note` | `xsd:string` | 0..1 |
+| `process.output_format` | `databook:outputFormat` | fence-label string | 0..1 |
+| `process.output_media_type` | `databook:outputMediaType` | MIME type string | 0..1 |
+| `process.output` | `databook:output` | `databook:OutputSpec` (a node) | 0..1 |
 
 **`process.transformer`** — The display name of the transformer that produced the DataBook's content. For LLMs, use the model name (e.g. `"claude-sonnet-4-6"`). For human authorship, use the person's name. For scripts, use the script name.
 
@@ -187,7 +199,7 @@ The `process:` block records the provenance of the DataBook's content — who or
 |---|---|---|
 | `llm` | No | Large language model output |
 | `human` | No | Direct human authorship |
-| `script` | Yes | General scripting language (Python, Node, bash) |
+| `script` | Varies | General scripting language (Python, Node, bash) |
 | `xslt` | Yes | XSLT stylesheet transformation |
 | `sparql` | Yes | SPARQL CONSTRUCT or UPDATE |
 | `shacl` | Yes | SHACL Rules derivation |
@@ -206,10 +218,10 @@ Non-deterministic transformers (`llm`, `human`) should be flagged in `process.no
 
 | Sub-key | RDF property | Datatype | Description |
 |---|---|---|---|
-| `iri` | `db:sourceIri` | IRI | Stable IRI of the input resource |
-| `role` | `db:role` | controlled string | Role of this input in the transformation |
-| `description` | `db:description` | `xsd:string` | Human-readable note on what this input contributed |
-| `block_id` | `db:blockId` | `xsd:string` | Fragment ID of a specific block within the input DataBook |
+| `iri` | `databook:sourceIri` | IRI | Stable IRI of the input resource |
+| `role` | `databook:role` | controlled string | Role of this input in the transformation |
+| `description` | `databook:description` | `xsd:string` | Human-readable note on what this input contributed |
+| `block_id` | `databook:blockId` | `xsd:string` | Fragment ID of a specific block within the input DataBook |
 
 Permitted `role` values: `primary`, `constraint`, `context`, `evidence`, `reference`, `template`.
 
@@ -217,9 +229,9 @@ Permitted `role` values: `primary`, `constraint`, `context`, `evidence`, `refere
 
 | Sub-key | RDF property | Datatype | Description |
 |---|---|---|---|
-| `name` | `db:agentName` | `xsd:string` | Display name |
-| `iri` | `db:agentIri` | IRI | Stable IRI identifying the agent |
-| `role` | `db:agentRole` | controlled string | One of: `orchestrator`, `contributor`, `reviewer`, `validator` |
+| `name` | `databook:agentName` | `xsd:string` | Display name |
+| `iri` | `databook:agentIri` | IRI | Stable IRI identifying the agent |
+| `role` | `databook:agentRole` | controlled string | One of: `orchestrator`, `contributor`, `reviewer`, `validator` |
 
 **`process.note`** — Free-text note about the transformation: non-determinism warnings, known limitations, manual post-processing steps, or other provenance context.
 
@@ -239,22 +251,27 @@ Permitted `role` values: `primary`, `constraint`, `context`, `evidence`, `refere
 
 ## 2. Block Comment Zone
 
-The block comment zone is the region between a prose paragraph and an opening fence (` ``` `). It contains HTML comment lines parseable by DataBook-aware tools but invisible to standard Markdown renderers. Two distinct namespaces coexist in this zone.
+The block comment zone is the region between a prose paragraph and an opening fence (` ``` `). It contains HTML comment lines parseable by DataBook-aware tools but invisible to standard Markdown renderers. Two kinds of line are in this zone.
 
 ### Parsing convention
 
-A line in the pre-fence zone is routed by its comment structure:
+Read the lines upward from the fence:
 
-- If the comment content begins with `databook:` — it is a **block annotation key**: `<!-- databook:key: value -->`
-- If the comment content contains only `key=value` pairs — it is a **block directive**: `<!-- key=value key=value -->`
+- `<!-- prefix:key: value -->` is a **block annotation key**. Core keys have the prefix `databook:`. A profile may bring its own.
+- `<!-- key=value key=value -->` is a **block directive**.
+- Anything else ends the zone, and so does a blank line. What is above stays prose.
 
-Parsers accumulate both from all comment lines in the pre-fence zone. Standard ordering convention: `databook:id` first, then other `databook:` keys, then directive keys.
+A writer puts `databook:id` first, then other `databook:` keys, then other prefixes, then one line of directives. `databook format` sets that order.
+
+### How they appear in RDF
+
+In the document model (`dbk:`, `https://w3id.org/databook/doc#`, `SPEC.md` §19), `databook:id` becomes `dbk:blockId` and the fragment of the block's IRI. Every other annotation is a `dbk:Meta` node and every directive a `dbk:Directive` node, each with a `dbk:key` and a `dbk:value`. That holds for keys no tool recognises, so nothing is lost.
 
 ### 2.1 Block Annotation Keys (`databook:*`)
 
 Block annotation keys carry named metadata properties attached to the immediately following fenced block. All use the `<!-- databook:key: value -->` syntax with a colon-space separator.
 
-| Comment key | RDF property | Kind | Cardinality | Description |
+| Comment key | Version 1.2 property | Kind | Cardinality | Description |
 |---|---|---|---|---|
 | `databook:id` | `db:blockId` | `xsd:string` (kebab-case) | 0..1 per block | Block identifier. Required for addressability. |
 | `databook:graph` | `db:blockGraph` | IRI | 0..1 | Named graph IRI for this block; overrides `graph.named_graph` in frontmatter. |
@@ -266,17 +283,17 @@ Block annotation keys carry named metadata properties attached to the immediatel
 | `databook:param` | `db:paramDeclaration` | `db:ParamDeclaration` | 0..* | Declares a substitutable parameter for query or prompt blocks. |
 | `databook:encrypted-media-type` | `db:encryptedMediaType` | MIME type string | 0..1 | MIME type of the plaintext payload in an encrypted block. |
 | `databook:key-ref` | `db:keyRef` | IRI | 0..1 | IRI of the encryption key for an encrypted block. |
-| `databook:executable` | `db:blockExecutable` | `xsd:boolean` | 0..1 | **Deprecated in v1.2.** Use `mode=executed` directive instead. Accepted for backward compatibility. |
+| `databook:executable` | `db:blockExecutable` | `xsd:boolean` | 0..1 | **Deprecated.** Use `mode=executed` instead. Kept as a plain key. |
 
 **`databook:id`** — The fragment identifier of this block within the DataBook. Must be unique within the document and in kebab-case. Enables fragment addressing: `{document-id}#{block-id}`. Required when the block is referenced from another DataBook or pipeline.
 
-**`databook:graph`** — Overrides the document-level `graph.named_graph` for this specific block. Use when a DataBook carries content for multiple named graphs.
+**`databook:graph`** — Overrides the document-level `graph.named_graph` for this specific block. Use when a DataBook carries content for multiple named graphs. `query` and `to-rdf --payloads` use it; `push` does not, and takes `--graph` for a single block instead.
 
 **`databook:param`** — Declares a substitutable parameter for SPARQL query or LLM prompt blocks. Syntax: `<!-- databook:param: VARNAME [type=TYPE] [default=DEFAULT] [required] -->`. May appear multiple times (once per parameter). Sub-attributes:
 
 | Sub-attribute | Description |
 |---|---|
-| `VARNAME` | Parameter name (uppercase, matches the SPARQL `VALUES` clause variable) |
+| `VARNAME` | Parameter name, without `?`. It matches the variable of a `VALUES` clause, or a `{{name}}` in a prompt |
 | `type=TYPE` | Optional type hint: `IRI`, `string`, `integer`, `boolean`, `date`, `dateTime` |
 | `default=VALUE` | Default value when the parameter is not supplied by the caller |
 | `required` | Flag indicating the parameter has no default and must be supplied |
@@ -287,7 +304,7 @@ The substitution target in the SPARQL block is the `VALUES ?VARNAME { ... }` cla
 
 Block directives are processing instructions in the pre-fence zone that control how DataBook-aware tools handle the immediately following block. They use unnamespaced `key=value` syntax within HTML comments.
 
-| Directive key | RDF property | Kind | Cardinality | Description |
+| Directive key | Version 1.2 property | Kind | Cardinality | Description |
 |---|---|---|---|---|
 | `mode` | `db:blockMode` | controlled string | 0..1 | Primary processing mode for the block. |
 | `endpoint` | `db:sparqlEndpoint` | IRI | 0..1 | SPARQL endpoint or execution environment IRI. |
@@ -307,7 +324,9 @@ Block directives are processing instructions in the pre-fence zone that control 
 | `hidden` | Block is present and accessible to processors and LLMs reading the DataBook, but suppressed from rendered views. For grounding data, provenance trails, and system metadata. |
 | `reference` | Not displayed by default; surfaceable on demand. Distinguished from `hidden`: a client may expose reference blocks explicitly; hidden blocks are never surfaced. |
 
-**`endpoint`** — The SPARQL endpoint or service IRI to submit the block against when `mode=executed`. Overrides any `process.output.url` in frontmatter for this block.
+A block marked `printed`, `hidden` or `reference` is not loaded as data by `query`, `to-rdf --payloads`, `land` or HolonBridge. `SPEC.md` §6.4 has the whole table.
+
+**`endpoint`** — The SPARQL endpoint or service IRI to submit the block against when `mode=executed`. Overrides any `process.output.url` in frontmatter for this block. No command in the DataBook repository submits a block to it.
 
 **`cache`** — When `true`, the processor stores the execution result back into the DataBook, appending a result block with provenance. When `false` (the default), the block is re-executed on every load.
 
@@ -323,11 +342,23 @@ Block directives are processing instructions in the pre-fence zone that control 
 
 ## 3. RDF Representation Notes
 
-When a DataBook is loaded into a triplestore, the YAML frontmatter is serialised to RDF triples with the document `id` as the subject. Block annotation keys serialise to triples on blank node subjects representing each block, linked from the document via `db:hasBlock`. Block directives serialise as additional properties on the same blank node.
+There are two descriptions in RDF, and they do different jobs.
 
-The following prefix declarations apply throughout this document and all conformant DataBooks:
+| | The header graph | The document model |
+|---|---|---|
+| Prefix | `databook:` | `dbk:` |
+| Covers | The frontmatter, one property for each key | The whole document, in order |
+| Written by | `push` (in a `#meta` graph), `validate --header` | `to-rdf`, `store`, HolonBridge |
+| Shapes | `schema/holon-databook-header.shacl.ttl` | `schema/databook-document.shacl.ttl` |
+| Can the document be rebuilt? | No | Yes |
+
+`databook head --format turtle` prints a third, a short summary in the `build:` vocabulary for use in a pipeline.
+
+The prefixes used in this document:
 
 ```
+@prefix databook: <https://w3id.org/databook/header#> .
+@prefix dbk:    <https://w3id.org/databook/doc#> .
 @prefix db:     <https://w3id.org/databook/ns#> .
 @prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
@@ -353,7 +384,9 @@ PROV-O alignment:
 
 ## 4. SHACL Shapes
 
-The three blocks below define the normative SHACL shapes for DataBook validation. They are split by concern:
+> **Important:** These are the shapes of version 1.2, in the `db:` namespace. They are kept because documents and stored data refer to them. To check a DataBook today, use the two files named in section 3: `databook validate FILE --header` uses the first.
+
+The three blocks are split by concern:
 
 - **`class-vocabulary`** — OWL class and property declarations for the `db:` namespace.
 - **`frontmatter-shapes`** — SHACL node shapes validating the YAML frontmatter structure.

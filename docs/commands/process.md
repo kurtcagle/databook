@@ -12,11 +12,19 @@ databook process [source] [options]
 
 ## Description
 
-`process` runs a pipeline declared in a processor-registry DataBook. Each stage in the pipeline corresponds to a databook-cli command, and stages are executed in dependency order (DAG topological sort). The pipeline DataBook carries both the source data and the pipeline declaration as named blocks.
+This command is in the Node.js CLI only.
 
-For single-operation SPARQL or SHACL work, use the dedicated `sparql` and `validate` commands directly. `process` is intended for multi-stage pipelines with explicit inter-stage dependencies.
+`process` runs a pipeline declared in a processor-registry DataBook, which `-P` names. The `source` DataBook holds the data. Each stage names a processor by its type: `sparql` (the default), `shacl`, `xslt`, `xquery`, or `sparql-anything`. Stages are executed in dependency order (DAG topological sort).
 
-Pipeline stages are declared as RDF in a `manifest` fenced block using the `build:` vocabulary.
+SPARQL and SHACL stages run in Apache Jena, XSLT and XQuery stages in Saxon. Say where they are in `.databook/processors.toml` or `~/.config/databook/processors.toml`. The entries to copy are in [`processors.default.toml`](../../js/processors.default.toml).
+
+For single-operation SPARQL or SHACL work, use the dedicated `query`, `sparql`, and `validate` commands directly. `process` is intended for multi-stage pipelines with explicit inter-stage dependencies.
+
+Pipeline stages are declared as RDF in a `manifest` or `processor-registry` fenced block using the `build:` vocabulary.
+
+`--params` puts its values where a payload says `<<db:inject>>`. Add `--interpolate` to fill in `{{name}}` as well.
+
+An output file that exists is overwritten, with or without `--force`. `--config` and `--source-block` have no effect yet, and `--set` changes only the `id`.
 
 ## Running a document you did not write
 
@@ -72,6 +80,7 @@ databook process source.databook.md -P pipeline.databook.md --params '{"type":"e
 
 ## Related commands
 
-- [`sparql`](sparql.md) — single SPARQL query
+- [`query`](query.md) — single SPARQL query on a DataBook's own blocks
+- [`sparql`](sparql.md) — single SPARQL query on a triplestore
 - [`validate`](validate.md) — single SHACL validation
 - [`prompt`](prompt.md) — single LLM call

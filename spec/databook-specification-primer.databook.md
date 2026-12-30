@@ -2,7 +2,7 @@
 id: https://w3id.org/holon/databook/primer
 title: "The DataBook Specification — A Primer for the HCG DataBook Working Group"
 type: databook
-version: 1.3.0
+version: 1.4.0
 created: 2026-09-07
 author:
   - name: Kurt Cagle
@@ -51,7 +51,9 @@ description: >
   databook:typeToken replaces the hand-maintained type-to-class table, a
   databook:profile shape exists, and databook validate --header validates
   a header projection against core plus declared profiles -- verified
-  against a real Jena SHACL engine.
+  against a real Jena SHACL engine. Version 1.4.0 brings the primer level
+  with version 2 of the specification: the whole-document RDF model, storage
+  and receipts, the older forms, and both command-line tools (§18).
 imports:
   - https://w3id.org/holon/databook#
 shapes:
@@ -130,6 +132,9 @@ process:
     the generalised comment-key-prefix parser, databook:typeToken, and
     databook:profile (module now 2.0.0-alpha.3). §4.2-§4.4, §5.1.2, §5.9
     and §16 updated to describe what exists versus what remains proposed.
+    v1.4.0 (2026-12-29): §18 added; §1, §3, §4.5, §8, §14, §15, §16 and §17
+    brought level with version 2 of the specification. No machine-readable
+    block was changed.
   output_format: turtle
   output_media_type: text/turtle
 ---
@@ -146,14 +151,19 @@ defined, every controlled vocabulary is enumerated, every SHACL signature is
 reproduced, and every claim about parser behaviour is stated as a rule
 rather than a suggestion.
 
-The specification does not, at the time of writing, live in one place. It
-lives in three, and much of the confusion the WG will have to resolve comes
-from that. This document tags every rule with the layer it belongs to:
+> **Important:** Since this primer was first written, the group has had a
+> *DataBooks: Recommended Specification* (19 December 2026). That text is
+> normative for the format, its RDF description, identity and storage, and
+> [`SPEC.md`](SPEC.md) version 2.0 follows it. Where this primer differs from
+> either, they are right. §18 covers what they add.
+
+When this primer was written the specification lived in three places. This
+document tags every rule with the layer it came from:
 
 | Tag | Meaning | Where it lives today |
 |---|---|---|
-| **[v1.1]** | Canonical, published, ratified | `SPEC.md` in the `kurtcagle/databook` repository, dated 2026-04-25 |
-| **[v1.2]** | In daily use, but not yet written into `SPEC.md` | The reference CLI (`lib/parser.js`) parses the pre-fence header zone and, since 2026-09-07, directive lines; it does not yet *act* on `mode` (§8.7) |
+| **[v1.1]** | Published 2026-04-25 | `SPEC.md` version 2.0 (draft), which replaces it |
+| **[v1.2]** | In daily use since April 2026 | `SPEC.md` version 2.0, §6. Both command-line tools implement it |
 | **[v2.0]** | Proposed; offered to the WG for review. As of 2026-09-07 the module is published at `https://w3id.org/databook/header#`, version 2.0.0-alpha.3 (§4.5) — WG ratification of the *content* is still pending; the namespace decision (§16 item 2) and the `profiles[]`/`typeToken` additions (§16 items 3, 6, 14) have been executed unilaterally by the maintainer, ahead of formal ratification | The header shapes module |
 | **[proposed]** | Proposed in this primer, 2026-09-07; in no published artefact | The profile model (§4) and everything it touches |
 
@@ -169,8 +179,8 @@ WG needs to make into one list.
 > fenced block below carries a pre-fence header (§8); its primary data block
 > is the RDF projection of the worked example (§13) and was validated against
 > the candidate shapes before publication. Where the document has to *show*
-> a fenced block inside prose, it uses an indented code block rather than a
-> nested fence, for the reason given in §8.6.
+> a fenced block inside prose, it uses an indented code block. A longer fence
+> would work too (§8.6).
 
 ## 2. What a DataBook is
 
@@ -237,11 +247,8 @@ is a legitimate artefact: a specification, a report, a meeting record, each
 with identity and a process stamp, and each citable through
 `process.inputs[]` by the DataBooks that build on it.
 
-> **Note:** This reverses SPEC.md v1.1 §4, which says "pure prose documents
-> without a data block are not DataBooks; use plain Markdown." The rule
-> stated here is the editors' current position and is item 13 in §16. Until
-> `SPEC.md` is updated, a strict v1.1 parser may reject a DataBook with no
-> data block; a v2.0-conformant parser must accept one.
+> **Note:** SPEC.md v1.1 said the opposite. Version 2.0 and the group's
+> recommended specification both say what is said here.
 
 ### 3.1 File conventions **[v1.1]**
 
@@ -267,8 +274,9 @@ a blank line. The closing `---` is on its own line. Everything between is
 well-formed YAML.
 
 > **Important:** The `<script language="application/yaml">` wrapper was
-> canonical in v1.0 and is still an *accepted* input form — a conformant
-> parser must read it — but it must never be *emitted*. It does not render in
+> canonical in v1.0. It must never be *emitted*. The group's text lets a
+> parser read it without asking for it, and the software in this repository
+> does read it, in full (§18.3). It does not render in
 > GitHub or in Claude's Markdown renderer, and standard frontmatter parsers
 > ignore it. Bare `---` is the only form a producer should write.
 
@@ -451,6 +459,8 @@ and the unregistered-prefix warning (§4.3's comment-key-prefix row).
 | `db:` | `https://w3id.org/databook/ns#` | — | Alias prefix for the same namespace, used in the shapes module's `sh:declare`. Pick one (§16 item 6). | alias |
 | `databook:` | `https://w3id.org/databook/header#` — moved 2026-09-07; was `https://w3id.org/holon/databook#` | `kurtcagle/databook` (core); formal WG repository placement still open, §16 item 2 | The **header projection**: every term in §5. | **[v2.0]** 2.0.0-alpha.2 |
 | *(none needed)* | `https://w3id.org/holon/databook#` | Holon CG (holon profile) | Vacated 2026-09-07 by the header-projection move above; available for the **holon profile's** IRI and module — the PROF descriptor, the L3 link, any holon-required keys and shapes. | Namespace free; profile itself **[proposed]**, not yet published (§16 item 15) |
+| `dbk:` | `https://w3id.org/databook/doc#` | Core | The **document model**: a whole DataBook, in order, as RDF (§18.1). | Draft, in use |
+| `lang:` | `https://w3id.org/databook/lang#` | Core | Datatypes that name the language of a text (§18.1). | Draft, in use |
 | `holon:` | `https://ontologist.io/ns/holon#` | Holon CG | The core HGA ontology. Never a DataBook namespace. | out of scope |
 | *(TBD)* | *(TBD)* | OKF's editors | An OKF profile, should one be defined: its own keys, labels, and shapes under its own namespace. | anticipated |
 
@@ -1632,9 +1642,9 @@ error and must not attempt to parse them.
 
 ## 8. Block headers: the pre-fence comment zone **[v1.2]**
 
-This section is the single largest practical difference between what
-`SPEC.md` v1.1 says and what every current DataBook actually does, and the
-WG should ratify it first.
+This section was once the largest difference between `SPEC.md` and what
+every current DataBook does. Version 2.0 of `SPEC.md` now says the same, in
+its §6.
 
 ### 8.1 Where the header goes
 
@@ -1653,8 +1663,8 @@ the payload:
     @prefix ex: <https://example.org/> .
     ```
 
-The v1.2 form is canonical. The v1.1 form is accepted on input for
-backwards compatibility and must never be emitted. The reason is not
+The v1.2 form is canonical. The v1.1 form must never be emitted. The
+software in this repository reads it in full (§18.3). The reason is not
 cosmetic: with the header outside the fence, **fence contents are always
 pure payload**. A Turtle block can be handed to a Turtle parser byte-for-byte
 with no pre-filtering, an extracted block is bit-identical to the payload,
@@ -1666,12 +1676,12 @@ Block metadata lines have the form `<!-- prefix:key: value -->` — colon-
 namespaced, colon-separated. Core reserves the `databook:` prefix; a profile
 declared in `profiles[]` may register a prefix of its own (§4.3), so that
 `<!-- holon:layer: L2 -->` is a holon-profile key and `<!-- okf:… -->` an
-OKF one. Unrecognised keys, and keys under a prefix no declared profile
-registers, are ignored without error.
+OKF one. A processor accepts a key it does not recognise, under any prefix,
+and keeps it when it writes the document out again.
 
 | Key | Description | Status |
 |---|---|---|
-| `databook:id` | Block identifier. Kebab-case, unique within the document. Required for addressability (§9.1). Always the first line of the zone. | [v1.1] [v1.2] |
+| `databook:id` | Block identifier. Kebab-case, unique within the document. Required for addressability (§9.1). A writer puts it first in the zone. | [v1.1] [v1.2] |
 | `databook:label` | Human-readable label for this block | [v1.1] [v1.2] |
 | `databook:graph` | Named graph IRI for this block; overrides frontmatter `graph.named_graph` | [v1.1] [v1.2] |
 | `databook:base` | Base IRI for relative IRI resolution within the block | [v1.1] [v1.2] |
@@ -1714,80 +1724,59 @@ may add directive *keys* (§4.3) but not modes.
 
 ### 8.4 Ordering within the zone
 
-1. `databook:id` — always first; it is the block's identity anchor.
-2. Other `databook:` keys — `label`, `graph`, `base`, `import`, `param`, …
-3. Directive lines — `mode`, `endpoint`, `cache`, `authority`, …
+A writer uses this order. A reader accepts any.
 
-Directives may share one comment line or be split across consecutive lines;
-parsers accumulate `key=value` pairs from every directive line in the zone.
-A comment in the zone that is neither a `databook:` key nor a directive is a
-prose comment and is discarded from the header.
+1. `databook:id`: first, since it is the block's identity.
+2. Other `databook:` keys, in alphabetical order.
+3. Keys under other prefixes, in alphabetical order.
+4. One directive line, with `mode` first and the rest in alphabetical order.
+
+A reader also accepts directives spread over several lines, and adds up the
+pairs. A comment that is neither a key nor a directive ends the zone and
+stays in the prose above the block. So does a blank line: never leave one
+between the header and the fence.
 
 ### 8.5 A processor's routing rule, in full
 
-For each fenced block: collect every consecutive `<!-- … -->` line
-immediately above the opening fence. For each, if the body starts with
-`databook:` — or with a prefix registered by a profile the document declares
-— parse `PREFIX:KEY: VALUE` into the block's metadata map, keyed by the
-full prefixed name; otherwise, if it matches `^<!--\s*((?:[\w-]+=\S+\s*)+)-->$`, parse each
-`KEY=VALUE` token into the block's directive map; otherwise discard it. Then
-route the payload by label (§7), and apply `mode` (§8.3) to decide whether
-to execute, render, print, hide, or hold it.
+For each fenced block, walk up from the opening fence, one line at a time. If
+the line has the form `<!-- PREFIX:KEY: VALUE -->`, for any prefix, put it in
+the block's metadata, under the bare key for `databook:` and the full
+prefixed name otherwise. If it matches
+`^<!--\s*((?:[\w-]+=\S+\s*)+)-->$`, put each `KEY=VALUE` token in the block's
+directives. At the first line that is neither, stop. Then route the payload
+by label (§7), and apply `mode` (§8.3) to decide whether to execute, render,
+print, hide, or hold it.
 
 ### 8.6 Embedding a DataBook inside a DataBook
 
-This document has to *show* fenced blocks with their headers, which raises a
-hazard the spec does not yet address. A CommonMark renderer nests fences
-happily — wrap a ```` ```turtle ```` example in a four-backtick or `~~~`
-outer fence and it displays correctly. But the reference CLI's block scanner
-recognises **only** three-backtick fences at column zero. A four-backtick
-opener does not match it, so it never opens a block — and the *inner*
-```` ```turtle ```` line then does, harvesting the example's blocks as if they
-were this document's own payloads, with whatever `databook:id` values they
-happen to carry.
+This document has to *show* fenced blocks with their headers. There are two
+safe ways:
 
-The safe form is an **indented code block**: four spaces, no fence at all.
-Every embedded example in this primer, including the complete worked example
-in §13.1, is written that way. §16 asks the WG to write a rule.
+- **A longer fence.** Put the example inside a fence of four backticks. The
+  inner fences are then text. This is the CommonMark rule, and what `SPEC.md`
+  §6 asks for.
+- **An indented code block:** four spaces and no fence. Every embedded example
+  in this primer is written that way.
 
-### 8.7 The reference CLI and this section
+> **Note:** Up to version 1.5.0 the command-line tool did not know longer
+> fences, and read the example's blocks as the document's own. The commands
+> that read single blocks still list such blocks, marked as quoted, because
+> files in use may depend on it. `push` leaves them out unless one is named.
 
-`lib/parser.js` implements §8.1 — it collects contiguous
-`<!-- databook:key: value -->` lines above the fence, tolerates one blank
-line, and prefers pre-fence values over legacy inline ones. Until
-2026-09-07 it did **not** implement §8.3, and worse: its backward walk
-stopped at the first line that was not a `databook:` key, so a zone written
-to the §8.4 ordering — directives last — was truncated before the walk ever
-reached `databook:id`. Run against v1.1.1 of this document, the CLI saw 18
-of 19 blocks as anonymous; only §13.2's payload, whose zone happens to end
-in a `databook:` key, kept its identity. Every DataBook produced to the v1.2
-convention was affected the same way, and `push`'s anonymous-block collision
-guard, `extract --id`, and fragment resolution all failed on them.
+### 8.7 What the software does with this section
 
-**Fixed the same day** in the reference CLI: the walk now accepts directive
-lines and collects them into a `directives` map on each block (`mode` as a
-convenience field), with `parseDirectiveLine()` exported alongside
-`parseAdjacentAnnotation()`. `test/directives.databook.md` and
-`test/parser-directives.test.mjs` pin every placement in §8.4 plus two
-negatives — a prose comment in the zone still ends the walk, and a
-directive-shaped line *inside* a fence is payload — and `npm test` now runs
-them. All sixteen pre-existing fixtures parse identically before and after.
+Both libraries (`js/lib/core/` and `python/src/databook/`) implement all of
+§8.1 to §8.6, and are tested against the same documents in `conformance/`.
 
-**Also fixed, 2026-09-07:** `mode` is now reconciled with the parser's
-pre-existing `display_only` field. `mode=printed`, `hidden`, or
-`reference` all set `display_only` true, matching what those values have
-always meant in the spec; `mode=executed` and `mode=rendered` do not — an
-executed block is the live payload, and a rendered block's status is
-governed by its fence label exactly as before. This was smaller than
-expected on inspection: `push` turned out not to consult `display_only`
-at all (it filters purely by fence label), and `process` runs an
-unrelated `processor-registry` DAG pipeline with no `mode` awareness. The
-one real consumer is `commands/create.js`'s "merge an existing DataBook"
-path, and it benefits automatically since it reads the same field. The
-CLI's ad hoc `databook:display-only: true` key is unchanged and still
-works standalone — this is additive to it, not a replacement.
-`test/mode-display-only.databook.md` and
-`test/parser-display-only.test.mjs` pin all five cases.
+`mode` is acted on in these ways. A block marked `printed`, `hidden` or
+`reference` is not loaded as data by `query`, `to-rdf --payloads` or
+HolonBridge. `view` shows each mode as §8.3 describes. No command runs a
+block marked `executed` against its `endpoint`; `view` offers to run a query
+on the document's own data. `push` ignores `mode` and sends every RDF block.
+`SPEC.md` §6.4 has the full table.
+
+The older `databook:display-only: true` key is still read, and means the same
+as `mode=printed` to these commands.
 
 ### 8.8 The headers in this document
 
@@ -1892,7 +1881,7 @@ fragment IRI:
 | Holon DataBook Header Shapes (SHACL 1.2), v2.0.0-alpha.1 | `https://w3id.org/holon/databook#` — [source](https://github.com/kurtcagle/databook/blob/main/spec/holon-databook-header-shapes.databook.md); standalone shapes at [`schema/holon-databook-header.shacl.ttl`](https://github.com/kurtcagle/databook/blob/main/schema/holon-databook-header.shacl.ttl) | Constraint input; every SHACL signature in §5 is reproduced from it; imported for namespace context |
 | DataBook Property Reference | [`databook-property-reference.databook.md`](https://github.com/kurtcagle/databook/blob/main/spec/databook-property-reference.databook.md) | Reference input; the `build:` (`db:`) YAML→RDF mapping the header module was reprojected from |
 | DataBook CLI Transform Specification | [`databook-cli-transform-spec.databook.md`](https://github.com/kurtcagle/databook/blob/main/spec/databook-cli-transform-spec.databook.md) | Companion; specifies the `transform` command that consumes transformer libraries and processor registries (§11) |
-| DataBook Format Reference v1.1 | [`SPEC.md`](https://github.com/kurtcagle/databook/blob/main/spec/SPEC.md) | Reference input; the canonical **[v1.1]** text this primer consolidates |
+| DataBook Format Reference | [`SPEC.md`](https://github.com/kurtcagle/databook/blob/main/spec/SPEC.md) | The reference text, now version 2.0 (draft). This primer was written from version 1.1 |
 | Reference examples | [`examples/`](https://github.com/kurtcagle/databook/tree/main/examples) | Eight reference DataBooks covering the major format features |
 | Core `build:` vocabulary and DataBook shapes | [`schema/build.ttl`](https://github.com/kurtcagle/databook/blob/main/schema/build.ttl), [`schema/databook.shacl.ttl`](https://github.com/kurtcagle/databook/blob/main/schema/databook.shacl.ttl) | The **[v1.1]** pipeline vocabulary and its own shapes; distinct from the **[v2.0]** header module |
 | W3C Holon Community Group | [`w3c-cg/holon`](https://github.com/w3c-cg/holon) | The WG's home; the intended destination of a ratified v2.0 specification |
@@ -2495,6 +2484,9 @@ Path)` before counting.
 
 ## 14. Validation checklist
 
+`databook validate FILE --header` checks the header, and `databook format
+FILE --check` the layout. The list below is the whole of it.
+
 Run this before publishing any DataBook. Items marked **[v2.0]** are what
 the candidate shapes enforce; the rest are structural and come from
 SPEC.md v1.1 and the v1.2 conventions.
@@ -2525,14 +2517,16 @@ SPEC.md v1.1 and the v1.2 conventions.
 - [ ] Every data block has `<!-- databook:id: kebab-case -->` as the first line of its pre-fence zone
 - [ ] `databook:id` values are unique within the document
 - [ ] Header lines are *before* the opening fence, not inside it
-- [ ] Zone ordering: `databook:id` → other `databook:` keys → directives
+- [ ] Zone ordering: `databook:id` → other `databook:` keys → other prefixes → directives. `databook format` sets it
 - [ ] Directive lines are `<!-- key=value … -->`, never prefixed `databook:`
 - [ ] `mode` is one of `executed`, `rendered`, `printed`, `hidden`, `reference`
 - [ ] `mode=executed` blocks declare `endpoint=<IRI>` unless a registry supplies it
-- [ ] `mode=rendered` labels are `mermaid`, `geojson`, `vega-lite`, or `svg`
+- [ ] `mode=rendered` labels name something a renderer knows, such as `mermaid`, `graphviz`, `geojson`, `vega-lite`, or `svg`
 - [ ] No `databook:executable` in new documents
 - [ ] Blocks labelled with a payload label (`yaml`, `json`, `turtle`, …) that are *documentation* carry `mode=printed`
-- [ ] Embedded DataBook examples are indented, not nested-fenced (§8.6)
+- [ ] Embedded DataBook examples are in a longer fence, or indented (§8.6)
+- [ ] No blank line between a block's header and its fence
+- [ ] No fence is left open, and no block id looks like `p-` or `b-` and ten hexadecimal digits (§18.1)
 
 **Linking**
 - [ ] `process.inputs[].iri` values resolve, and any `block_id` names a real `databook:id` in that input
@@ -2545,7 +2539,7 @@ SPEC.md v1.1 and the v1.2 conventions.
 - [ ] The document satisfies each declared profile's shapes *in addition to* core's — never instead of
 
 **Projection — [v2.0]**
-- [ ] The frontmatter, projected into `databook:`, validates against `https://w3id.org/holon/databook#` with no `sh:Violation`
+- [ ] The frontmatter, projected into `databook:`, validates against the header shapes (`databook validate FILE --header`) with no `sh:Violation`
 
 ## 15. Parser conformance **[v1.1] [v1.2]**
 
@@ -2555,15 +2549,15 @@ SPEC.md v1.1 and the v1.2 conventions.
 |---|---|
 | Plain Markdown renderer | Renders prose; shows every fenced block as code; ignores comments. Everything is still readable. |
 | YAML-frontmatter-aware renderer | Also extracts `title`, `author`, `description` from the `---` block. |
-| DataBook core parser | Extracts `---` frontmatter (or the `<script>` form on input); extracts typed blocks with their pre-fence headers; routes by label; applies `mode`; resolves `databook:id`; skips encrypted blocks without error. |
+| DataBook core parser | Extracts `---` frontmatter; extracts typed blocks with their pre-fence headers; routes by label; applies `mode`; resolves `databook:id`; skips encrypted blocks without error. |
 | DataBook parser, encryption profile | Also decrypts and loads encrypted blocks. |
 | RDF 1.2 parser (Jena 6) | Full fidelity for `turtle12` blocks. |
 | RDF 1.1 parser (rdflib) | Base graph only; annotation syntax is a parse error unless pre-filtered. |
 
 ### 15.2 Required behaviours
 
-A conformant core parser **must**: accept both frontmatter forms and emit
-only the bare `---` form; identify blocks by label and route them; treat
+`SPEC.md` §15 is the current list. In short, a conformant core parser
+**must**: read the `---` frontmatter and emit no other form; identify blocks by label and route them; treat
 unknown labels as display blocks without error; treat encrypted labels as
 opaque without the profile; ignore unknown frontmatter keys and unknown
 `databook:` keys without error; collect the pre-fence comment zone and
@@ -2579,8 +2573,9 @@ to core (§4.1).
 | Condition | Required behaviour |
 |---|---|
 | Malformed YAML frontmatter | **Error.** Not a DataBook. |
-| Missing `id`, `title`, `type`, or `version` | **Error.** Required identity. |
-| `type` not a recognised value | **Error.** Not a DataBook; do not process as one. |
+| Missing `title`, `version`, or `created` | A failure in header validation only. `id` and `type` are the two required keys. |
+| `type` not a recognised value | **Warning.** Read it as an ordinary DataBook. |
+| A fence that never closes, or two blocks with one `databook:id` | **Error.** |
 | Missing `process` when data blocks are present | **Warning.** Structurally valid, provenance-incomplete. **[v2.0]** validation of the projection will additionally fail. |
 | `graph.triple_count` mismatch | **Warning.** Load anyway. Informational field. |
 | Execution failure, non-update block | **Warning.** Skip the block, continue. |
@@ -2591,24 +2586,21 @@ to core (§4.1).
 | `mode=executed` without `endpoint` | Treat as `mode=printed`. |
 | `mode=rendered` with unsupported label | **Warning.** Fall back to `mode=printed`. |
 | `databook:import` cycle | **Error.** |
-| `databook:executable` encountered | Accept as `mode=executed` with no endpoint; **warn** and prompt migration. |
-| Header lines inside the fence (v1.1 form) | Accept; strip from payload; **warn** and prompt migration. |
+| `databook:executable` encountered | Keep it as a plain key. It is deprecated. |
+| Header lines inside the fence (v1.1 form) | The group's text leaves them in the payload, with a **warning**. The software here reads them as the header, with a warning (§18.3). |
 
 ## 16. Open issues for the Working Group
 
 Everything below is a decision this document could not make on the WG's
-behalf. They are ordered by how much else depends on them.
+behalf. They are ordered by how much else depends on them. The group's
+recommended specification has its own list of seventeen questions, which
+`SPEC.md` §22 summarises. Items 1, 7 and 13 here are now settled in both
+texts, and are kept for the record.
 
-1. **Ratify the v1.2 block-header conventions into `SPEC.md` — and make
-   the CLI honour them.** The pre-fence comment zone (§8.1) is implemented
-   in the reference CLI; the directive syntax and `mode` vocabulary (§8.3),
-   the ordering rule (§8.4), and the deprecation of `databook:executable`
-   are used by every DataBook produced since April but exist only in the
-   LLM skill. The CLI's parser was truncated by directive lines until
-   2026-09-07 (§8.7); it now reads them but does not yet act on `mode`.
-   `SPEC.md` still stops at v1.1 and `CHANGELOG.md` at "Unreleased". Until
-   the text and the tooling agree, "conformant" is ambiguous in practice as
-   well as on paper.
+1. ~~**Ratify the v1.2 block-header conventions into `SPEC.md`, and make the
+   CLI honour them.**~~ Written into `SPEC.md` version 2.0, §6, as the group's
+   recommended specification has them. Both command-line tools read
+   directives, and §8.7 says which of them they act on.
 
 2. **Adopt the header module as the v2.0 normative projection.** ~~Decide
    the namespace~~ — done, 2026-09-07: the module now publishes at
@@ -2645,12 +2637,8 @@ behalf. They are ordered by how much else depends on them.
    Recommendation: `build:`, matching the published spec, with `db:` removed
    from the shapes module's declaration table.
 
-7. **Rule on embedding.** §8.6 documents that nested fences are unsafe with
-   the reference scanner and that indented blocks are the workaround. The WG
-   should either (a) specify that a conformant scanner recognises only
-   column-zero three-backtick fences, making indentation the rule, or (b)
-   extend the scanner to handle fence nesting per CommonMark and say so.
-   (a) is simpler and matches current behaviour.
+7. ~~**Rule on embedding.**~~ Settled as option (b): fences follow CommonMark,
+   so a longer fence holds a shorter one (§8.6).
 
 8. **`type` → `rdf:type`, or a `databook:documentType` literal?** ~~Decide
    the design~~ — done, 2026-09-07: `rdf:type` confirmed and made
@@ -2686,14 +2674,8 @@ behalf. They are ordered by how much else depends on them.
     the WG and is the subject of an open migration task. It should come to
     the WG as a v2.x proposal once the v2.0 header module is settled.
 
-13. **A DataBook with no data block.** §3 now states that the frontmatter,
-    not the presence of a typed payload, is what makes a document a
-    DataBook, and that a frontmatter-bearing document with only prose is a
-    DataBook. `SPEC.md` v1.1 §4 says the reverse. The WG should ratify the §3
-    position and amend `SPEC.md` §4 ("Document Structure") and the
-    minimum-viable example in `SPEC.md` §18 accordingly; `SPEC.md` §15.4's
-    error table needs no change, since it never listed a missing data block
-    as an error.
+13. ~~**A DataBook with no data block.**~~ Settled: the frontmatter makes a
+    document a DataBook, and `SPEC.md` version 2.0 §4 says so.
 
 14. **Ratify the profile model (§4).** ~~Specify it~~ — done and,
     2026-09-07, working: the definition, the additive-only conformance
@@ -2736,18 +2718,105 @@ behalf. They are ordered by how much else depends on them.
 |---|---|---|
 | 0.9 | 2026-04-12 | Internal consistency reference. Bare `---` frontmatter; namespace `databook.org/ns/build#`; core structure, block label vocabulary, process stamp, manifest pattern. |
 | 1.0 | 2026-04-19 | Frontmatter wrapped in `<script language="application/yaml">`; namespace moved to `https://w3id.org/databook/ns#`; `transformer-library` and `processor-registry` document types; `library-transform` and `registry-processor` transformer types; `build:outputType`. Parameterised queries inadvertently dropped. |
-| 1.1 | 2026-04-25 | **Current canonical.** Bare `---` restored as canonical, `<script>` demoted to accepted alternative. Parameterised queries, `databook:param` / `executable` / `runtime`, and `process.output*` restored. Reference implementation named. |
-| 1.2 *(practice)* | from 2026-04-28 | Block header moved to the pre-fence comment zone — implemented in the CLI (v1.2.0 → 1.4.x). Block directives (`mode=`, `endpoint=`, `cache=`, `authority=`, `version=`, `result-iri=`, `expires=`) and the deprecation of `databook:executable` — in the LLM skill only; the CLI does not parse them (§8.7). Not yet in `SPEC.md`. |
+| 1.1 | 2026-04-25 | Bare `---` restored as canonical, `<script>` demoted to accepted alternative. Parameterised queries, `databook:param` / `executable` / `runtime`, and `process.output*` restored. Reference implementation named. |
+| 1.2 *(practice)* | from 2026-04-28 | Block header moved to the pre-fence comment zone — implemented in the CLI (v1.2.0 → 1.4.x). Block directives (`mode=`, `endpoint=`, `cache=`, `authority=`, `version=`, `result-iri=`, `expires=`) and the deprecation of `databook:executable` — first in the LLM skill, then in the CLI. In `SPEC.md` since the 2.0 draft. |
 | 2.0.0-alpha.1 *(candidate)* | 2026-08-24 | Header module: `databook:` bridge namespace at `https://w3id.org/holon/databook#`; seven SHACL 1.2 node shapes and 46 property shapes with `sh:codeIdentifier`; PROV-O subclassing; `sh:declare` prefix table; `owl:priorVersion` link to the same-day `holon:`-namespaced draft it replaced; `version` pattern widened to full SemVer. Offered to the HCG DataBook WG. |
 | — | 2026-09-07 | This primer, v1.0.0. |
 | 2.0.0-alpha.2 | 2026-09-07 | Header module re-homed: `https://w3id.org/holon/databook#` → `https://w3id.org/databook/header#`. `owl:priorVersion` extended to record both prior IRIs. No property shape, cardinality, or `sh:codeIdentifier` changed. |
 | 2.0.0-alpha.3 | 2026-09-07 | `databook:profile` (`sh:IRI`, `profiles[]`) and `databook:typeToken` (class-level annotation, replacing `lib/reify.js`'s hand-maintained type table) added. No `sh:in` widened; §16 item 8's residual gap noted explicitly. |
+| 2.0.0-draft | 2026-12-29 | `SPEC.md` follows the group's recommended specification of 2026-12-19: the document model, identity, sequence, round trip, storage and landing, the fence rules, open `type`, `id` and `type` as the only required keys, and the older forms with their support promise. This primer, v1.4.0: §18 added, and the text brought level. |
 | — | 2026-09-07 | This primer, v1.1.0: the profile model (§4), with the holon architecture recast as one profile and the header namespace proposed for re-homing. v1.1.1: corrected the claim that the CLI implements directives (§8.7). v1.1.2: the CLI parser fix landed; §8.7 records it. v1.2.0: the §4.5 namespace re-home executed and the §16 mode/display_only item done; §5's signatures left as the 2.0.0-alpha.1 archival snapshot. v1.3.0: §16 items 8 (typeToken), 14 (profile model), and 16 (comment-key prefixes) updated from specified to implemented and tested against a real Jena SHACL engine; item 3 (cardinality differences) is untouched by this batch and remains open. |
 
-## 18. References
+## 18. The document model, storage, and older forms
 
-- **DataBook Format Reference v1.1.** Cagle, K. and Shannon, C. 2026-04-25.
-  `https://github.com/kurtcagle/databook/blob/main/spec/SPEC.md`
+This section introduces what version 2 of the specification adds. `SPEC.md`
+§19 to §21 has the rules.
+
+### 18.1 A whole DataBook as RDF
+
+§5 turns the *header* of a DataBook into RDF. The **document model** does the
+same for all of it: header, each passage of prose, and each block, in order.
+It has its own vocabulary, `dbk:`, and loses nothing, so the document can be
+written out again from the description.
+
+    databook to-rdf notes.databook.md -o notes.ttl
+    databook from-rdf notes.ttl
+
+The shape of it is small:
+
+- A `dbk:DataBook` has one `dbk:sequence`, an `rdf:List`.
+- Each item in the list is a `dbk:Prose`, with its text, or a `dbk:Block`, with
+  its info string and its source.
+- A block's header lines are `dbk:Meta` and `dbk:Directive` nodes, each with a
+  key and a value.
+- The header is kept as the text it was, in `dbk:frontmatter`.
+
+Two decisions are worth knowing about.
+
+**Nothing is named by position.** A block with a `databook:id` is
+`<doc>#<id>`, the same IRI that §9.1 gives it. Prose, and a block without an
+id, is named by a hash of its content: `<doc>#p-<hash>` or `<doc>#b-<hash>`. So
+a new paragraph adds one IRI and disturbs no other. It also means that only an
+id gives a block a name that outlives an edit. Put one on every block that
+something else refers to.
+
+**Payloads stay as text.** The triples in a Turtle block are not mixed into the
+description. The text is the authority, and `--payloads` adds the parsed
+triples as named graphs when they are wanted. This is also what lets a
+`turtle12` block pass through tools that can't read RDF 1.2.
+
+Writing a document back gives its **canonical form**: the same content, with
+the layout settled. `databook format` does it to a file, and doing it twice
+changes nothing.
+
+### 18.2 Storing, landing, and receipts
+
+Three commands put a DataBook in a store, and they are easy to mix up.
+
+| Command | What goes in | Checked | Can the document be read back? |
+|---|---|---|---|
+| `store` | The description of the whole document, in a graph of its own | Access | Yes, with `render` |
+| `land` | The triples of one block, in a graph of data | Access and SHACL | No. A receipt is kept |
+| `push` | The triples of every RDF block, straight to a triplestore | Nothing | No |
+
+`store` replaces what its graph holds, always. The order of the document is a
+list built from blank nodes, and merging a second copy would give the document
+two orders.
+
+`land` returns a **receipt**, and HolonBridge keeps one. It holds apart what the
+bridge saw (who sent the document, when, a hash of the payload, where it went)
+and what the document says about itself. A header cannot forge the first kind.
+
+### 18.3 Older forms
+
+Two forms from versions 1.0 and 1.1 are still about: the header in a `<script>`
+element, and block headers inside the fence (§8.1). They are in files that
+people use in production, so both libraries, both command-line tools and
+HolonBridge read them in full, with a warning. Nothing writes them.
+
+They stay readable for all of version 2, and a later version can drop one only
+after at least a year's notice. `databook migrate FILE` rewrites a file in the
+current form and changes nothing else. Nobody has to use it.
+
+This is more than the group's text asks for, so other readers may not do it. A
+file that is meant to travel is better migrated.
+
+### 18.4 Two command-line tools and an MCP server
+
+The repository holds a JavaScript library that runs in Node.js and in a web
+page, and a Python library. Each has a command-line tool on top, and the two
+take the same commands. The Python one also has an MCP server, so that an LLM
+can read, check and write the DataBooks in one folder. The
+[documentation](https://github.com/kurtcagle/databook/blob/main/docs/README.md)
+starts from what you want to do.
+
+## 19. References
+
+- **DataBooks: Recommended Specification for the HCG.** 2026-12-19. In
+  `https://github.com/W3C-Holon-Community-Group/working-groups`, under
+  *Messaging and Serialization*.
+- **DataBook Format Reference, version 2.0 (draft).** Cagle, K. and Shannon, C.
+  2026-12-29. `https://github.com/kurtcagle/databook/blob/main/spec/SPEC.md`
 - **Holon DataBook Header Shapes (SHACL 1.2), v2.0.0-alpha.1.** 2026-08-24.
   `https://w3id.org/holon/databook#` — source at
   `https://github.com/kurtcagle/databook/blob/main/spec/holon-databook-header-shapes.databook.md`
@@ -2771,5 +2840,5 @@ behalf. They are ordered by how much else depends on them.
 *This primer is a DataBook. Its primary data block is the RDF projection of
 the worked example in §13; its frontmatter describes that block; its process
 stamp cites the shapes module it documents as a `constraint` input. Version
-1.3.0, 2026-09-07. Proposed amendments should be raised with the HCG DataBook
+1.4.0, 2026-12-29. Proposed amendments should be raised with the HCG DataBook
 Working Group.*

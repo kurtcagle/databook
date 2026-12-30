@@ -12,11 +12,15 @@ databook describe [file] [options]
 
 ## Description
 
-`describe` issues a SPARQL DESCRIBE query for one or more IRIs and returns a Concise Bounded Description (CBD) of each resource. By default the result is wrapped in a new DataBook with provenance frontmatter.
+`describe` issues a SPARQL DESCRIBE query for one or more IRIs and returns what the triplestore says about each resource. The triplestore decides how much that is. Many return a Concise Bounded Description (CBD). By default the result is wrapped in a new DataBook with provenance frontmatter.
 
 Multiple IRIs can be described in a single call by repeating `--iri`.
 
-**Note:** SHACL-guided CONSTRUCT (Phase 2, `--shapes`) is planned but not yet implemented; `--shapes` currently falls back to standard DESCRIBE behaviour.
+**Note:** SHACL-guided CONSTRUCT (Phase 2, `--shapes`) is planned but not yet implemented; `--shapes` currently falls back to standard DESCRIBE behaviour. `--symmetric` does not change the query either.
+
+`push` puts each block in a named graph. Many triplestores do not look there unless `--graph` names it.
+
+The optional `file` is a DataBook that the result names as its source. It is not changed.
 
 ## Options
 

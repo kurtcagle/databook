@@ -16,7 +16,7 @@ databook from-rdf [input] [options]
 
 The format is found from the file's extension or `--from`. Text from standard input is read as TriG, which takes in Turtle and N-Triples too.
 
-A graph that breaks the document model is refused, with the reason: two segments in one position, a gap in the order, a segment of an unknown type, and so on. If a graph is sound but the text it gives would read back differently, there is a `W_READS_DIFFERENTLY` warning.
+A graph that breaks the document model is refused, with the reason: a document with two sequences, a list that loops or breaks off, a segment of an unknown type, and so on. If a graph is sound but the text it gives would read back differently, there is a `W_READS_DIFFERENTLY` warning.
 
 ## Options
 

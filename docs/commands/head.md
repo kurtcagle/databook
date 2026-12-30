@@ -16,7 +16,7 @@ In **read mode** (default), `head` extracts and serialises the frontmatter and b
 
 In **update mode** (triggered by `--set`, `--json`, `--yaml`, or `--file`), `head` performs a deep-merge patch of the frontmatter and rewrites the document. Use `--replace` for a full replacement instead of a merge.
 
-`input` accepts a file path or `-` for stdin. When reading from a pipe with no `-o`, output goes to stdout.
+`input` accepts a file path. In read mode it can also be `-`, or be left out, to read stdin. Read mode prints to stdout unless `-o` names a file. Update mode needs a file path, and overwrites that file unless `-o` names another.
 
 ## Options
 
@@ -79,7 +79,8 @@ cat onto.databook.md | databook head --format json
 ## Token expansion
 
 `@now` expands to an ISO 8601 timestamp at the time of execution.  
-`@today` expands to `YYYY-MM-DD`.
+`@today` expands to `YYYY-MM-DD`.  
+`true`, `false`, `null` and numbers are written as such, so `--set version=1.0` gives the number `1`. For text that looks like a number, use `--json '{"version":"1.0"}'`.
 
 ## Related commands
 

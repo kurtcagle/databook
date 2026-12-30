@@ -89,7 +89,7 @@ def test_push_exit_codes(book):
         assert databook("push", "x.databook.md", "-e", server.url("/ds/sparql"), cwd=book).code == 1
     with Server(lambda r: (401, "text/plain", "no")) as server:
         result = databook("push", "x.databook.md", "-e", server.url("/ds/sparql"), cwd=book)
-        assert result.code == 2 and "auth rejected by endpoint (HTTP 401)" in result.stderr
+        assert result.code == 3 and "auth rejected by endpoint (HTTP 401)" in result.stderr
     assert databook("push", "x.databook.md", "-e", server.url("/ds/sparql"), cwd=book).code == 4, "closed"
 
 

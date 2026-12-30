@@ -41,10 +41,12 @@ process:
   agent:
     name: Chloe Shannon
     iri: https://holongraph.com/people/chloe-shannon
-    role: transformer
+    role: contributor
 ---
 
 ## Overview
+
+> **Note:** This is the original design of the command. Its options today are on [its page](../docs/commands/transform.md).
 
 The `transform` command applies an XSLT stylesheet to XML content extracted from a DataBook
 (or supplied as a standalone file) and writes the result to stdout or a named output file.

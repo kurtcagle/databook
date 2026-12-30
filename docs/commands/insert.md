@@ -14,9 +14,9 @@ databook insert <databook> [file] [options]
 
 `insert` operates in two modes:
 
-**Block mode** (`--id` required, `[file]` required): inserts `[file]` as a named fenced block at the specified position within the DataBook. The fence language is inferred from the file extension unless overridden with `--lang`. By default, new blocks are appended; use `--before` or `--after` to control placement. Use `--force` to overwrite an existing block with the same id.
+**Block mode** (`--id` required, `[file]` required): inserts `[file]` as a named fenced block at the specified position within the DataBook. The fence language is inferred from the file extension unless overridden with `--lang`. By default, new blocks are appended; use `--before` or `--after` to control placement. Use `--force` to overwrite an existing block with the same id. The new block also gets a `<!-- databook:source: ... -->` line with the file name as you gave it.
 
-**Prose mode** (`--id` absent, `--markdown` required, `[file]` ignored): edits body prose without touching any data blocks. `--markdown-mode` controls where the prose is placed relative to existing content.
+**Prose mode** (`--id` absent, `--markdown` required, `[file]` ignored): edits body prose without touching any data blocks. `--markdown-mode` controls where the prose is placed relative to existing content. `replace` keeps only the blocks that have an id, so code samples without one are removed with the prose.
 
 By default, the source DataBook is overwritten. Use `-o` to redirect output to a new file.
 
@@ -55,25 +55,32 @@ The [usual exit codes](README.md#exit-codes).
 | `.jsonld` | `json-ld` |
 | `.yaml`, `.yml` | `yaml` |
 | `.trig` | `trig` |
+| `.nt` | `ntriples` |
+| `.xml` | `xml` |
+| `.csv` | `csv` |
+| `.tsv` | `tsv` |
 | `.md` | `markdown` |
 | `.txt` | `text` |
 | `.prompt` | `prompt` |
+| any other | `text` |
+
+Only the last extension counts, so `person.shacl.ttl` gives `turtle`. For shapes in a `.ttl` file, use `--lang shacl`.
 
 ## Examples
 
 ```bash
 # Block mode — append a SHACL block
-databook insert onto.databook.md shapes.ttl --id shapes-v2
+databook insert onto.databook.md shapes.ttl --id shapes-v2 --lang shacl
 
 # Block mode — insert after an existing block
-databook insert onto.databook.md shapes.ttl --id shapes-v2 --after ontology-block
+databook insert onto.databook.md shapes.ttl --id shapes-v2 --lang shacl --after ontology-block
 
-# Block mode — with a prose section header
-databook insert onto.databook.md shapes.ttl --id shapes-v2 \
-  --markdown "## Validation Shapes\n\nThe following shapes define the person model."
+# Block mode — with a prose section header ($'...' makes bash turn \n into a line break)
+databook insert onto.databook.md shapes.ttl --id shapes-v2 --lang shacl \
+  --markdown $'## Validation Shapes\n\nThe following shapes define the person model.'
 
 # Block mode — overwrite an existing block
-databook insert onto.databook.md shapes.ttl --id shapes-v2 --force
+databook insert onto.databook.md shapes.ttl --id shapes-v2 --lang shacl --force
 
 # Prose mode — append an overview paragraph
 databook insert onto.databook.md --markdown "Updated to reflect schema v2."
@@ -81,11 +88,11 @@ databook insert onto.databook.md --markdown "Updated to reflect schema v2."
 # Prose mode — prepend from a file
 databook insert onto.databook.md --markdown @intro.md --markdown-mode prepend
 
-# Prose mode — replace all prose
+# Prose mode — replace all prose, keeping the named blocks
 databook insert onto.databook.md --markdown @new-body.md --markdown-mode replace
 
 # Preview without writing
-databook insert onto.databook.md shapes.ttl --id shapes-v2 --dry-run
+databook insert onto.databook.md shapes.ttl --id shapes-v2 --lang shacl --dry-run
 ```
 
 ## Related commands

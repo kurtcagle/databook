@@ -67,7 +67,7 @@ before(async () => {
   dir = mkdtempSync(join(tmpdir(), 'databook-chrome-'));
   chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run', '--disable-background-networking', 'about:blank'], { stdio: 'ignore' });
   const file = join(dir, 'DevToolsActivePort');
-  for (let i = 0; i < 100 && !(existsSync(file) && readFileSync(file, 'utf8').includes('\n')); i++) await sleep(100);
+  for (let i = 0; i < 600 && !(existsSync(file) && readFileSync(file, 'utf8').includes('\n')); i++) await sleep(100);
   port = readFileSync(file, 'utf8').split('\n')[0];
 });
 after(async () => {
@@ -159,4 +159,23 @@ test('the library in a web page', { skip: !CHROME, timeout: 60_000 }, async t =>
   })()`);
   assert.deepEqual(ids, parse(text).blocks.map(b => b.id));
   assert.ok(same && graph > 1000);
+});
+
+test('the example web app', { skip: !CHROME, timeout: 60_000 }, async t => {
+  const repo = new URL('../../', import.meta.url), types = { html: 'text/html', mjs: 'text/javascript' };
+  const server = createServer((request, response) => {
+    const file = new URL(`.${request.url}`, repo);
+    const found = existsSync(file) && file.href.startsWith(repo.href);
+    response.writeHead(found ? 200 : 404, { 'Content-Type': types[request.url.split('.').pop()] ?? 'text/plain' }).end(found ? readFileSync(file) : '');
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const page = await open(`http://127.0.0.1:${server.address().port}/examples/web/index.html`, { wait: 'document.getElementById("rdf")?.textContent' });
+  assert.equal(await page.run('document.getElementById("title").textContent'), 'Hello');
+  assert.equal(await page.run('document.getElementById("blocks").textContent'), 'peopleturtlehttps://example.org/databooks/hello#people');
+  assert.match(await page.run('document.getElementById("rdf").textContent'), /dbk:sequence \(/);
+  await page.picture('d-web-example');
+  await page.run('(() => { const t = document.getElementById("text"); t.value += "\\n```"; t.dispatchEvent(new Event("input")); })()');
+  assert.match(await page.run('document.getElementById("problem").textContent'), /^unterminated-fence: /);
+  assert.deepEqual(page.problems.filter(p => !/favicon|404/.test(p)), []);
 });

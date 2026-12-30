@@ -12,20 +12,26 @@ databook validate <source> [options]
 
 ## Description
 
-`validate` extracts RDF blocks from a DataBook and validates them against a SHACL shapes graph. By default it validates all pushable RDF blocks; use `--block-id` to restrict to a single block.
+`validate` extracts RDF blocks from a DataBook and validates them against a SHACL shapes graph. By default it validates all pushable RDF blocks; use `--block-id` to restrict to a single block. With `--header` it checks the frontmatter instead, against shapes that come with the CLI.
 
 The shapes reference supports fragment addressing: `shapes.databook.md#person-shapes` extracts the named block from a DataBook, while a plain `.ttl` path loads the file directly.
 
 **Engine resolution** (in priority order):
 1. `JENA_HOME/bin/shacl` or `shacl` on PATH (Jena — recommended, supports SHACL 1.2)
-2. `pyshacl` on PATH (Python fallback)
+2. pySHACL: the Node.js CLI runs the `pyshacl` command from PATH, and the Python CLI uses the library, installed with `pip install './python[validate]'`
 
-The output is a SHACL validation report wrapped in a new DataBook by default. Use `--no-wrap` for a raw Turtle report.
+pySHACL reads RDF 1.1 only, so blocks with RDF 1.2 syntax need Jena.
 
-SHACL 1.2 severity levels in the report:
+The output is a SHACL validation report wrapped in a new DataBook by default. Use `--no-wrap` for the raw report.
+
+The Node.js CLI passes on what the engine prints. With pySHACL that is a plain text report, not Turtle, and `--format json-ld` does not convert it. For a report to process further, use Jena or the Python CLI.
+
+Severity levels in the report:
 - `sh:Violation` — structural error
 - `sh:Warning` — incomplete or non-conformant
 - `sh:Info` — informational deviation
+
+The summary line and `--fail-on-violation` look only for `sh:Violation`. A report with only warnings counts as `CONFORMS`.
 
 ## Options
 
@@ -85,6 +91,6 @@ databook validate registry.databook.md --shapes registry.databook.md#paper-shape
 
 ## Related commands
 
-- [`shacl2sparql`](shacl2sparql.md) — compile SHACL shapes to SPARQL retrieval queries
+- [`shacl2sparql`](shacl2sparql.md) — compile SHACL shapes to SPARQL retrieval queries (Node.js CLI only)
 - [`convert`](convert.md) — convert the validation report to RDF/XML or JSON-LD
-- [`transform`](transform.md) — apply XSLT to the converted report for HTML/Markdown rendering
+- [`transform`](transform.md) — apply XSLT to the converted report for HTML/Markdown rendering (Node.js CLI only)

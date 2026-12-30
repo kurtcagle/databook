@@ -4,6 +4,36 @@ All notable changes to the DataBook format specification and reference CLI are d
 
 ## [Unreleased]
 
+### Specification and documentation
+
+- **Changed:** `spec/SPEC.md` is now a draft of version 2.0. It follows the Holon
+  Community Group's recommended specification of 19 December 2026, which is the
+  normative text, and marks what the group has not settled. New in it: the
+  document model (a whole DataBook as RDF and back), identity and sequence, storing
+  and landing, the rules for recognising a fence, and how long the older forms
+  stay readable. Its own changelog has the details.
+- **Changed:** it takes in the amendments of 20 October: the header graph, the
+  block header above the fence, directives and the closed set of modes.
+- **Added:** `schema/databook-header.context.jsonld`, a JSON-LD context for the
+  header. `js/scripts/generate-context.mjs` writes it from the shapes, and a test
+  compares it with what the CLI gives for every DataBook here.
+- **Changed:** the primer (1.4.0) has a section on what version 2 adds. The
+  property reference (1.1.0) gives the vocabularies that the tools write.
+- **Added:** guides to [moving to version 2](docs/migrating-to-2.md),
+  [installation](docs/installation.md) of both CLIs,
+  [configuration](docs/configuration.md), [web pages](docs/web-apps.md), with a
+  working example in `examples/web/`, and [the MCP server](docs/mcp-server.md).
+  `docs/README.md` leads to all of them.
+- **Fixed:** the pages of the 23 commands from version 1 were checked against both
+  CLIs, and 21 of them corrected.
+- **Changed:** the DataBook skill is at version 2.0. It writes block ids above the
+  fence, uses the tools where they are there, and is shorter. Install the new copy
+  yourself.
+- **Fixed:** examples: four had no input in their process stamp, and three had a
+  query or an instruction that did not work.
+- **Added:** a test that follows every link in the documentation and parses its
+  examples.
+
 ### Repository
 
 The repository now has room for more than one implementation. No command or
@@ -55,7 +85,7 @@ option changes.
 - **Fixed:** `convert` lost named graphs without saying so and dropped
   declared prefixes. It now refuses the first and keeps the second.
 - **Fixed:** `push` and `clear` ended with 2 when the server was away or
-  refused access. They end with 4 and 3, as the exit codes say.
+  refused access. They end with 4 and 3, as the exit codes say, in both CLIs.
 - **Fixed:** `ingest` could give two blocks one id, replaced annotations that
   were there, and ignored `--version`.
 - **Fixed:** `fetch --no-cache` and `create --no-infer` had no effect.
@@ -74,7 +104,7 @@ option changes.
   old name works too.
 - **Added:** `databook-mcp`, an MCP server with ten tools for the DataBook files
   in one folder. It runs on your own computer, stores nothing in a dataset, and
-  opens nothing outside the folder. See [its section](python/README.md#the-mcp-server).
+  opens nothing outside the folder. See [its section](docs/mcp-server.md).
 
 ### Both
 

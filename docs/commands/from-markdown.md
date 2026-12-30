@@ -19,18 +19,20 @@ This command was called `ingest` up to version 1.5.0, and `databook ingest` stil
 1. Parses the source Markdown front matter (if present) and maps known fields to DataBook frontmatter
 2. Scans all fenced blocks and classifies them by label or adjacent `<!-- databook:* -->` annotations
 3. Uplifts semantic blocks (Turtle, SPARQL, SHACL, JSON-LD, etc.) with DataBook metadata
-4. Counts triples for RDF blocks to populate `graph.triple_count` and `graph.subjects`
-5. Writes a well-formed `.databook.md` output
+4. Counts triples for RDF blocks to populate `graph.triple_count` and `graph.subjects`. The Node.js CLI leaves out JSON-LD and TriG blocks, so its numbers can be lower
+5. Writes the DataBook to stdout, or to the file that `-o` names
 
 Non-semantic fenced blocks (JavaScript, Python, bash, etc.) are preserved verbatim as display-only content.
 
-**Two-phase workflow:** Phase 1 (algorithmic) handles ~95% of conversion deterministically. Phase 2 (LLM enrichment) uses `databook prompt --patch frontmatter.description` to generate richer descriptions.
+**Two-phase workflow:** Phase 1 is this command. It uses rules only, and calls no language model. Phase 2 is optional: `databook prompt --patch frontmatter.description` has a language model write a description. Only the Node.js CLI has `prompt`.
 
 ## Uplifted fence labels
 
 `turtle`, `turtle12`, `trig`, `json-ld`, `shacl`, `sparql`, `sparql-update`, `prompt`, `manifest`
 
-Display-only (not uplifted): `javascript`, `js`, `python`, `bash`, `html`, `css`, `sql`, and others.
+A `json` block with an `@context` is uplifted as `json-ld`, and an `xml` block with `rdf:RDF` as `xml`. A block of any language is uplifted if it has a `<!-- databook:* -->` annotation above it.
+
+Display-only (not uplifted): `javascript`, `js`, `python`, `bash`, `html`, `css`, `sql`, and others, `ttl` among them.
 
 ## Options
 
@@ -71,7 +73,7 @@ databook from-markdown article.md --dry-run --verbose
 # Read from stdin
 cat article.md | databook from-markdown - -o article.databook.md
 
-# Phase 2 enrichment after conversion
+# Phase 2 enrichment after conversion (Node.js CLI only)
 databook prompt article.databook.md \
   --prompt "Write a concise 2-sentence description of this DataBook" \
   --patch frontmatter.description
@@ -81,4 +83,4 @@ databook prompt article.databook.md \
 
 - [`create`](create.md) — build a DataBook from raw data files (not Markdown)
 - [`insert`](insert.md) — add blocks to an existing DataBook
-- [`prompt`](prompt.md) — LLM enrichment of frontmatter fields
+- [`prompt`](prompt.md) — LLM enrichment of frontmatter fields (Node.js CLI only)

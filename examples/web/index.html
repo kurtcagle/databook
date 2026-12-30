@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DataBook reader</title>
+<style>
+  :root { color-scheme: light dark; font: 18px/1.5 system-ui, sans-serif; }
+  body { max-width: 60rem; margin: 2rem auto; padding: 0 1rem; }
+  textarea { box-sizing: border-box; width: 100%; height: 18rem; font: 15px/1.4 ui-monospace, monospace; }
+  pre { overflow: auto; padding: 1rem; border: 1px solid GrayText; font-size: 15px; }
+  table { border-collapse: collapse; }
+  th, td { padding: .3rem 1rem .3rem 0; text-align: left; border-bottom: 1px solid GrayText; }
+  #problem { color: crimson; }
+</style>
+
+<h1>DataBook reader</h1>
+<p>Paste a DataBook, or choose a file. Nothing leaves this page.</p>
+<p><input type="file" id="file" accept=".md" aria-label="Choose a DataBook"></p>
+<textarea id="text" aria-label="The DataBook's text" spellcheck="false"></textarea>
+<p id="problem" role="alert"></p>
+
+<h2 id="title"></h2>
+<table>
+  <thead><tr><th>Id</th><th>Language</th><th>IRI</th></tr></thead>
+  <tbody id="blocks"></tbody>
+</table>
+<h2>As RDF</h2>
+<pre id="rdf"></pre>
+
+<script type="module">
+  import { documentIri, parse, segmentIris, toRdf, toTurtle } from '../../web/databook.mjs';
+
+  const at = id => document.getElementById(id);
+
+  function show() {
+    let book;
+    at('problem').textContent = '';
+    try {
+      book = parse(at('text').value);
+    } catch (error) {
+      // error.code is unterminated-fence, duplicate-id or bad-frontmatter
+      at('problem').textContent = `${error.code}: ${error.message}`;
+      return;
+    }
+    at('title').textContent = book.frontmatter.title ?? 'Untitled';
+
+    const iris = segmentIris(book, documentIri(book));
+    at('blocks').replaceChildren(...book.segments.flatMap((segment, i) => {
+      if (!book.blocks.includes(segment)) return [];       // prose
+      const row = document.createElement('tr');
+      for (const value of [segment.id ?? '', segment.lang, iris[i]]) {
+        row.insertCell().textContent = value;              // textContent, never innerHTML
+      }
+      return [row];
+    }));
+
+    at('rdf').textContent = toTurtle(toRdf(book).quads);
+  }
+
+  at('text').addEventListener('input', show);
+  at('file').addEventListener('change', async event => {
+    at('text').value = await event.target.files[0].text();
+    show();
+  });
+
+  at('text').value = [
+    '---',
+    'id: https://example.org/databooks/hello',
+    'type: databook',
+    'title: Hello',
+    '---',
+    '',
+    'One person.',
+    '',
+    '<!-- databook:id: people -->',
+    '```turtle',
+    '@prefix ex: <https://example.org/> .',
+    'ex:ada ex:livesIn ex:Leeds .',
+    '```',
+  ].join('\n');
+  show();
+</script>
+</html>

@@ -12,7 +12,9 @@ databook transform [source] [options]
 
 ## Description
 
-`transform` extracts an XML block from a DataBook (or accepts a plain XML file) and applies an XSLT stylesheet to produce HTML, XML, or text output. Both the source content and the stylesheet can live inside DataBooks as named blocks.
+Only the Node.js CLI has this command.
+
+`transform` extracts an XML block from a DataBook (or accepts a plain XML file) and applies an XSLT stylesheet to produce HTML, XML, or text output. Both the source content and the stylesheet can live inside DataBooks as named blocks. Name them with `--block-id` and `--xslt-block-id`: the `file#block-id` form does not work here. Without these, the first XML or XSLT block is used.
 
 **Typical pipeline for SHACL report rendering:**
 ```
@@ -26,7 +28,7 @@ validate → report DataBook
 2. `saxon` on PATH
 3. `xsltproc` on PATH (XSLT 1.0 only)
 
-Saxon (2.0/3.0) is strongly recommended for RDF/XML rendering. `xsltproc` is XSLT 1.0 only and may not handle all RDF namespace patterns.
+Saxon (2.0/3.0) is strongly recommended for RDF/XML rendering. `xsltproc` is XSLT 1.0 only and may not handle all RDF namespace patterns. `--to` does not set the output method of `xsltproc`, so use `xsl:output` in the stylesheet.
 
 ## Running a stylesheet you did not write
 
@@ -71,7 +73,7 @@ A stylesheet can read files and use the network, and `transform` warns about tha
 databook transform report.rdf --xslt shacl-to-html.xsl -o report.html
 
 # Use a stylesheet embedded in a DataBook
-databook transform report.rdf --xslt pipeline.databook.md#html-stylesheet -o report.html
+databook transform report.rdf --xslt pipeline.databook.md --xslt-block-id html-stylesheet -o report.html
 
 # Transform to Markdown using a different stylesheet
 databook transform report.rdf --xslt shacl-to-markdown.xsl --to text -o report.md

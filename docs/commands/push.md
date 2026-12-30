@@ -12,16 +12,26 @@ databook push <file> [options]
 
 ## Description
 
-`push` uploads each pushable block in the DataBook (Turtle, TriG, JSON-LD, SHACL, and SPARQL Update blocks) to the triplestore as a discrete named graph. By default it uses GSP PUT (replace); `--merge` switches to GSP POST (merge/accumulate).
+`push` uploads each RDF block in the DataBook (Turtle, TriG, JSON-LD, and SHACL) to the triplestore as a graph of its own, and runs each SPARQL Update block. By default it uses GSP PUT (replace); `--merge` switches to GSP POST (merge/accumulate). A block shown as a sample inside a longer fence is skipped with a warning, unless `--block-id` names it.
 
 **Named graph assignment** (priority order):
 1. Explicit `--graph <iri>` — only valid when a single block is being pushed
-2. `graph.named_graph` in frontmatter — single-block convenience
-3. Default graph (`?default`) — when neither of the above is provided
+2. `graph.named_graph` in frontmatter — only used when a single block is being pushed
+3. `named_graph` under `[default_endpoint]` in `.databook/processors.toml` or `~/.config/databook/processors.toml`
+4. `{document id}#{block id}`
+5. Default graph (`?default`) — when the block or the document has no id
+
+A block's `databook:graph` annotation does not change where `push` puts it.
+
+If two blocks would go to the same graph, `push` stops before it sends anything, because the second would replace the first. Give each block an id, or use `--merge`.
 
 **Frontmatter metadata graph:** unless suppressed with `--no-meta`, a serialisation of the frontmatter is pushed to `{document.id}#meta` as a provenance record.
 
-**SPARQL Update blocks** are sent to the update endpoint rather than via GSP, and do not receive a named graph assignment.
+If the document has no `id`, there is no `#meta` graph and no index record. A failure to write this graph is only a warning.
+
+**SPARQL Update blocks** are sent to the update endpoint rather than via GSP, and do not receive a named graph assignment. They do count as blocks for the "single block" rules above.
+
+**Index record:** when every block has been sent, `push` also records the DataBook in the dataset's index graph, `urn:{dataset}:databook:index#graph`, which [`list`](list.md) reads.
 
 ## Options
 
@@ -57,7 +67,7 @@ databook push <file> [options]
 
 ## Empty `--graph` guard
 
-Passing `--graph ""` exits immediately with an error. Pass no `--graph` flag to use the default graph.
+Passing `--graph ""` exits immediately with an error. It does not mean the default graph. Leave `--graph` out to have the graph chosen by the rules above.
 
 ## Examples
 

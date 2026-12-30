@@ -1,6 +1,6 @@
 # databook sparql
 
-Execute a SPARQL SELECT, CONSTRUCT, or ASK query against a triplestore.
+Execute a SPARQL SELECT, CONSTRUCT, ASK, or DESCRIBE query against a triplestore.
 
 ## Synopsis
 
@@ -21,6 +21,10 @@ databook sparql [source] [options]
 By default the result is wrapped in a new DataBook with a provenance process stamp. Use `--no-wrap` to emit raw results.
 
 Query type (SELECT/CONSTRUCT/ASK/DESCRIBE) is auto-detected to determine the appropriate result format.
+
+`push` puts each block in a named graph. Many triplestores do not look there unless the query has a `GRAPH` clause. `--graph` makes the named graph the one that the query reads. With several, they are read together.
+
+To query the blocks of a DataBook without a triplestore, use [`query`](query.md).
 
 ## Options
 
@@ -60,7 +64,7 @@ databook sparql queries.databook.md#select-sensors -d ggsc
 databook sparql queries.databook.md -i select-sensors -e http://localhost:3030/ds/sparql
 
 # Run an external query, output as JSON
-databook sparql -Q queries/all.sparql -d ggsc -f json
+databook sparql -Q queries/all.sparql -d ggsc -f json --no-wrap
 
 # Run a CONSTRUCT, emit raw Turtle
 databook sparql queries.databook.md#construct-graph -d ggsc --no-wrap -o result.ttl
@@ -73,4 +77,4 @@ databook sparql queries.databook.md#select-all -d ggsc -g https://example.org/gr
 
 - [`sparql-update`](sparql-update.md) — INSERT/DELETE/DROP operations
 - [`pull`](pull.md) — fetch graphs with in-place block replacement
-- [`shacl2sparql`](shacl2sparql.md) — auto-generate SPARQL from SHACL shapes
+- [`shacl2sparql`](shacl2sparql.md) — auto-generate SPARQL from SHACL shapes (Node.js CLI only)

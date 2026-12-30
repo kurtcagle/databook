@@ -1,5 +1,3 @@
-<script language="application/yaml">
-
 ---
 id: https://w3id.org/databook/specs/cli-conventions-v1
 title: "DataBook CLI: Cross-Cutting Conventions v1.0"
@@ -39,8 +37,6 @@ process:
     iri: https://holongraph.com/people/chloe-shannon
     role: orchestrator
 ---
-
-</script>
 
 # DataBook CLI — Cross-Cutting Conventions v1.0
 

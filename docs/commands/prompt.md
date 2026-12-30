@@ -12,14 +12,16 @@ databook prompt [source] [options]
 
 ## Description
 
+Only the Node.js CLI has this command.
+
 `prompt` composes a context from a DataBook (all blocks or a named subset), prepends a user instruction, calls the Anthropic Messages API, and writes the response into a new output DataBook with full provenance metadata.
 
 **Two output modes:**
 
 - **Transform mode** (default): response is written into a new standalone DataBook
-- **Patch mode** (`--patch` or `--patch-block`): response is written back into the source DataBook — either into a frontmatter field or as a named block
+- **Patch mode** (`--patch` or `--patch-block`): response is written back into the source DataBook — either into a frontmatter field or as a named block. The source file is overwritten unless `-o` names another. The label of a new block is guessed from how the response starts, and is `markdown` if nothing fits
 
-Requires `ANTHROPIC_API_KEY` environment variable.
+Requires `ANTHROPIC_API_KEY` environment variable, even with `--dry-run`.
 
 ## Options
 
