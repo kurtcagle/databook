@@ -34,6 +34,41 @@ databook --version
 | `databook[validate]` | The same, with pySHACL for `databook validate` |
 | `databook[mcp]` | All of that, and [the MCP server](mcp-server.md) |
 
+## Android
+
+Use Ubuntu inside [Termux](https://termux.dev). In Termux itself, `pip install databook` fails, because pyoxigraph, which `databook` needs, has no package for Android. It has one for Linux on the same processor, and Ubuntu can use that.
+
+In Termux:
+
+```bash
+pkg install proot-distro
+proot-distro install ubuntu
+proot-distro login ubuntu
+```
+
+Then in Ubuntu:
+
+```bash
+apt update && apt install python3-venv
+python3 -m venv ~/databook-env
+. ~/databook-env/bin/activate
+pip install 'databook[validate]'
+```
+
+After a restart, only `proot-distro login ubuntu` and the line that ends in `activate` are needed.
+
+Ubuntu has no browser there, so `databook view` can't open its page. Write the page to a folder and serve it to the browser on the same device:
+
+```bash
+mkdir -p pages
+databook view notes.databook.md -o pages/notes.html
+python3 -m http.server 8000 --bind 127.0.0.1 --directory pages
+```
+
+Then open `http://localhost:8000/notes.html` in Chrome. Ctrl+C stops the server.
+
+These steps have not been tried on a real device yet. If one fails for you, please [open an issue](https://github.com/kurtcagle/databook/issues).
+
 ## From a copy of the repository
 
 For a change that is not released yet, or to work on the tools:
@@ -71,7 +106,7 @@ In a copy of the repository, which has the examples:
 ```bash
 databook head examples/minimal.databook.md
 databook to-rdf examples/minimal.databook.md
-databook view examples/skos-taxonomy.databook.md
+databook view examples/harbour-weather.databook.md
 ```
 
 Next, [name your servers](configuration.md), if you use any.

@@ -4,6 +4,11 @@ All notable changes to the DataBook format specification and reference CLI are d
 
 ## [Unreleased]
 
+- **Added:** `examples/harbour-weather.databook.md`, which has a block for every
+  display of `databook view`, and says what to look for in each.
+- **Added:** how to install the Python version on Android, in the
+  [installation guide](docs/installation.md#android).
+
 ## [2.0.0] — 2026-12-30
 
 The first release on npm, as `databook-rdf`, and on PyPI, as `databook`. The

@@ -67,6 +67,8 @@ databook view notes.databook.md --header
 databook view notes.databook.md -o notes.html
 ```
 
+To see everything the page can do, open [`examples/harbour-weather.databook.md`](../../examples/harbour-weather.databook.md). It has a block for every display, and each section says what to look for. One of its blocks is JSON that is broken on purpose, and one has its id inside the fence, as older DataBooks do, so `view` gives the `W_OLDER_FORM` warning for it.
+
 ## Related commands
 
 - [`query`](query.md): run a query in the terminal
