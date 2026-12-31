@@ -292,10 +292,10 @@
     ],
     "exit": 0,
     "stdout": "",
-    "stderr": "[validate] Would validate the frontmatter of current.databook.md against https://w3id.org/databook/header#\n[validate] Data: 17 lines\n[validate] Shapes: 1026 lines\n",
+    "stderr": "[validate] Would validate the frontmatter of current.databook.md against https://w3id.org/databook/header#\n[validate] Data: 17 lines\n[validate] Shapes: 1112 lines\n",
     "changed": {
       "stderr": "[validate] Would validate the frontmatter of current.databook.md against https://w3id.org/databook/header#\n[validate] Data: 17 lines\n[validate] Shapes: 940 lines\n",
-      "reason": "The core shapes gained `generated`, `path` and a description on each shape."
+      "reason": "The core shapes gained `generated`, `path` and what each shape says about its field."
     }
   },
   {
@@ -899,7 +899,7 @@
     "since": "2.1",
     "exit": 0,
     "stdout": "",
-    "stderr": "warn: profile <https://example.org/profiles/elsewhere> could not be resolved (not in bundled registry (offline mode -- network fetch skipped)) -- continuing as core\nwarn: W_HEADER_SHAPE_PATH: the header field hue has an sh:path in the DataBook's own shapes that is not one predicate\nwarn: W_HEADER_SHAPE_CLASH: the DataBook's own shapes would give the header field title the predicate https://example.org/ns#heading, but it has https://w3id.org/databook/header#title already, which stays\nwarn: W_HEADER_NO_SHAPE: no shape describes what these header fields hold, so they are not in the header's triples: review.mood, places, hue, tasted\n[validate] Would validate the frontmatter of header.databook.md against https://w3id.org/databook/header#\n[validate] Data: 33 lines\n[validate] Shapes: 1057 lines\n"
+    "stderr": "warn: profile <https://example.org/profiles/elsewhere> could not be resolved (not in bundled registry (offline mode -- network fetch skipped)) -- continuing as core\nwarn: W_HEADER_SHAPE_PATH: the header field hue has an sh:path in the DataBook's own shapes that is not one predicate\nwarn: W_HEADER_SHAPE_CLASH: the DataBook's own shapes would give the header field title the predicate https://example.org/ns#heading, but it has https://w3id.org/databook/header#title already, which stays\nwarn: W_HEADER_NO_SHAPE: no shape describes what these header fields hold, so they are not in the header's triples: review.mood, places, hue, tasted\n[validate] Would validate the frontmatter of header.databook.md against https://w3id.org/databook/header#\n[validate] Data: 33 lines\n[validate] Shapes: 1143 lines\n"
   },
   {
     "name": "validate a header with the core shapes only, dry run",
@@ -915,6 +915,6 @@
     "since": "2.1",
     "exit": 0,
     "stdout": "",
-    "stderr": "warn: W_HEADER_NO_SHAPE: no shape describes what these header fields hold, so they are not in the header's triples: review, colours, places, hue, tasted\n[validate] Would validate the frontmatter of header.databook.md against https://w3id.org/databook/header#\n[validate] Data: 17 lines\n[validate] Shapes: 1026 lines\n"
+    "stderr": "warn: W_HEADER_NO_SHAPE: no shape describes what these header fields hold, so they are not in the header's triples: review, colours, places, hue, tasted\n[validate] Would validate the frontmatter of header.databook.md against https://w3id.org/databook/header#\n[validate] Data: 17 lines\n[validate] Shapes: 1112 lines\n"
   }
 ]

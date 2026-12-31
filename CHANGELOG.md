@@ -19,8 +19,11 @@ All notable changes to the DataBook format specification and reference CLI are d
   header field that no shape describes.
 - **Added:** `databook:generated` and `databook:path`, for two header fields that had no
   predicate. The header shapes are now 2.0.0-alpha.4.
-- **Added:** an `sh:description` on each of the 56 header shapes. It says what a field is
-  for and when to use it, so that an AI agent can work out the intent from the shapes.
+- **Added:** an `sh:description` on each of the 56 header shapes, which says what the
+  value means. `sh:intent` has the rules that no constraint checks, and
+  `sh:agentInstruction` says what an AI agent should do with a field.
+- **Added:** the MCP server leaves `sh:agentInstruction` out of a validation report, and
+  says that it did. Those texts are from whoever wrote the shapes.
 - **Changed:** `validate --header` also checks the header against the DataBook's own
   shapes for it. `--no-profiles` leaves those out as well.
 - **Fixed:** in the header's triples, a list where one value is expected gives a value
