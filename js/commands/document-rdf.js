@@ -2,6 +2,7 @@
  * commands/document-rdf.js — databook to-rdf and databook from-rdf
  *
  *   databook to-rdf notes.databook.md             the whole document as Turtle
+ *   databook to-rdf notes.databook.md --header    each header field as a triple too
  *   databook to-rdf notes.databook.md --payloads  each RDF block in a graph too
  *   databook from-rdf notes.ttl                   the DataBook it stands for
  */
@@ -10,13 +11,14 @@ import { extname } from 'path';
 import oxigraph from 'oxigraph';
 import { PREFIXES, documentIri, fromRdf, parse, toNTriples, toRdf, toTurtle } from '../lib/core/index.js';
 import { blockGraph } from '../lib/dataset.js';
+import { headerFieldsOf } from '../lib/profiles.js';
 import { resolveEncoding, writeOutput } from '../lib/encoding.js';
 import { checkIri, declaredPrefixes, failure, loadDocument, parseRdf, readInput, writeRdf } from '../lib/documents.js';
 
 const ALIASES = { ttl: 'turtle', nt: 'n-triples', ntriples: 'n-triples', jsonld: 'json-ld' };
 const OUTPUTS = ['turtle', 'trig', 'n-triples', 'json-ld'];
 
-export function runToRdf(input, opts) {
+export async function runToRdf(input, opts) {
   const enc = resolveEncoding(opts.encoding);
   let format = ALIASES[opts.format] ?? opts.format;
   if (!OUTPUTS.includes(format)) throw failure(`unknown format '${opts.format}'. Valid formats: ${OUTPUTS.join(', ')}`);
@@ -25,8 +27,11 @@ export function runToRdf(input, opts) {
 
   const { text, book } = loadDocument(input);
   const docIri = opts.docIri ? checkIri(opts.docIri, '--doc-iri') : documentIri(book, text);
-  const { quads, payloads, warnings } = toRdf(book, { docIri, parseRdf: opts.payloads && parseRdf, graphFor: blockGraph });
-  if (!opts.quiet) for (const w of warnings) process.stderr.write(`warn: ${w}\n`);
+  const warn = opts.quiet ? () => {} : message => process.stderr.write(`warn: ${message}\n`);
+  const shapes = book.blocks.filter(b => b.lang.toLowerCase() === 'shacl' && !b.isSample).map(b => b.source);
+  const header = opts.header && await headerFieldsOf(book.frontmatter, shapes, { fetch: opts.fetchProfiles, warn });
+  const { quads, payloads, warnings } = toRdf(book, { docIri, parseRdf: opts.payloads && parseRdf, graphFor: blockGraph, header });
+  warnings.forEach(warn);
 
   const parsed = [...payloads.values()].flat();
   let output;

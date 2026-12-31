@@ -27,10 +27,11 @@ from .blocks import read_blocks, render_frontmatter
 from .compose import ROLES, NewBlock, default_template, graph_summary, in_order, merge, slug, without_nulls
 from .convert import ConversionError, convert, resolve_format, targets_for
 from .document import DataBookError, DataBookParseError, document_iri, is_absolute_iri, parse
+from .header import fields_of
 from .queries import answer, check_local, keywords
 from .rdf import parse_rdf, to_rdf
 from .rewrite import INPUT_FORMATS, canonical, current_form, document_from_rdf
-from .shapes import as_one_graph, check, data_blocks, header_shapes, jena_shacl
+from .shapes import as_one_graph, check, data_blocks, header_to_check, jena_shacl
 from .support import (
     CommandError,
     check_iri,
@@ -350,7 +351,7 @@ def build(workspace: Workspace) -> MCPServer:
             shapes = None
         if shapes is None:
             # offline: a profile is only looked for among those that came with the package
-            shapes, data = header_shapes(book, offline=True), header.header_turtle(book.frontmatter, name)
+            data, shapes = header_to_check(book, name, offline=True)
         else:
             refuse_service(shapes)
             data = as_one_graph(data_blocks(book, block_id))
@@ -452,13 +453,17 @@ def build(workspace: Workspace) -> MCPServer:
             bool, Field(description="Also parse each RDF block into a graph of its own. Needs trig or json-ld.")
         ] = False,
         doc_iri: Annotated[str | None, Field(description="An IRI for the document in place of its id.")] = None,
+        header: Annotated[
+            bool,
+            Field(description="Also write each header field as a triple, with the predicate that a shape gives it."),
+        ] = False,
         save_as: SaveAs = None,
         overwrite: Overwrite = False,
     ) -> dict[str, Any]:
         """Describe a whole DataBook file or text as RDF: its header, prose and blocks, in order.
 
-        This returns or saves the RDF and stores nothing. It is the same RDF as HolonBridge's
-        databook_to_rdf makes, for a DataBook that is a file here or a text at hand. To put a
+        This returns or saves the RDF and stores nothing. Without header, it is the same RDF as
+        HolonBridge's databook_to_rdf makes, for a DataBook that is a file here or a text at hand. To put a
         DataBook in a dataset, use HolonBridge's store_databook, which takes the DataBook itself.
         """
         text, name = source(file, text)
@@ -466,7 +471,8 @@ def build(workspace: Workspace) -> MCPServer:
             raise CommandError("payloads needs trig or json-ld, which can hold more than one graph")
         book = parse_document(text, name)
         iri = check_iri(doc_iri, "doc_iri") if doc_iri else document_iri(book, text)
-        described = to_rdf(book, doc_iri=iri, payloads=payloads)
+        fields = fields_of(book.header, book.live_shapes, fetch=None, warn=warn) if header else None
+        described = to_rdf(book, doc_iri=iri, payloads=payloads, header=fields)
         for message in described.warnings:
             warn(message)
         return result(described.serialize(format), save_as, overwrite, "rdf", doc_iri=iri)

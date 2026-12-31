@@ -33,6 +33,7 @@ import { readFileSync, existsSync } from 'fs';
 import path from 'path';
 import { Parser as N3Parser, Store } from 'n3';
 import { parseDataBook, blockPayload } from './parser.js';
+import { headerFieldsFor } from './reify.js';
 import { SCHEMA_DIR } from './schema-dir.js';
 
 const REGISTRY_PATH = path.join(SCHEMA_DIR, 'profiles', 'index.json');
@@ -164,6 +165,26 @@ export async function resolveProfiles(iris, opts = {}) {
     results.push(await resolveProfile(iri, opts));
   }
   return results;
+}
+
+/**
+ * The header fields for a DataBook, with those of the profiles it declares and of its
+ * own shapes. Only validation reads a profile from the web unasked, so without `fetch`
+ * a profile that does not ship with this package gives a warning.
+ * @param {object} frontmatter
+ * @param {string[]} own  The text of its live `shacl` blocks
+ * @param {{ fetch?: boolean, warn?: (message: string) => void }} [opts]
+ * @returns {Promise<import('./core/header.js').HeaderFields>}
+ */
+export async function headerFieldsOf(frontmatter, own, { fetch = false, warn = () => {} } = {}) {
+  const profiles = await resolveProfiles([frontmatter.profiles ?? []].flat().map(String), { offline: !fetch });
+  for (const p of profiles.filter(p => !p.ok)) {
+    warn(`profile <${p.iri}> ${fetch ? `could not be read (${p.reason})` : 'is not one that comes with DataBook'}, `
+      + `so any header fields it adds are left out${fetch ? '' : '. --fetch-profiles reads it from its address'}`);
+  }
+  const { fields, warnings } = headerFieldsFor(profiles, own);
+  warnings.forEach(warn);
+  return fields;
 }
 
 /**

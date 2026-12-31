@@ -2,8 +2,9 @@
 and resolve the ``profiles`` it declares.
 
 ``schema/holon-databook-header.shacl.ttl`` names the header key for each property
-in ``sh:codeIdentifier`` (``graph.named_graph``, ``process.inputs[]``), so the
-mapping is read from the shapes and not repeated here.
+in ``sh:codeIdentifier`` (``graph.named_graph``, ``process.inputs[]``), and its
+predicate in ``sh:path``. So the mapping is read from the shapes and not repeated here,
+and the shapes of a profile, or of the DataBook itself, can add fields to it.
 """
 
 from __future__ import annotations
@@ -12,12 +13,14 @@ import json
 import re
 from dataclasses import dataclass, field
 from functools import lru_cache
+from typing import Callable, Container, Iterable
 
 import pyoxigraph as ox
 
 from . import data, web
 from .blocks import Block, read_blocks
-from .rdf import XSD
+from .document import fragment
+from .rdf import RDF, XSD
 from .support import CommandError, encode_uri
 from .yamlio import js_str
 
@@ -38,12 +41,18 @@ class _Graph:
     def pairs(self, predicate: str) -> list[tuple]:
         return [(s, o) for s, found in self.objects.get(predicate, {}).items() for o in found]
 
+    def subjects(self) -> list:
+        return list(dict.fromkeys(s for found in self.objects.values() for s in found))
+
+    def all(self, subject, predicate: str) -> list:
+        return self.objects.get(predicate, {}).get(subject, [])
+
     def value(self, subject, predicate: str) -> str | None:
         node = self.node(subject, predicate)
         return node.value if node is not None else None
 
     def node(self, subject, predicate: str):
-        return next(iter(self.objects.get(predicate, {}).get(subject, [])), None)
+        return next(iter(self.all(subject, predicate)), None)
 
     def prefixes(self) -> dict[str, str]:
         found = {}
@@ -55,110 +64,244 @@ class _Graph:
 
 
 @dataclass
-class _Property:
+class HeaderField:
+    #: The YAML path, as ``sh:codeIdentifier`` has it: ``process.inputs[].role``.
     key: str
-    path: str
+    #: The predicate, or ``None`` when ``sh:path`` is not one predicate.
+    path: str | None
+    #: The shape of the mapping under the key, when it holds one.
     node: object
     datatype: str | None
+    #: Whether the value is always an IRI, or is one when it looks like one.
     iri: bool
     either: bool
 
 
 @dataclass
-class _Shapes:
-    namespace: str
-    properties: list[_Property]
-    classes: dict
-    types: dict[str, str]
+class Fact:
+    """One triple of a header. The value is an IRI when ``iri`` is true."""
+
+    subject: str
+    predicate: str
+    value: str
+    datatype: str | None
+    iri: bool
+    key: str
 
 
 def shapes_text() -> str:
     return data.path("schema/holon-databook-header.shacl.ttl").read_text("utf-8")
 
 
+def _bare(key: str) -> str:
+    return key.replace("[]", "")
+
+
+@dataclass
+class HeaderFields:
+    """Which header fields there are, and the predicate of each."""
+
+    namespace: str
+    fields: list[HeaderField]
+    #: The target classes of each node shape, which a part of the header gets.
+    nodes: dict
+    #: The class for each ``type``.
+    types: dict[str, str]
+
+    def extend(self, shapes: str, source: str = "the shapes") -> tuple[HeaderFields, list[str], list[str]]:
+        """These fields and the ones that more shapes name, which were added, and what to warn about.
+
+        A property shape counts when its node shape is for the header or a part of it: it
+        targets ``databook:DataBookHeader`` or another class the header has, or it adds to
+        a shape that is here already, or a field that counts points to it with ``sh:node``.
+        So shapes for a document's data are not taken for the header's, whatever their
+        ``sh:codeIdentifier`` says. A field that is here already stays as it is.
+
+        Raises SyntaxError if the shapes are not valid Turtle.
+        """
+        _, more, inside = _read_shapes(_Graph(shapes))
+        nodes, fields, added, warnings = dict(self.nodes), list(self.fields), [], []
+        classes = {*self.types.values(), *(c for found in self.nodes.values() for c in found)}
+        by_key = {_bare(f.key): f for f in fields}
+        queue = [n for n, found in more.items() if n in self.nodes or classes.intersection(found)]
+        for node in queue:
+            nodes.setdefault(node, more[node])
+            for item in inside[node]:
+                here = by_key.get(_bare(item.key))
+                if here:
+                    if here.path != item.path:
+                        warnings.append(
+                            f"W_HEADER_SHAPE_CLASH: {source} would give the header field {item.key} the predicate "
+                            f"{item.path or '(a path of several)'}, but it has {here.path} already, which stays"
+                        )
+                elif not item.path:
+                    warnings.append(
+                        f"W_HEADER_SHAPE_PATH: the header field {item.key} has an sh:path in {source} "
+                        "that is not one predicate"
+                    )
+                else:
+                    by_key[_bare(item.key)] = item
+                    fields.append(item)
+                    added.append(item.key)
+                if item.node in more and item.node not in queue:
+                    queue.append(item.node)
+        return HeaderFields(self.namespace, fields, nodes, self.types), added, warnings
+
+    def describe(self, header: dict, subject: str, taken: Container[str] = ()) -> tuple[list[Fact], list[str]]:
+        """What a header says, one triple for each value, and the fields that hold something
+        no shape describes. Parts of the header get no IRI that is in ``taken``."""
+        cls = self.types.get(js_str(header.get("type")), f"{self.namespace}DataBookHeader")
+        facts = [Fact(subject, RDF + "type", cls, None, True, "type")]
+        undescribed: dict[str, None] = {}
+
+        def walk(at: str, holder: dict, parent: str) -> None:
+            names = set()
+            for item in self.fields:
+                rest = item.key.removeprefix(parent)
+                if not item.key.startswith(parent) or not rest or "." in rest:
+                    continue
+                name, repeats = rest.removesuffix("[]"), rest.endswith("[]")
+                names.add(name)
+                value = holder.get(name)
+                if item.key == "type":
+                    continue
+                for index, one in enumerate(value if isinstance(value, list) else [value]):
+                    if one is None or one == "":
+                        continue
+                    if item.node is None:
+                        if isinstance(one, (dict, list)):
+                            undescribed[item.key] = None
+                        else:
+                            facts.append(Fact(at, item.path or "", *_value(one, item), item.key))
+                        continue
+                    # An IRI has at most one "#", so a part of a part goes on with "-".
+                    joint = "" if at.endswith("#") else "-" if "#" in at else "#"
+                    part = f"{at}{joint}{fragment(name)}" + (f"-{index}" if repeats or index else "")
+                    while part in taken:
+                        part += "-header"
+                    facts.append(Fact(at, item.path or "", part, None, True, item.key))
+                    for c in self.nodes.get(item.node, []):
+                        facts.append(Fact(part, RDF + "type", c, None, True, item.key))
+                    if isinstance(one, dict):
+                        walk(part, one, f"{item.key}.")
+                    else:
+                        undescribed[item.key] = None
+            for key, value in holder.items():
+                name = js_str(key)
+                # `id` is the subject, and a key such as @context is for JSON-LD.
+                if name in names or value is None or value == "" or (not parent and re.match(r"id\Z|@", name)):
+                    continue
+                undescribed[parent + name] = None
+
+        walk(subject, header, "")
+        return facts, list(undescribed)
+
+
+def _read_shapes(graph: _Graph) -> tuple[list[HeaderField], dict, dict]:
+    """The fields that a shapes graph names, the target classes of each node shape, and
+    the fields of each."""
+    fields, by_shape = [], {}
+    for shape, key in graph.pairs(SH + "codeIdentifier"):
+        path, kind = graph.node(shape, SH + "path"), graph.value(shape, SH + "nodeKind")
+        datatype = graph.value(shape, SH + "datatype")
+        found = HeaderField(
+            key.value,
+            path.value if isinstance(path, ox.NamedNode) else None,
+            graph.node(shape, SH + "node"),
+            datatype,
+            iri=kind == SH + "IRI" or (not kind and not datatype and graph.node(shape, SH + "class") is not None),
+            either=kind == SH + "IRIOrLiteral" or graph.node(shape, SH + "or") is not None,
+        )
+        fields.append(found)
+        by_shape.setdefault(shape, []).append(found)
+    nodes: dict = {}
+    inside: dict = {}
+    for shape in graph.subjects():
+        classes = [t.value for t in graph.all(shape, SH + "targetClass")]
+        own = [f for p in graph.all(shape, SH + "property") for f in by_shape.get(p, [])]
+        if classes or own:
+            nodes[shape], inside[shape] = classes, own
+    return fields, nodes, inside
+
+
 @lru_cache
-def _shapes() -> _Shapes:
+def core_fields() -> HeaderFields:
+    """The fields of the core shapes, ``schema/holon-databook-header.shacl.ttl``."""
     graph = _Graph(shapes_text())
+    fields, nodes, _ = _read_shapes(graph)
     namespace = graph.prefixes()["databook"]
-    classes: dict = {}
-    for shape, target in graph.pairs(SH + "targetClass"):
-        classes.setdefault(shape, []).append(target.value)
-    return _Shapes(
-        namespace,
-        [
-            _Property(
-                key.value,
-                graph.value(shape, SH + "path") or "",
-                graph.node(shape, SH + "node"),
-                graph.value(shape, SH + "datatype"),
-                graph.value(shape, SH + "nodeKind") == SH + "IRI",
-                graph.node(shape, SH + "or") is not None,
-            )
-            for shape, key in graph.pairs(SH + "codeIdentifier")
-        ],
-        classes,
-        {token.value: cls.value for cls, token in graph.pairs(namespace + "typeToken")},
+    return HeaderFields(
+        namespace, fields, nodes, {token.value: cls.value for cls, token in graph.pairs(namespace + "typeToken")}
     )
 
 
 def namespace() -> str:
-    return _shapes().namespace
+    return core_fields().namespace
 
 
-def header_turtle(frontmatter: dict, path: str | None = None) -> str:
-    """The header as Turtle, with the document's id or else its file as the subject."""
-    shapes = _shapes()
-    subject = frontmatter.get("id") or f"file://{encode_uri(path or 'unknown')}"
-    cls = shapes.types.get(str(frontmatter.get("type")), f"{shapes.namespace}DataBookHeader")
-    triples = [f"<{subject}> a <{cls}> ."]
-    _walk(str(subject), frontmatter, "", triples)
-    prefixes = [f"@prefix databook: <{shapes.namespace}> .", f"@prefix xsd:      <{XSD}> .", ""]
-    return "\n".join([*prefixes, *triples]) + "\n"
+_TRUE = re.compile(r"true|yes|on|y|1", re.IGNORECASE)
+_FALSE = re.compile(r"false|no|off|n|0", re.IGNORECASE)
 
 
-def _walk(subject: str, holder, parent: str, out: list[str]) -> None:
-    if not isinstance(holder, dict):
-        return
-    prefix = f"{parent}." if parent else ""
-    for prop in _shapes().properties:
-        rest = prop.key[len(prefix) :]
-        if not prop.key.startswith(prefix) or not rest or "." in rest or prop.key == "type":
-            continue
-        name = rest.removesuffix("[]")
-        repeats = rest.endswith("[]")
-        value = holder.get(name)
-        if value is None or value == "":
-            continue
-        for index, item in enumerate(value if repeats and isinstance(value, list) else [value]):
-            if item is None:
-                continue
-            if prop.node is None:
-                if item != "":
-                    out.append(f"<{subject}> <{prop.path}> {_term(item, prop)} .")
-                continue
-            # An IRI has at most one "#", so a part of a part goes on with "-".
-            joint = "" if subject.endswith("#") else "-" if "#" in subject else "#"
-            child = f"{subject}{joint}{name}" + (f"-{index}" if repeats else "")
-            out.append(f"<{subject}> <{prop.path}> <{child}> .")
-            out += [f"<{child}> a <{cls}> ." for cls in _shapes().classes.get(prop.node, [])]
-            _walk(child, item, prop.key, out)
-
-
-def _term(value, prop: _Property) -> str:
+def _value(value, item: HeaderField) -> tuple[str, str | None, bool]:
+    """A value's text and datatype, and whether it is an IRI. No datatype is a plain string."""
     text = js_str(value)
-    literal = '"' + text.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
-    if prop.iri or (prop.either and re.match(r"[a-zA-Z][a-zA-Z0-9+.-]*://", text)):
-        return f"<{text}>"
-    if prop.either:
-        return literal
-    if prop.datatype in (XSD + "date", XSD + "dateTime"):
-        return f"{literal}^^xsd:{prop.datatype[len(XSD) :]}"
-    if prop.datatype == XSD + "integer":
-        number = re.match(r"\s*([-+]?\d+)", text)
-        return str(int(number[1])) if number else literal
-    if prop.datatype == XSD + "boolean":
-        return "true" if value else "false"
-    return literal
+    if item.iri or (item.either and re.match(r"[a-zA-Z][a-zA-Z0-9+.-]*://", text)):
+        return text, None, True
+    if item.either or item.datatype in (None, XSD + "string", RDF + "langString"):
+        return text, None, False
+    if item.datatype == XSD + "integer":
+        number = re.match(r"\s*([-+]?[0-9]+)", text)
+        return (str(int(number[1])), item.datatype, False) if number else (text, None, False)
+    if item.datatype == XSD + "boolean":
+        word = "true" if _TRUE.fullmatch(text) else "false" if _FALSE.fullmatch(text) else None
+        return (word, item.datatype, False) if word else (text, None, False)
+    return text, item.datatype, False
+
+
+def undescribed_warning(keys: list[str]) -> list[str]:
+    """The warning for the fields that no shape describes, if there are any."""
+    if not keys:
+        return []
+    what, they = ("this header field holds", "it is") if len(keys) == 1 else ("these header fields hold", "they are")
+    return [
+        f"W_HEADER_NO_SHAPE: no shape describes what {what}, "
+        f"so {they} not in the header's triples: {', '.join(keys)}"
+    ]
+
+
+def header_turtle(
+    frontmatter: dict,
+    path: str | None = None,
+    fields: HeaderFields | None = None,
+    warn: Callable[[str], None] = lambda message: None,
+) -> str:
+    """The header as Turtle, with the document's id or else its file as the subject.
+
+    The fields are the core ones, unless others are given. ``warn`` is told of the
+    header fields that no shape describes."""
+    fields = fields or core_fields()
+    subject = frontmatter.get("id") or f"file://{encode_uri(path or 'unknown')}"
+    facts, undescribed = fields.describe(frontmatter, str(subject))
+    for message in undescribed_warning(undescribed):
+        warn(message)
+    lines = [f"@prefix databook: <{fields.namespace}> .", f"@prefix xsd:      <{XSD}> .", ""]
+    for f in facts:
+        predicate = "a" if f.predicate == RDF + "type" else f"<{f.predicate}>"
+        lines.append(f"<{f.subject}> {predicate} {_term(f)} .")
+    return "\n".join(lines) + "\n"
+
+
+def _term(fact: Fact) -> str:
+    if fact.iri:
+        return f"<{fact.value}>"
+    if fact.datatype in (XSD + "integer", XSD + "boolean"):
+        return fact.value
+    text = fact.value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\r", "\\r")
+    if fact.datatype is None:
+        return f'"{text}"'
+    short = fact.datatype.startswith(XSD)
+    return f'"{text}"^^' + (f"xsd:{fact.datatype[len(XSD) :]}" if short else f"<{fact.datatype}>")
 
 
 # --- Profiles ------------------------------------------------------------------------------
@@ -205,6 +348,56 @@ def resolve_profile(iri: str, offline: bool = False) -> Profile:
                 pass  # a profile can hold examples that are not meant to parse
     shapes = "\n\n".join(b.payload for b in book.blocks if b.label == "shacl")
     return Profile(iri, js_str(book.frontmatter.get("title") or iri), source, graph.prefixes(), shapes)
+
+
+def fields_for(profiles: Iterable[Profile], own: Iterable[str]) -> tuple[HeaderFields, list[str], list[str]]:
+    """The header fields for one DataBook, the shapes to check its header with besides the
+    core ones, and what to warn about.
+
+    The core fields come first, then those that its profiles name, then those that its own
+    live ``shacl`` blocks name. ``own`` has the text of those blocks."""
+    fields, shapes, warnings = core_fields(), [], []
+    for p in profiles:
+        if p.problem or not p.shapes:
+            continue
+        shapes.append(p.shapes)
+        try:
+            fields, _, more = fields.extend(p.shapes, f"profile <{p.iri}>")
+            warnings += more
+        except SyntaxError:
+            warnings.append(f"the shapes of profile <{p.iri}> are not valid Turtle")
+    for text in own:
+        try:
+            fields, added, more = fields.extend(text, "the DataBook's own shapes")
+        except SyntaxError:
+            continue
+        warnings += more
+        # A block that names no header field has shapes for the document's data, and is not for here.
+        if added:
+            shapes.append(text)
+    return fields, shapes, warnings
+
+
+def fields_of(
+    frontmatter: dict, own: Iterable[str], *, fetch: bool | None = False, warn: Callable[[str], None] = lambda message: None
+) -> HeaderFields:
+    """The header fields for a DataBook, with those of the profiles it declares and of its
+    own shapes. Only validation reads a profile from the web unasked, so without ``fetch``
+    a profile that does not ship with this package gives a warning. ``None`` is for a
+    caller that has no way to ask for it."""
+    declared = frontmatter.get("profiles") or []
+    profiles = [
+        resolve_profile(js_str(iri), offline=not fetch) for iri in (declared if isinstance(declared, list) else [declared])
+    ]
+    for p in profiles:
+        if p.problem:
+            why = f"could not be read ({p.problem})" if fetch else "is not one that comes with DataBook"
+            hint = "" if fetch is not False else ". --fetch-profiles reads it from its address"
+            warn(f"profile <{p.iri}> {why}, so any header fields it adds are left out{hint}")
+    fields, _, warnings = fields_for(profiles, own)
+    for message in warnings:
+        warn(message)
+    return fields
 
 
 def unregistered_prefixes(blocks: list[Block], profiles: list[Profile]) -> list[str]:

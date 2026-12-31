@@ -234,6 +234,8 @@ commands:
         default: true
       - flags: --no-meta
         description: Suppress frontmatter meta graph push
+      - flags: --fetch-profiles
+        description: 'For the `#meta` graph: also read `profiles[]` that are not bundled, from their addresses'
       - flags: --merge
         description: Use GSP POST (merge) instead of PUT (replace)
       - flags: -a, --auth <credential>
@@ -366,9 +368,9 @@ commands:
       - flags: --shapes <ref>
         description: 'SHACL shapes: `file#block-id` or plain `.ttl` file (required unless `--header`)'
       - flags: --header
-        description: Validate the frontmatter header against the bundled shapes and any declared `profiles[]`, instead of a data block
+        description: Validate the frontmatter header against the bundled shapes, any declared `profiles[]` and the DataBook's own header shapes, instead of a data block
       - flags: --no-profiles
-        description: 'With `--header`: leave out `profiles[]` and use the core header shapes only'
+        description: 'With `--header`: leave out `profiles[]` and the DataBook''s own shapes, and use the core header shapes only'
       - flags: --offline-profiles
         description: 'With `--header`: take `profiles[]` from the bundled registry only, with no network fetch'
       - flags: -s, --server <n>
@@ -840,6 +842,10 @@ commands:
         description: 'Document IRI (default: the frontmatter `id`)'
       - flags: --payloads
         description: Also parse each RDF block into a named graph. The output is then TriG
+      - flags: --header
+        description: Also write each header field as a triple, with the predicate that a shape gives it
+      - flags: --fetch-profiles
+        description: 'With `--header`: also read `profiles[]` that are not bundled, from their addresses'
       - flags: -o, --output <file>
         description: 'Output file (default: stdout)'
       - flags: --encoding <enc>

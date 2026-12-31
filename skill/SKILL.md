@@ -386,6 +386,8 @@ A profile extends the format for one community. It can add keys, labels, directi
 | `https://w3id.org/holon/databook#` | The `holon:` prefix. No shapes yet |
 | `https://w3id.org/databook/profiles/encryption` | Nothing to validate. It names the encryption profile |
 
+A profile, or a `shacl` block in the DataBook itself, can add header keys: a property shape with `sh:codeIdentifier "review.status"` and `sh:path ex:status`, on a node shape that targets `databook:DataBookHeader`. `databook to-rdf FILE --header` writes every such field as a triple, and warns about a key that no shape describes.
+
 A profile can bring its own `type`, through `databook:typeToken` on a class. The core header shapes don't accept such a type yet.
 
 **The holon profile** reads the header as the context layer of a holon, the blocks as its domain layer, and the prose as its scene layer. Patterns in use: `mode=hidden` for entity grounding, `mode=hidden authority=<IRI>` for provenance trails, `mode=executed endpoint=<IRI>` for live queries.

@@ -2,7 +2,7 @@
 id: https://w3id.org/databook/header#
 title: "Holon DataBook Header Shapes (SHACL 1.2) — DataBook v2.0 Draft Module"
 type: databook
-version: 2.0.0-alpha.3
+version: 2.0.0-alpha.4
 created: 2026-08-24
 description: >
   SHACL 1.2 shapes mapping the DataBook YAML frontmatter (spec:
@@ -45,8 +45,8 @@ shapes:
 graph:
   namespace: https://w3id.org/databook/header#
   named_graph: https://w3id.org/databook/header#graph
-  triple_count: 738
-  subjects: 111
+  triple_count: 840
+  subjects: 118
   rdf_version: "1.1"
   turtle_version: "1.1"
   reification: false
@@ -78,6 +78,11 @@ process:
     name: Kurt Cagle
     role: orchestrator
   note: >
+    2026-12-31 (v2.0.0-alpha.4): added databook:generated and databook:path,
+    two frontmatter keys that had no predicate. Every property shape and node
+    shape has an sh:description, which says what the field is for and when to
+    use it, for a person or an agent that has only the shapes.
+
     2026-09-07 (v2.0.0-alpha.3): added databook:profile (an sh:IRI property
     shape for profiles[], per the DataBook Specification Primer S16 item
     14) and databook:typeToken (a class-level annotation replacing the
@@ -130,9 +135,11 @@ first by class, then by property. `Code Identifier` reproduces the
 | databook:DataBookHeader | databook:created | `created` | Calendar date the DataBook was authored or generated (YYYY-MM-DD). |
 | databook:DataBookHeader | databook:description | `description` | One-paragraph abstract for catalogue and discovery use. |
 | databook:DataBookHeader | databook:domain | `domain` | IRI of the primary ontology namespace the data blocks instantiate. |
+| databook:DataBookHeader | databook:generated | `generated` | When a machine-made DataBook was written. |
 | databook:DataBookHeader | databook:graph | `graph` | Metadata about the primary RDF graph payload; conforms to GraphMetadata. |
 | databook:DataBookHeader | databook:imports | `imports[]` | IRIs of other DataBooks whose prefix declarations and namespace context this document inherits. |
 | databook:DataBookHeader | databook:license | `license` | SPDX identifier or IRI of the licence governing the DataBook's content. |
+| databook:DataBookHeader | databook:path | `path` | Logical path of the DataBook in a collection. |
 | databook:DataBookHeader | databook:process | `process` | Provenance stamp of the transformer that produced the DataBook; conforms to ProcessStamp. |
 | databook:DataBookHeader | databook:publisher | `publisher` | Organisation or person responsible for publishing or distributing the DataBook. |
 | databook:DataBookHeader | databook:shapes | `shapes[]` | IRIs of SHACL shapes this DataBook's data is expected to conform to (informational). |
@@ -199,7 +206,8 @@ The shapes graph itself is the primary data block below; its own
 frontmatter here follows the same DataBook spec it describes.
 
 Every `sh:PropertyShape` in the block is a named IRI (never a blank node)
-and carries `sh:name` (human label) and `sh:codeIdentifier` (the literal
+and carries `sh:name` (human label), `sh:description` (what the field is
+for and when to use it) and `sh:codeIdentifier` (the literal
 YAML key path — dot-notation for nested keys, a trailing `[]` for
 sequences). A generic YAML→RDF mapper walks the shapes graph and resolves
 each `sh:codeIdentifier` against the parsed frontmatter with a plain
@@ -314,7 +322,7 @@ predicate value.
     a owl:Ontology , sh:ShapesGraph ;
     rdfs:label "Holon DataBook Header Shapes"@en ;
     rdfs:comment "SHACL 1.2 shapes mapping DataBook YAML frontmatter onto a dedicated databook: bridge namespace, for RDF 1.2 conversion into the HGA context layer (L3). Distinct from the core Holon Graph Architecture ontology namespace."@en ;
-    owl:versionInfo "2.0.0-alpha.3" ;
+    owl:versionInfo "2.0.0-alpha.4" ;
     owl:priorVersion <https://ontologist.io/ns/holon/shapes/databook-header-v1> ,
                       <https://w3id.org/holon/databook#> ;
     owl:imports <http://www.w3.org/ns/shacl#> ;
@@ -402,6 +410,14 @@ databook:version a owl:DatatypeProperty ;
 databook:created a owl:DatatypeProperty ;
     rdfs:domain databook:DataBookHeader ; rdfs:range xsd:date ;
     rdfs:comment "Calendar date the DataBook was authored or generated (YYYY-MM-DD)."@en .
+
+databook:generated a owl:DatatypeProperty ;
+    rdfs:domain databook:DataBookHeader ; rdfs:range xsd:dateTime ;
+    rdfs:comment "When a machine-made DataBook was written, in ISO 8601 combined date-time format."@en .
+
+databook:path a owl:DatatypeProperty ;
+    rdfs:domain databook:DataBookHeader ; rdfs:range xsd:string ;
+    rdfs:comment "Logical path of the DataBook in a collection, such as reports/2026/kenya. Its last segment is the file's name without the extension."@en .
 
 databook:description a owl:DatatypeProperty ;
     rdfs:range xsd:string ;
@@ -603,12 +619,15 @@ databook:ProcessPropertyGroup a sh:PropertyGroup ;
 databook:DataBookHeaderShape
     a sh:NodeShape ;
     rdfs:label "DataBook Header Shape"@en ;
+    sh:description "The header of a DataBook: what the document is, who made it, how it was produced and what its data blocks hold. Read it first, to decide whether the document is the right one and how to handle its data, before opening any block."@en ;
     sh:targetClass databook:DataBookHeader , databook:TransformerLibraryHeader , databook:ProcessorRegistryHeader ;
     sh:property
         databook:DataBookHeaderShape-type ,
         databook:DataBookHeaderShape-title ,
         databook:DataBookHeaderShape-version ,
         databook:DataBookHeaderShape-created ,
+        databook:DataBookHeaderShape-generated ,
+        databook:DataBookHeaderShape-path ,
         databook:DataBookHeaderShape-description ,
         databook:DataBookHeaderShape-author ,
         databook:DataBookHeaderShape-license ,
@@ -626,6 +645,7 @@ databook:DataBookHeaderShape-type
     a sh:PropertyShape ;
     sh:path rdf:type ;
     sh:name "document type"@en ;
+    sh:description "Tells a tool how to treat the whole document. Use databook for anything that carries its own data or prose, transformer-library for a catalogue of transforms that other DataBooks call by IRI, and processor-registry for a catalogue of services that run them."@en ;
     sh:codeIdentifier "type" ;
     sh:in ( databook:DataBookHeader databook:TransformerLibraryHeader databook:ProcessorRegistryHeader ) ;
     sh:minCount 1 ;
@@ -638,6 +658,7 @@ databook:DataBookHeaderShape-title
     a sh:PropertyShape ;
     sh:path databook:title ;
     sh:name "title"@en ;
+    sh:description "What to call the DataBook when showing it to a person, in a list, a search result or a page heading. It can change between versions, so refer to the document by its id and never by its title."@en ;
     sh:codeIdentifier "title" ;
     sh:datatype xsd:string ;
     sh:minLength 1 ;
@@ -651,6 +672,7 @@ databook:DataBookHeaderShape-version
     a sh:PropertyShape ;
     sh:path databook:version ;
     sh:name "version"@en ;
+    sh:description "Tells a reader whether this copy is newer than another with the same id, and how much changed. Raise the first number for a change that breaks existing uses, the second for an addition and the third for a correction. This is the version of the document, not of the DataBook format."@en ;
     sh:codeIdentifier "version" ;
     sh:datatype xsd:string ;
     sh:pattern "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?(\\+[0-9A-Za-z-]+(\\.[0-9A-Za-z-]+)*)?$" ;
@@ -664,6 +686,7 @@ databook:DataBookHeaderShape-created
     a sh:PropertyShape ;
     sh:path databook:created ;
     sh:name "created"@en ;
+    sh:description "The day the document first came into being, for judging its age and sorting a collection. Keep it when the content is revised, and raise the version instead. The time of a particular run belongs in process.timestamp."@en ;
     sh:codeIdentifier "created" ;
     sh:datatype xsd:date ;
     sh:minCount 1 ;
@@ -672,10 +695,33 @@ databook:DataBookHeaderShape-created
     sh:order 40 ;
     sh:message "Every DataBook must have a creation date (YYYY-MM-DD)."@en .
 
+databook:DataBookHeaderShape-generated
+    a sh:PropertyShape ;
+    sh:path databook:generated ;
+    sh:name "generated"@en ;
+    sh:description "The moment that software wrote this copy, for DataBooks that a system makes on request, such as an export or a view of a store. Compare it with the source to tell whether the copy is out of date. Leave it out of a document written by hand."@en ;
+    sh:codeIdentifier "generated" ;
+    sh:datatype xsd:dateTime ;
+    sh:maxCount 1 ;
+    sh:group databook:IdentityPropertyGroup ;
+    sh:order 44 .
+
+databook:DataBookHeaderShape-path
+    a sh:PropertyShape ;
+    sh:path databook:path ;
+    sh:name "path"@en ;
+    sh:description "Where the document belongs in a collection that is arranged in folders, for browsing and for naming the file. It is not an identity: the document can move, and its id stays the same."@en ;
+    sh:codeIdentifier "path" ;
+    sh:datatype xsd:string ;
+    sh:maxCount 1 ;
+    sh:group databook:IdentityPropertyGroup ;
+    sh:order 47 .
+
 databook:DataBookHeaderShape-description
     a sh:PropertyShape ;
     sh:path databook:description ;
     sh:name "description"@en ;
+    sh:description "Says what the DataBook covers and who it is for, so that a person or an agent can choose it from a catalogue without opening it. Write it to be read without the body, and put the scope and any limits first."@en ;
     sh:codeIdentifier "description" ;
     sh:datatype xsd:string ;
     sh:maxCount 1 ;
@@ -686,6 +732,7 @@ databook:DataBookHeaderShape-author
     a sh:PropertyShape ;
     sh:path databook:author ;
     sh:name "author"@en ;
+    sh:description "Who to credit, and who to ask about the document. List each person or agent who shaped it, with the part they played. What ran to produce the data belongs in process, even when the same agent did both."@en ;
     sh:codeIdentifier "author[]" ;
     sh:node databook:AuthorStampShape ;
     sh:group databook:DescriptivePropertyGroup ;
@@ -695,6 +742,7 @@ databook:DataBookHeaderShape-license
     a sh:PropertyShape ;
     sh:path databook:license ;
     sh:name "license"@en ;
+    sh:description "Check this before copying, changing or republishing the content. Prefer an SPDX identifier such as CC-BY-4.0, which tools recognise, and give an IRI when the terms have no identifier. When it is missing, no permission has been stated."@en ;
     sh:codeIdentifier "license" ;
     sh:or ( [ sh:datatype xsd:string ] [ sh:nodeKind sh:IRI ] ) ;
     sh:maxCount 1 ;
@@ -706,6 +754,7 @@ databook:DataBookHeaderShape-domain
     a sh:PropertyShape ;
     sh:path databook:domain ;
     sh:name "domain namespace"@en ;
+    sh:description "The vocabulary that the data is mainly written in. Use it to find DataBooks about the same model and to fetch the ontology that explains the terms. For the namespace of the things the data describes, use graph.namespace."@en ;
     sh:codeIdentifier "domain" ;
     sh:nodeKind sh:IRI ;
     sh:maxCount 1 ;
@@ -716,6 +765,7 @@ databook:DataBookHeaderShape-subject
     a sh:PropertyShape ;
     sh:path databook:subject ;
     sh:name "subject"@en ;
+    sh:description "What the document is about, in the words a person would search for. Phrases are fine, and no fixed list applies. Use tags for the short, repeated labels that a collection is filtered by."@en ;
     sh:codeIdentifier "subject[]" ;
     sh:datatype xsd:string ;
     sh:group databook:DescriptivePropertyGroup ;
@@ -725,6 +775,7 @@ databook:DataBookHeaderShape-tag
     a sh:PropertyShape ;
     sh:path databook:tag ;
     sh:name "tags"@en ;
+    sh:description "Labels for filtering and grouping a collection. Reuse the ones the collection has already, in the same spelling, since a filter matches them exactly. Use subject for descriptive phrases."@en ;
     sh:codeIdentifier "tags[]" ;
     sh:datatype xsd:string ;
     sh:group databook:DescriptivePropertyGroup ;
@@ -734,6 +785,7 @@ databook:DataBookHeaderShape-publisher
     a sh:PropertyShape ;
     sh:path databook:publisher ;
     sh:name "publisher"@en ;
+    sh:description "Who stands behind this release and makes it available, which matters when deciding how far to trust it. Give it when that is not simply the author, as with a company, a standards group or a data portal."@en ;
     sh:codeIdentifier "publisher" ;
     sh:or ( [ sh:datatype xsd:string ] [ sh:nodeKind sh:IRI ] ) ;
     sh:maxCount 1 ;
@@ -744,6 +796,7 @@ databook:DataBookHeaderShape-imports
     a sh:PropertyShape ;
     sh:path databook:imports ;
     sh:name "imports"@en ;
+    sh:description "Other DataBooks to read first, because this one relies on the prefixes and namespaces they declare. It brings in context only: their triples do not become part of this document, as they would with owl:imports."@en ;
     sh:codeIdentifier "imports[]" ;
     sh:nodeKind sh:IRI ;
     sh:group databook:DescriptivePropertyGroup ;
@@ -753,6 +806,7 @@ databook:DataBookHeaderShape-shapes
     a sh:PropertyShape ;
     sh:path databook:shapes ;
     sh:name "governing shapes"@en ;
+    sh:description "Where to find the rules that the data blocks were written to satisfy, for checking the data or for making more of the same kind. It is a claim by the sender, so a store should still apply shapes of its own. These shapes are for the data, never for the header."@en ;
     sh:codeIdentifier "shapes[]" ;
     sh:nodeKind sh:IRI ;
     sh:group databook:DescriptivePropertyGroup ;
@@ -763,6 +817,7 @@ databook:DataBookHeaderShape-profile
     a sh:PropertyShape ;
     sh:path databook:profile ;
     sh:name "profiles"@en ;
+    sh:description "Which extra conventions the document follows beyond the core format. Fetch each profile to learn what its added header fields, block labels and annotation prefixes mean. With a profile that is not known, carry on and read the document as a plain DataBook."@en ;
     sh:codeIdentifier "profiles[]" ;
     sh:nodeKind sh:IRI ;
     sh:group databook:DescriptivePropertyGroup ;
@@ -773,6 +828,7 @@ databook:DataBookHeaderShape-graph
     a sh:PropertyShape ;
     sh:path databook:graph ;
     sh:name "graph metadata"@en ;
+    sh:description "What to know about the RDF in the document before loading it: where it should go, how large it is and which parser it needs. Leave it out of a DataBook that carries no graph data."@en ;
     sh:codeIdentifier "graph" ;
     sh:node databook:GraphMetadataShape ;
     sh:maxCount 1 ;
@@ -783,6 +839,7 @@ databook:DataBookHeaderShape-process
     a sh:PropertyShape ;
     sh:path databook:process ;
     sh:name "process stamp"@en ;
+    sh:description "How the content came to be, so that a reader can judge how far to rely on it and trace it to its sources. Give it for content written by hand as well, with a transformer_type of human."@en ;
     sh:codeIdentifier "process" ;
     sh:node databook:ProcessStampShape ;
     sh:minCount 1 ;
@@ -799,6 +856,7 @@ databook:DataBookHeaderShape-process
 databook:AuthorStampShape
     a sh:NodeShape ;
     rdfs:label "Author Stamp Shape"@en ;
+    sh:description "One person or agent credited for the document as a whole."@en ;
     sh:targetClass databook:AuthorStamp ;
     sh:property
         databook:AuthorStampShape-name ,
@@ -809,6 +867,7 @@ databook:AuthorStampShape-name
     a sh:PropertyShape ;
     sh:path databook:authorName ;
     sh:name "name"@en ;
+    sh:description "The name to show as a credit. Names are not unique, so match two contributors by their IRIs."@en ;
     sh:codeIdentifier "author[].name" ;
     sh:datatype xsd:string ;
     sh:minLength 1 ;
@@ -820,6 +879,7 @@ databook:AuthorStampShape-iri
     a sh:PropertyShape ;
     sh:path databook:authorIri ;
     sh:name "IRI"@en ;
+    sh:description "Identifies the contributor across documents, for collecting everything by the same author. Use a page or profile they control, or an ORCID."@en ;
     sh:codeIdentifier "author[].iri" ;
     sh:nodeKind sh:IRI ;
     sh:maxCount 1 .
@@ -828,6 +888,7 @@ databook:AuthorStampShape-role
     a sh:PropertyShape ;
     sh:path databook:authorRole ;
     sh:name "role"@en ;
+    sh:description "What this contributor answers for. orchestrator directed the work, transformer produced the main content, reviewer checked it, editor changed the wording but not the data, and contributor is for anything else."@en ;
     sh:codeIdentifier "author[].role" ;
     sh:datatype xsd:string ;
     sh:in ( "orchestrator" "transformer" "reviewer" "editor" "contributor" ) ;
@@ -841,6 +902,7 @@ databook:AuthorStampShape-role
 databook:GraphMetadataShape
     a sh:NodeShape ;
     rdfs:label "Graph Metadata Shape"@en ;
+    sh:description "A summary of the RDF in the data blocks, for a tool that is about to load, check or query it."@en ;
     sh:targetClass databook:GraphMetadata ;
     sh:property
         databook:GraphMetadataShape-namespace ,
@@ -856,6 +918,7 @@ databook:GraphMetadataShape-namespace
     a sh:PropertyShape ;
     sh:path databook:namespace ;
     sh:name "namespace"@en ;
+    sh:description "The namespace that the IRIs of the described things fall under. Use it when minting an IRI for something new in the same data. For the vocabulary used to describe them, see domain."@en ;
     sh:codeIdentifier "graph.namespace" ;
     sh:nodeKind sh:IRI ;
     sh:maxCount 1 .
@@ -864,6 +927,7 @@ databook:GraphMetadataShape-namedGraph
     a sh:PropertyShape ;
     sh:path databook:namedGraph ;
     sh:name "named graph"@en ;
+    sh:description "Where the author expects the data to be loaded in a store. It applies when one block is loaded. With several, give each block a databook:graph annotation, which goes ahead of this."@en ;
     sh:codeIdentifier "graph.named_graph" ;
     sh:nodeKind sh:IRI ;
     sh:maxCount 1 .
@@ -872,6 +936,7 @@ databook:GraphMetadataShape-tripleCount
     a sh:PropertyShape ;
     sh:path databook:tripleCount ;
     sh:name "triple count"@en ;
+    sh:description "A check that the data arrived whole: compare it with the number of triples a parser finds. It also tells whether the data is small enough to read directly. It goes out of date when the data is edited, so count again and never estimate."@en ;
     sh:codeIdentifier "graph.triple_count" ;
     sh:datatype xsd:integer ;
     sh:minInclusive 0 ;
@@ -882,6 +947,7 @@ databook:GraphMetadataShape-subjectCount
     a sh:PropertyShape ;
     sh:path databook:subjectCount ;
     sh:name "subject count"@en ;
+    sh:description "How many different things the data describes, for a sense of its size before opening it. With triple_count it shows how much is said about each one. Count again after an edit."@en ;
     sh:codeIdentifier "graph.subjects" ;
     sh:datatype xsd:integer ;
     sh:minInclusive 0 ;
@@ -891,6 +957,7 @@ databook:GraphMetadataShape-rdfVersion
     a sh:PropertyShape ;
     sh:path databook:rdfVersion ;
     sh:name "RDF version"@en ;
+    sh:description "Which generation of RDF tools can load the data. Give 1.2 only when the data uses triple terms or reifiers, since tools limited to RDF 1.1 cannot read those."@en ;
     sh:codeIdentifier "graph.rdf_version" ;
     sh:datatype xsd:string ;
     sh:in ( "1.1" "1.2" ) ;
@@ -901,6 +968,7 @@ databook:GraphMetadataShape-turtleVersion
     a sh:PropertyShape ;
     sh:path databook:turtleVersion ;
     sh:name "Turtle version"@en ;
+    sh:description "Which Turtle parser the data needs. Give 1.2 when a block uses the 1.2 syntax, such as the ~ sign for a reifier, and 1.1 otherwise."@en ;
     sh:codeIdentifier "graph.turtle_version" ;
     sh:datatype xsd:string ;
     sh:in ( "1.1" "1.2" ) ;
@@ -911,6 +979,7 @@ databook:GraphMetadataShape-usesReification
     a sh:PropertyShape ;
     sh:path databook:usesReification ;
     sh:name "uses RDF 1.2 reification"@en ;
+    sh:description "Warns that some triples have statements about them, such as a source or a confidence. When it is true, pick a parser and a query engine that keep these, or they will be lost or refused."@en ;
     sh:codeIdentifier "graph.reification" ;
     sh:datatype xsd:boolean ;
     sh:maxCount 1 .
@@ -919,6 +988,7 @@ databook:GraphMetadataShape-validatorNote
     a sh:PropertyShape ;
     sh:path databook:validatorNote ;
     sh:name "validator note"@en ;
+    sh:description "What a person running a validator should know in advance: a parser that is needed, or a warning that can be ignored. It is for reading, so no tool should change its behaviour because of it."@en ;
     sh:codeIdentifier "graph.validator_note" ;
     sh:datatype xsd:string ;
     sh:maxCount 1 .
@@ -932,6 +1002,7 @@ databook:GraphMetadataShape-validatorNote
 databook:ProcessStampShape
     a sh:NodeShape ;
     rdfs:label "Process Stamp Shape"@en ;
+    sh:description "The run or the piece of work that produced the content of the DataBook: what did it, from what, when and for whom. It is a prov:Activity, so a chain of DataBooks can be traced back through their inputs."@en ;
     sh:targetClass databook:ProcessStamp ;
     sh:property
         databook:ProcessStampShape-transformer ,
@@ -949,6 +1020,7 @@ databook:ProcessStampShape-transformer
     a sh:PropertyShape ;
     sh:path databook:transformer ;
     sh:name "transformer"@en ;
+    sh:description "Names what produced the content, for a person reading the history. Give the model, script, query or tool, or the person's name for content written by hand. To find every DataBook made by the same thing, compare transformer_iri."@en ;
     sh:codeIdentifier "process.transformer" ;
     sh:datatype xsd:string ;
     sh:minLength 1 ;
@@ -960,6 +1032,7 @@ databook:ProcessStampShape-transformerType
     a sh:PropertyShape ;
     sh:path databook:transformerType ;
     sh:name "transformer type"@en ;
+    sh:description "Shows whether running the process again would give the same result. xslt, sparql and shacl repeat exactly. llm and human do not, so their output deserves a check before it is relied on. For the other values it depends on what was run."@en ;
     sh:codeIdentifier "process.transformer_type" ;
     sh:datatype xsd:string ;
     sh:in ( "llm" "human" "script" "xslt" "sparql" "shacl"
@@ -972,6 +1045,7 @@ databook:ProcessStampShape-transformerIri
     a sh:PropertyShape ;
     sh:path databook:transformerIri ;
     sh:name "transformer IRI"@en ;
+    sh:description "Identifies exactly what ran, so that the run can be repeated or compared. For library-transform and registry-processor, point to the entry in its DataBook, with the fragment. For a model, use the address that names its version."@en ;
     sh:codeIdentifier "process.transformer_iri" ;
     sh:nodeKind sh:IRI ;
     sh:maxCount 1 .
@@ -980,6 +1054,7 @@ databook:ProcessStampShape-timestamp
     a sh:PropertyShape ;
     sh:path databook:timestamp ;
     sh:name "timestamp"@en ;
+    sh:description "When the process ran, for deciding whether an input has changed since and the run should be repeated. For output from a model, use the time that the response arrived. Include the time zone."@en ;
     sh:codeIdentifier "process.timestamp" ;
     sh:datatype xsd:dateTime ;
     sh:minCount 1 ;
@@ -990,6 +1065,7 @@ databook:ProcessStampShape-input
     a sh:PropertyShape ;
     sh:path databook:input ;
     sh:name "inputs"@en ;
+    sh:description "Everything the process used. Follow the IRIs to trace a statement to its source, or to find what needs a new run when a source changes. List what shaped the result too, such as the shapes it had to meet, and not only the data."@en ;
     sh:codeIdentifier "process.inputs[]" ;
     sh:node databook:ProcessInputShape ;
     sh:minCount 1 ;
@@ -999,6 +1075,7 @@ databook:ProcessStampShape-agent
     a sh:PropertyShape ;
     sh:path databook:agent ;
     sh:name "agent"@en ;
+    sh:description "Who set the process going and answers for its result. This matters most when the transformer is a model or a script, which cannot answer for itself."@en ;
     sh:codeIdentifier "process.agent" ;
     sh:node databook:AgentStampShape ;
     sh:maxCount 1 .
@@ -1007,6 +1084,7 @@ databook:ProcessStampShape-note
     a sh:PropertyShape ;
     sh:path databook:note ;
     sh:name "note"@en ;
+    sh:description "What a reader should be careful about: a result that may differ on another run, parts corrected by hand, or a known gap. Say so here plainly when the content came from a model."@en ;
     sh:codeIdentifier "process.note" ;
     sh:datatype xsd:string ;
     sh:maxCount 1 .
@@ -1015,6 +1093,7 @@ databook:ProcessStampShape-outputFormat
     a sh:PropertyShape ;
     sh:path databook:outputFormat ;
     sh:name "output format"@en ;
+    sh:description "The kind of block that the process gives, in the words used after a fence, such as turtle or shacl. The next step in a pipeline uses it to check that it can read the result."@en ;
     sh:codeIdentifier "process.output_format" ;
     sh:datatype xsd:string ;
     sh:maxCount 1 .
@@ -1023,6 +1102,7 @@ databook:ProcessStampShape-outputMediaType
     a sh:PropertyShape ;
     sh:path databook:outputMediaType ;
     sh:name "output media type"@en ;
+    sh:description "The exact type of the result, for an HTTP request or a service that does not know the fence labels. Give it when output_format alone would leave a doubt."@en ;
     sh:codeIdentifier "process.output_media_type" ;
     sh:datatype xsd:string ;
     sh:maxCount 1 .
@@ -1031,6 +1111,7 @@ databook:ProcessStampShape-output
     a sh:PropertyShape ;
     sh:path databook:output ;
     sh:name "output routing"@en ;
+    sh:description "Where the result should be sent. Without it, the result goes to standard output. It asks for a write, so confirm the destination before acting on a DataBook from someone else."@en ;
     sh:codeIdentifier "process.output" ;
     sh:node databook:OutputSpecShape ;
     sh:maxCount 1 .
@@ -1038,6 +1119,7 @@ databook:ProcessStampShape-output
 databook:ProcessInputShape
     a sh:NodeShape ;
     rdfs:label "Process Input Shape"@en ;
+    sh:description "One thing that the process read or was guided by, and what it was used for."@en ;
     sh:targetClass databook:ProcessInput ;
     sh:property
         databook:ProcessInputShape-sourceIri ,
@@ -1049,6 +1131,7 @@ databook:ProcessInputShape-sourceIri
     a sh:PropertyShape ;
     sh:path databook:sourceIri ;
     sh:name "IRI"@en ;
+    sh:description "Which document, graph or file was used. When the source is a DataBook, give its id, so that the history can be followed from one DataBook to the next."@en ;
     sh:codeIdentifier "process.inputs[].iri" ;
     sh:nodeKind sh:IRI ;
     sh:minCount 1 ;
@@ -1059,6 +1142,7 @@ databook:ProcessInputShape-role
     a sh:PropertyShape ;
     sh:path databook:role ;
     sh:name "role"@en ;
+    sh:description "How the process used this input. primary is what was transformed, constraint is what the result had to satisfy, context is background, evidence is the observations that support the result, reference was only consulted, and template gave the result its form."@en ;
     sh:codeIdentifier "process.inputs[].role" ;
     sh:datatype xsd:string ;
     sh:in ( "primary" "constraint" "context" "evidence" "reference" "template" ) ;
@@ -1070,6 +1154,7 @@ databook:ProcessInputShape-description
     a sh:PropertyShape ;
     sh:path databook:description ;
     sh:name "description"@en ;
+    sh:description "What this input contributed, when its IRI and role do not make that clear. Say which part was used if it was not the whole."@en ;
     sh:codeIdentifier "process.inputs[].description" ;
     sh:datatype xsd:string ;
     sh:maxCount 1 .
@@ -1078,6 +1163,7 @@ databook:ProcessInputShape-blockId
     a sh:PropertyShape ;
     sh:path databook:blockId ;
     sh:name "block ID"@en ;
+    sh:description "Narrows the input to one block of a DataBook, by its databook:id without the # sign. Leave it out when the whole document was used."@en ;
     sh:codeIdentifier "process.inputs[].block_id" ;
     sh:datatype xsd:string ;
     sh:maxCount 1 .
@@ -1085,6 +1171,7 @@ databook:ProcessInputShape-blockId
 databook:AgentStampShape
     a sh:NodeShape ;
     rdfs:label "Agent Stamp Shape"@en ;
+    sh:description "The person or system responsible for a run of the process, as distinct from the tool or model that carried it out."@en ;
     sh:targetClass databook:AgentStamp ;
     sh:property
         databook:AgentStampShape-name ,
@@ -1095,6 +1182,7 @@ databook:AgentStampShape-name
     a sh:PropertyShape ;
     sh:path databook:agentName ;
     sh:name "name"@en ;
+    sh:description "The name to show for whoever is responsible for the run. Use iri to tell whether two runs had the same agent."@en ;
     sh:codeIdentifier "process.agent.name" ;
     sh:datatype xsd:string ;
     sh:minLength 1 ;
@@ -1106,6 +1194,7 @@ databook:AgentStampShape-iri
     a sh:PropertyShape ;
     sh:path databook:agentIri ;
     sh:name "IRI"@en ;
+    sh:description "Identifies the responsible person or system across runs. Use the IRI they have in the author list, if they are there too."@en ;
     sh:codeIdentifier "process.agent.iri" ;
     sh:nodeKind sh:IRI ;
     sh:maxCount 1 .
@@ -1114,6 +1203,7 @@ databook:AgentStampShape-role
     a sh:PropertyShape ;
     sh:path databook:agentRole ;
     sh:name "role"@en ;
+    sh:description "The part this agent had in the run. orchestrator directed the run, contributor helped, reviewer read the result, and validator checked it against rules. The author roles are a separate list."@en ;
     sh:codeIdentifier "process.agent.role" ;
     sh:datatype xsd:string ;
     sh:in ( "orchestrator" "contributor" "reviewer" "validator" ) ;
@@ -1122,6 +1212,7 @@ databook:AgentStampShape-role
 databook:OutputSpecShape
     a sh:NodeShape ;
     rdfs:label "Output Spec Shape"@en ;
+    sh:description "A place for the result of the process to go: a graph in a store, a web address or a file."@en ;
     sh:targetClass databook:OutputSpec ;
     sh:property
         databook:OutputSpecShape-graph ,
@@ -1132,6 +1223,7 @@ databook:OutputSpecShape-graph
     a sh:PropertyShape ;
     sh:path databook:outputGraph ;
     sh:name "output graph"@en ;
+    sh:description "The named graph to put the result in, when it is RDF and goes to a store. It is about what the process gives out. For the data already in this document, see graph.named_graph."@en ;
     sh:codeIdentifier "process.output.graph" ;
     sh:nodeKind sh:IRI ;
     sh:maxCount 1 .
@@ -1140,6 +1232,7 @@ databook:OutputSpecShape-url
     a sh:PropertyShape ;
     sh:path databook:outputUrl ;
     sh:name "output URL"@en ;
+    sh:description "The web address to send the result to, such as a store's Graph Store Protocol endpoint. Never put a password or a key in it, since the header is stored and shared with the document."@en ;
     sh:codeIdentifier "process.output.url" ;
     sh:nodeKind sh:IRI ;
     sh:maxCount 1 .
@@ -1148,6 +1241,7 @@ databook:OutputSpecShape-file
     a sh:PropertyShape ;
     sh:path databook:outputFile ;
     sh:name "output file"@en ;
+    sh:description "The file to write the result to. A relative path starts from the folder of this DataBook. Check it before writing when the DataBook came from someone else."@en ;
     sh:codeIdentifier "process.output.file" ;
     sh:datatype xsd:string ;
     sh:maxCount 1 .
@@ -1159,10 +1253,11 @@ databook:OutputSpecShape-file
 
 ## Validation Notes
 
-- Parsed cleanly with `rdflib` 7.x, Turtle grammar — 738 triples, 111 named
+- Parsed cleanly with `rdflib` 7.x, Turtle grammar — 840 triples, 118 named
   subjects, no blank-node property shapes.
-- All 46 `sh:PropertyShape` instances carry both `sh:name` and
-  `sh:codeIdentifier`; all 44 OWL property declarations carry `rdfs:comment`.
+- All 49 `sh:PropertyShape` instances carry `sh:name`, `sh:codeIdentifier` and
+  `sh:description`. The 7 node shapes carry `sh:description` too, and all 48
+  OWL property declarations carry `rdfs:comment`.
 - `sh:declare` on the shapes graph subject supplies 9 prefix declarations
   (`databook`, `db`, `xsd`, `rdf`, `rdfs`, `owl`, `sh`, `prov`, `dcterms`).
 - The `id` field of a source DataBook has no matching property shape by

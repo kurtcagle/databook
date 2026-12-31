@@ -17,14 +17,14 @@ import { resolve, basename, join }                              from 'path';
 import { tmpdir }                                                from 'os';
 import { execFileSync }                                          from 'child_process';
 import { writeOutput, atomicWriteEncoded, resolveEncoding }      from '../lib/encoding.js';
-import { loadDataBookFile, blockPayload, PUSHABLE_LABELS }       from '../lib/parser.js';
+import { loadDataBookFile, blockPayload, liveShapes, PUSHABLE_LABELS } from '../lib/parser.js';
 import { fileIri }                                               from '../lib/writer.js';
 import { wrapResult }                                            from '../lib/wrap.js';
 import { convert }                                               from '../lib/convert.js';
 import { resolveAuth }                                           from '../lib/auth.js';
 import { resolveServer, LOCALHOST_FUSEKI, datasetToEndpoints }   from '../lib/serverConfig.js';
 import { sparqlQuery, checkResponse }                             from '../lib/gsp.js';
-import { frontmatterToTurtle, getBundledShapesText, getDatabookNamespace } from '../lib/reify.js';
+import { frontmatterToTurtle, getBundledShapesText, getDatabookNamespace, headerFieldsFor } from '../lib/reify.js';
 import { resolveProfiles, findUnregisteredPrefixes }              from '../lib/profiles.js';
 
 export async function runValidate(source, opts) {
@@ -65,16 +65,12 @@ export async function runValidate(source, opts) {
   if (header) {
     // ── --header mode: validate the frontmatter projection ──────────────────
     // (DataBook Specification Primer S4/S13; S16 items 3 and 14.)
-    dataText = frontmatterToTurtle(fm, source);
-    const shapesParts = [getBundledShapesText()];
-
     const declaredProfiles = Array.isArray(fm.profiles) ? fm.profiles : [];
     let resolvedProfiles = [];
     if (declaredProfiles.length > 0 && useProfiles) {
       resolvedProfiles = await resolveProfiles(declaredProfiles, { offline: offlineProfiles });
       for (const p of resolvedProfiles) {
         if (p.ok) {
-          if (p.shapesText) shapesParts.push(p.shapesText);
           if (verbose) log(`[validate] profile ${p.iri} resolved (${p.source}): "${p.title}"${p.shapesText ? ', additional shapes included' : ', no additional shapes'}`);
         } else {
           // Per S15.2: an unrecognised profile is a warning, not an error --
@@ -89,7 +85,13 @@ export async function runValidate(source, opts) {
       if (verbose) log(`[validate] --no-profiles: skipping ${declaredProfiles.length} declared profile(s), validating against core only`);
     }
 
-    shapesText = shapesParts.join('\n\n');
+    // The profiles' fields and the DataBook's own become triples too, so that the
+    // shapes that name them have something to check.
+    const warn = message => process.stderr.write(`warn: ${message}\n`);
+    const { fields, shapes, warnings } = headerFieldsFor(resolvedProfiles, useProfiles ? liveShapes(db.blocks) : []);
+    warnings.forEach(warn);
+    dataText = frontmatterToTurtle(fm, source, fields, warn);
+    shapesText = [getBundledShapesText(), ...shapes].join('\n\n');
     effectiveShapesRef = getDatabookNamespace();
 
     if (verbose) {

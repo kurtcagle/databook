@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveProfile, resolveProfiles, findUnregisteredPrefixes } from '../lib/profiles.js';
 import { parseDataBook } from '../lib/parser.js';
-import { frontmatterToTurtle, loadShapesIndex } from '../lib/reify.js';
+import { frontmatterToTurtle, loadShapes } from '../lib/reify.js';
 
 test('the bundled holon profile stub resolves offline with its prefix registered', async () => {
   const r = await resolveProfile('https://w3id.org/holon/databook#', { offline: true });
@@ -95,8 +95,8 @@ test('an unrecognised type falls back to DataBookHeader', () => {
   assert.match(ttl, /a <https:\/\/w3id\.org\/databook\/header#DataBookHeader> \./);
 });
 
-test('the shapes index exposes typeTokenToClass for all three core types', () => {
-  const { typeTokenToClass } = loadShapesIndex();
+test('the shapes give the class for each of the three core types', () => {
+  const { types: typeTokenToClass } = loadShapes();
   assert.equal(typeTokenToClass['databook'], 'https://w3id.org/databook/header#DataBookHeader');
   assert.equal(typeTokenToClass['transformer-library'], 'https://w3id.org/databook/header#TransformerLibraryHeader');
   assert.equal(typeTokenToClass['processor-registry'], 'https://w3id.org/databook/header#ProcessorRegistryHeader');

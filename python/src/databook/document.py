@@ -119,8 +119,19 @@ class DataBook:
         return loaded if isinstance(loaded, dict) else {}
 
     @property
+    def header(self) -> dict:
+        """The frontmatter as YAML 1.2, in which a date is the text that was written."""
+        loaded = _blocks.load_json_schema(self.frontmatter_raw or "")
+        return loaded if isinstance(loaded, dict) else {}
+
+    @property
     def blocks(self) -> list[BlockSegment]:
         return [s for s in self.segments if isinstance(s, BlockSegment)]
+
+    @property
+    def live_shapes(self) -> list[str]:
+        """The text of each ``shacl`` block that is not a sample: these can name header fields."""
+        return [b.source for b in self.blocks if b.lang.lower() == "shacl" and not b.is_sample]
 
     def render(self) -> str:
         parts: list[str] = []

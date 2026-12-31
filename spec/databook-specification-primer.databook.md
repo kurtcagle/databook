@@ -164,7 +164,7 @@ document tags every rule with the layer it came from:
 |---|---|---|
 | **[v1.1]** | Published 2026-04-25 | `SPEC.md` version 2.0 (draft), which replaces it |
 | **[v1.2]** | In daily use since April 2026 | `SPEC.md` version 2.0, §6. Both command-line tools implement it |
-| **[v2.0]** | Proposed; offered to the WG for review. As of 2026-09-07 the module is published at `https://w3id.org/databook/header#`, version 2.0.0-alpha.3 (§4.5) — WG ratification of the *content* is still pending; the namespace decision (§16 item 2) and the `profiles[]`/`typeToken` additions (§16 items 3, 6, 14) have been executed unilaterally by the maintainer, ahead of formal ratification | The header shapes module |
+| **[v2.0]** | Proposed; offered to the WG for review. As of 2026-09-07 the module is published at `https://w3id.org/databook/header#`, version 2.0.0-alpha.4 (§4.5) — WG ratification of the *content* is still pending; the namespace decision (§16 item 2) and the `profiles[]`/`typeToken` additions (§16 items 3, 6, 14) have been executed unilaterally by the maintainer, ahead of formal ratification | The header shapes module |
 | **[proposed]** | Proposed in this primer, 2026-09-07; in no published artefact | The profile model (§4) and everything it touches |
 
 Where a **[v1.2]** convention supersedes a **[v1.1]** one, both are shown
@@ -374,7 +374,7 @@ Core states where a profile may add things. Nowhere else is extensible.
 
 | Extension point | Core provides | A profile may |
 |---|---|---|
-| Frontmatter keys | §5, reserved names | Add keys under its own namespace or declared by its descriptor; tighten cardinality or enumerations of core keys |
+| Frontmatter keys | §5, reserved names | Add keys under its own namespace or declared by its descriptor; tighten cardinality or enumerations of core keys — **implemented**: a property shape's `sh:codeIdentifier` ties a key to its `sh:path`, and `databook push`, `validate --header` and `to-rdf --header` map it like a core key (`docs/header-fields.md`). A core key keeps its predicate |
 | Document types (`type`) | The three §6.1 values | Add a type, as a class `rdfs:subClassOf databook:DataBookHeader` with its own `databook:typeToken` (§16 item 8) — **implemented**: `lib/reify.js`'s type-to-class table is now read from the shapes file, no code change needed for a new token |
 | Block labels (§7) | The base vocabulary; unknown = display | Register labels; a processor without the profile still displays them |
 | Directive keys (§8.3) | `mode` and its five fixed values; the six other keys | Add directive *keys*; may not add `mode` values |
@@ -559,7 +559,7 @@ status. Each subsection ends with the class's SHACL signature, reproduced
 verbatim from the candidate shapes module so that the WG is reviewing the
 real constraint, not a paraphrase.
 
-Three conventions run through every table:
+Four conventions run through every table:
 
 - **Code identifier.** Every property shape carries `sh:codeIdentifier`, the
   literal YAML key path. Dot-notation addresses nested keys
@@ -568,6 +568,10 @@ Three conventions run through every table:
   identifier against the parsed frontmatter with a plain path-get and asserts
   the corresponding `sh:path`. This is what makes the shapes graph a
   *mapping specification* and not only a validator.
+- **Description.** Every node shape and property shape carries
+  `sh:description`: what the field is for and when to use it, so that a person
+  or an agent can work from the shapes alone. The predicate's `rdfs:comment`
+  says what the term means. Shapes that a profile adds should have both.
 - **Cardinality** is written `min..max`, with `*` for unbounded. `1..1` is
   required and single-valued; `0..1` optional and single-valued; `0..*`
   optional and repeatable; `1..*` required and repeatable.
@@ -617,6 +621,8 @@ Its three permitted YAML values correspond to three classes, and
 | `title` | `databook:title` | `xsd:string` | 1..1 | `sh:minLength 1`; quote in YAML if it contains a colon | [v1.1] [v2.0] |
 | `version` | `databook:version` | `xsd:string` | 1..1 | Full semver, including pre-release and build metadata (see note) | [v1.1] [v2.0] |
 | `created` | `databook:created` | `xsd:date` | 1..1 | `YYYY-MM-DD` | [v1.1] [v2.0] |
+| `generated` | `databook:generated` | `xsd:dateTime` | 0..1 | When a machine-made DataBook was written | [v2.0] — shaped, 2.0.0-alpha.4 |
+| `path` | `databook:path` | `xsd:string` | 0..1 | Place in a collection; the last segment is the file's name | [v2.0] — shaped, 2.0.0-alpha.4 |
 
 > **Note:** The `version` pattern was broadened in the 2.0.0-alpha.1 rework.
 > The earlier draft enforced strict `MAJOR.MINOR.PATCH` and would have
@@ -2725,6 +2731,7 @@ texts, and are kept for the record.
 | 2.0.0-alpha.2 | 2026-09-07 | Header module re-homed: `https://w3id.org/holon/databook#` → `https://w3id.org/databook/header#`. `owl:priorVersion` extended to record both prior IRIs. No property shape, cardinality, or `sh:codeIdentifier` changed. |
 | 2.0.0-alpha.3 | 2026-09-07 | `databook:profile` (`sh:IRI`, `profiles[]`) and `databook:typeToken` (class-level annotation, replacing `lib/reify.js`'s hand-maintained type table) added. No `sh:in` widened; §16 item 8's residual gap noted explicitly. |
 | 2.0.0-draft | 2026-12-29 | `SPEC.md` follows the group's recommended specification of 2026-12-19: the document model, identity, sequence, round trip, storage and landing, the fence rules, open `type`, `id` and `type` as the only required keys, and the older forms with their support promise. This primer, v1.4.0: §18 added, and the text brought level. |
+| 2.0.0-alpha.4 | 2026-12-31 | `databook:generated` and `databook:path` added, and an `sh:description` on every shape. The tools map keys that a profile or a document's own shapes add (§4.3). |
 | — | 2026-09-07 | This primer, v1.1.0: the profile model (§4), with the holon architecture recast as one profile and the header namespace proposed for re-homing. v1.1.1: corrected the claim that the CLI implements directives (§8.7). v1.1.2: the CLI parser fix landed; §8.7 records it. v1.2.0: the §4.5 namespace re-home executed and the §16 mode/display_only item done; §5's signatures left as the 2.0.0-alpha.1 archival snapshot. v1.3.0: §16 items 8 (typeToken), 14 (profile model), and 16 (comment-key prefixes) updated from specified to implemented and tested against a real Jena SHACL engine; item 3 (cardinality differences) is untouched by this batch and remains open. |
 
 ## 18. The document model, storage, and older forms

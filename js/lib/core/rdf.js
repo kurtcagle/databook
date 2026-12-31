@@ -19,6 +19,7 @@
 
 import yaml from 'js-yaml';
 import { Block, DataBook, DataBookError, Prose, documentIri, fragment, parse, segmentIris } from './document.js';
+import { HEADER_FIELDS, undescribedWarning } from './header.js';
 
 const DBK  = 'https://w3id.org/databook/doc#';
 const LANG = 'https://w3id.org/databook/lang#';
@@ -26,6 +27,7 @@ const RDF  = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#';
 const XSD  = 'http://www.w3.org/2001/XMLSchema#';
 const DCTERMS = 'http://purl.org/dc/terms/';
 const OWL  = 'http://www.w3.org/2002/07/owl#';
+const DATABOOK = HEADER_FIELDS.namespace;
 export const PREFIXES = { dbk: DBK, lang: LANG, dcterms: DCTERMS, owl: OWL };
 
 /** The block languages that hold RDF, and their media types. */
@@ -48,6 +50,8 @@ const literal = (value, datatype = `${XSD}string`) =>
   new Term('Literal', value, { datatype: namedNode(datatype), language: '', direction: '' });
 const DEFAULT_GRAPH = new Term('DefaultGraph', '');
 const NIL = `${RDF}nil`;
+/** An absolute IRI that can be written as it is. */
+const IRI = /^[A-Za-z][A-Za-z0-9+.-]*:(?:[^\u0000-\u0020<>"{}|\\^`%]|%[0-9A-Fa-f]{2})*$/;
 
 // ─── To RDF ──────────────────────────────────────────────────────────────────
 
@@ -81,9 +85,12 @@ function headerFacts(raw) {
  *        a graph of its own, linked by dbk:graph. fromRdf ignores those graphs.
  * @param {(block: Block, iri: string) => string} [options.graphFor]
  *        Names the graph for a block. Without it, that is `<block>/graph`.
+ * @param {boolean|import('./header.js').HeaderFields} [options.header]
+ *        When given, the header's fields become triples too: the core ones for
+ *        `true`, or those of a HeaderFields. fromRdf ignores those triples.
  * @returns {{ docIri: string, quads: object[], payloads: Map<string, object[]>, warnings: string[] }}
  */
-export function toRdf(source, { docIri, parseRdf, graphFor = (_, iri) => `${iri}/graph` } = {}) {
+export function toRdf(source, { docIri, parseRdf, graphFor = (_, iri) => `${iri}/graph`, header = false } = {}) {
   const text = typeof source === 'string' ? source : null;
   const book = text === null ? source : parse(source);
   const iri = docIri ?? documentIri(book, text);
@@ -104,7 +111,19 @@ export function toRdf(source, { docIri, parseRdf, graphFor = (_, iri) => `${iri}
     }
   }
 
-  const nodes = segmentIris(book, iri).map(namedNode);
+  const names = segmentIris(book, iri);
+  if (header && book.frontmatterRaw?.trim()) {
+    // A block can have the id `process`, which is what a part of the header is called.
+    const { facts, undescribed } = (header === true ? HEADER_FIELDS : header).describe(book.frontmatter, iri, n => names.includes(n));
+    for (const { subject, predicate, value, key } of facts) {
+      if (value.iri === undefined) add(namedNode(subject), predicate, literal(value.text, value.datatype ?? undefined));
+      else if (IRI.test(value.iri)) add(namedNode(subject), predicate, namedNode(value.iri));
+      else warnings.push(`W_HEADER_NOT_AN_IRI: the header field ${key} takes an IRI, and '${value.iri}' is not one, so it is not in the header's triples`);
+    }
+    warnings.push(...undescribedWarning(undescribed));
+  }
+
+  const nodes = names.map(namedNode);
   book.segments.forEach((segment, i) => {
     const node = nodes[i];
     const isProse = segment instanceof Prose;
@@ -186,8 +205,12 @@ export function toTurtle(quads) {
     }
     return items.length ? `(${items.join('')} )` : '()';
   };
+  const prefixes = { ...PREFIXES };
+  if (quads.some(q => q.predicate.value.startsWith(DATABOOK))) {
+    Object.assign(prefixes, { databook: DATABOOK, xsd: XSD });
+  }
   const iri = value => {
-    for (const [prefix, namespace] of Object.entries(PREFIXES)) {
+    for (const [prefix, namespace] of Object.entries(prefixes)) {
       const local = value.startsWith(namespace) ? value.slice(namespace.length) : '';
       if (/^[A-Za-z_][A-Za-z0-9_-]*$/.test(local)) return `${prefix}:${local}`;
     }
@@ -197,7 +220,7 @@ export function toTurtle(quads) {
     : t.termType === 'BlankNode' ? list(t)
     : turtleString(t.value) + (t.datatype.value === `${XSD}string` ? '' : `^^${iri(t.datatype.value)}`);
 
-  let out = Object.entries(PREFIXES).map(([p, ns]) => `@prefix ${p}: <${ns}> .\n`).join('');
+  let out = Object.entries(prefixes).map(([p, ns]) => `@prefix ${p}: <${ns}> .\n`).join('');
   for (const { subject, byPredicate } of subjects.values()) {
     if (subject.termType === 'BlankNode') continue;
     const lines = [...byPredicate].map(([p, objects]) => p === `${DBK}sequence` ? `dbk:sequence ${objects.map(list).join(', ')}`

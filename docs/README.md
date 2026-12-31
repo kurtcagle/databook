@@ -6,6 +6,7 @@ Start from what you want to do.
 | --- | --- |
 | Install a command-line tool or a library | [Installation](installation.md) |
 | Move from version 1 to version 2 | [Moving to version 2](migrating-to-2.md) |
+| Add header fields of my own, and get them as RDF | [Header fields as RDF](header-fields.md) |
 | Look up a command | [Commands](commands/README.md) |
 | Read a DataBook as a web page | [`databook view`](commands/view.md) |
 | Name my servers and keep passwords out of commands | [Configuration](configuration.md) |

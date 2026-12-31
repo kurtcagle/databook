@@ -83,6 +83,8 @@ toTurtle(quads);
 fromRdf(quads).render() === book.render();   // true
 ```
 
+`toRdf(book, { header: true })` also writes each field of the header as a triple. [Header fields as RDF](header-fields.md#in-a-library) shows how to add fields of your own.
+
 The quads are plain [RDF/JS](https://rdf.js.org) terms, so N3.js, Comunica and other libraries take them as they are.
 
 For the data inside the blocks, bring a parser. This uses [N3.js](https://github.com/rdfjs/N3.js):

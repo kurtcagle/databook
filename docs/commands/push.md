@@ -26,7 +26,7 @@ Blocks whose annotations name the same graph are put in it together: the first r
 
 Versions before 2 did not read `databook:graph`. [What to do about data they pushed](../migrating-to-2.md#push-follows-databookgraph).
 
-**Frontmatter metadata graph:** unless suppressed with `--no-meta`, a serialisation of the frontmatter is pushed to `{document.id}#meta` as a provenance record. It also notes the graph of each block that has a `databook:graph` annotation, so that `delete` and `pull` can find it from the document's IRI.
+**Frontmatter metadata graph:** unless suppressed with `--no-meta`, a serialisation of the frontmatter is pushed to `{document.id}#meta` as a provenance record. It also notes the graph of each block that has a `databook:graph` annotation, so that `delete` and `pull` can find it from the document's IRI. Fields that a profile or the DataBook's own shapes describe are in it too, and a warning names those that no shape does. [Header fields as RDF](../header-fields.md) has the details.
 
 If the document has no `id`, there is no `#meta` graph and no index record. A failure to write this graph is only a warning.
 
@@ -47,6 +47,7 @@ If the document has no `id`, there is no `#meta` graph and no index record. A fa
 | `-g, --graph <iri>` | Override named graph IRI (single-block only) |
 | `--meta` | Push frontmatter as `#meta` graph (default: on) |
 | `--no-meta` | Suppress frontmatter meta graph push |
+| `--fetch-profiles` | For the `#meta` graph: also read `profiles[]` that are not bundled, from their addresses |
 | `--merge` | Use GSP POST (merge) instead of PUT (replace) |
 | `-a, --auth <credential>` | Auth credential (Basic/Bearer or bare base64) |
 | `--dry-run` | Print requests without sending them |
