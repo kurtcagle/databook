@@ -10,7 +10,7 @@ For whoever publishes the packages. `databook-rdf` goes to npm and `databook` to
 ## Each release
 
 1. Set the version in `js/package.json`, `js/package-lock.json`, `package.json`, `js/bin/databook.js` (twice), `python/pyproject.toml` and `python/src/databook/__init__.py`. `node scripts/check-version-consistency.mjs` says if one is missing.
-2. In `CHANGELOG.md`, put the version and the date over what is under **Unreleased**. Write `docs/releases/VERSION.md`.
+2. In `CHANGELOG.md`, put the version and the date over what is under **Unreleased**. Write `docs/releases/VERSION.md`, with full web addresses for its links, because the release on GitHub shows the same text.
 3. Merge that to `main`, and wait for the checks.
 4. Publish to npm from a fresh copy. The first time has to be by hand, because npm takes a package from GitHub only once it exists.
 
