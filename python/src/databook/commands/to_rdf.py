@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .. import rdf
+from ..header import fields_of
 from ..queries import block_graph
 from ..support import CommandError, check_iri, load_document, warn, write_output
 
@@ -21,8 +22,11 @@ def run(source: str | None, options) -> None:
     iri = check_iri(options.doc_iri, "--doc-iri") if options.doc_iri else None
     text, book = load_document(source)
     iri = iri or rdf.document_iri(book, text)
-    described = rdf.to_rdf(book, doc_iri=iri, payloads=bool(options.payloads), graph_for=block_graph)
-    if not options.quiet:
-        for message in described.warnings:
-            warn(message)
+    say = (lambda message: None) if options.quiet else warn
+    fields = None
+    if options.header:
+        fields = fields_of(book.header, book.live_shapes, fetch=bool(options.fetch_profiles), warn=say)
+    described = rdf.to_rdf(book, doc_iri=iri, payloads=bool(options.payloads), graph_for=block_graph, header=fields)
+    for message in described.warnings:
+        say(message)
     write_output(options.output, described.serialize(format), options.encoding)

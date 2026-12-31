@@ -24,13 +24,14 @@
  *   8. The index record names a graph only if this push wrote it.
  */
 
-import { loadDataBookFile, PUSHABLE_LABELS, blockPayload } from '../lib/parser.js';
+import { loadDataBookFile, liveShapes, PUSHABLE_LABELS, blockPayload } from '../lib/parser.js';
 import { resolveEncoding, writeOutput }                     from '../lib/encoding.js';
 import { getDefaultEndpoint, inferGspEndpoint, inferUpdateEndpoint, inferIndexGraph } from '../lib/config.js';
 import { resolveAuth } from '../lib/auth.js';
 import { resolveServer, listServers, LOCALHOST_FUSEKI, datasetToEndpoints } from '../lib/serverConfig.js';
 import { gspPut, gspPost, sparqlUpdate, contentTypeForLabel, checkResponse, exitCodeFor } from '../lib/gsp.js';
 import { frontmatterToTurtle } from '../lib/reify.js';
+import { headerFieldsOf } from '../lib/profiles.js';
 import { annotatedGraph, blockGraphTriples, graphForBlock, graphForIndex, pushableBlocks as pushableIn } from '../lib/pushed.js';
 import { upsertRecord } from '../lib/index-record.js';
 
@@ -42,6 +43,7 @@ export async function runPush(filePath, opts) {
     blockId: blockIdOpts = [],
     graph: graphOpt,
     meta = true,
+    fetchProfiles = false,
     merge = false,
     auth: authOpt,
     publish: publishUrl,
@@ -277,7 +279,9 @@ export async function runPush(filePath, opts) {
   if (meta) {
     const metaIri = databookId ? `${databookId}#meta` : null;
     if (metaIri) {
-      const metaTurtle = frontmatterToTurtle(fm, db.filePath)
+      const warn = message => process.stderr.write(`warn: ${message}\n`);
+      const fields = await headerFieldsOf(fm, liveShapes(db.blocks), { fetch: fetchProfiles, warn });
+      const metaTurtle = frontmatterToTurtle(fm, db.filePath, fields, warn)
         + (effectiveGraphOpt ? '' : blockGraphTriples(pushableIn(db), databookId));
       if (verbose || dryRun) {
         logBlockOp(merge ? 'POST' : 'PUT', gspEndpoint, metaIri, 'text/turtle', metaTurtle, dryRun, true);

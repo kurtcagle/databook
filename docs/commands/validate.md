@@ -12,7 +12,7 @@ databook validate <source> [options]
 
 ## Description
 
-`validate` extracts RDF blocks from a DataBook and validates them against a SHACL shapes graph. By default it validates all pushable RDF blocks; use `--block-id` to restrict to a single block. With `--header` it checks the frontmatter instead, against shapes that come with the CLI.
+`validate` extracts RDF blocks from a DataBook and validates them against a SHACL shapes graph. By default it validates all pushable RDF blocks; use `--block-id` to restrict to a single block. With `--header` it checks the frontmatter instead, against the shapes that come with the CLI, those of its profiles, and any for the header in the DataBook itself. A warning names each field that no shape describes. [Header fields as RDF](../header-fields.md) has the details.
 
 The shapes reference supports fragment addressing: `shapes.databook.md#person-shapes` extracts the named block from a DataBook, while a plain `.ttl` path loads the file directly.
 
@@ -40,8 +40,8 @@ The summary line and `--fail-on-violation` look only for `sh:Violation`. A repor
 | --- | --- |
 | `-b, --block-id <id>` | Validate only this block (default: all RDF blocks; not used with `--header`) |
 | `--shapes <ref>` | SHACL shapes: `file#block-id` or plain `.ttl` file (required unless `--header`) |
-| `--header` | Validate the frontmatter header against the bundled shapes and any declared `profiles[]`, instead of a data block |
-| `--no-profiles` | With `--header`: leave out `profiles[]` and use the core header shapes only |
+| `--header` | Validate the frontmatter header against the bundled shapes, any declared `profiles[]` and the DataBook's own header shapes, instead of a data block |
+| `--no-profiles` | With `--header`: leave out `profiles[]` and the DataBook's own shapes, and use the core header shapes only |
 | `--offline-profiles` | With `--header`: take `profiles[]` from the bundled registry only, with no network fetch |
 | `-s, --server <n>` | Named server (for future remote SHACL endpoint) |
 | `-e, --endpoint <url>` | Remote SHACL validation endpoint (not yet implemented) |

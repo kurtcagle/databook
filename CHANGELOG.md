@@ -4,6 +4,30 @@ All notable changes to the DataBook format specification and reference CLI are d
 
 ## [Unreleased]
 
+- **Added:** header fields of your own as RDF. A property shape ties a field to a
+  predicate, with its YAML path in `sh:codeIdentifier`. The shapes can come from a
+  profile or from the DataBook's own `shacl` blocks, as well as the core ones.
+  `push`, `validate --header` and `to-rdf --header` use them.
+  [Header fields as RDF](docs/header-fields.md) has the rules, and
+  `examples/header-fields.databook.md` is an example.
+- **Added:** `to-rdf --header` writes each header field as a triple. Without it, the
+  output is as before. The libraries have a `header` option, and the MCP server's
+  `write_databook_as_rdf` has one too.
+- **Added:** `--fetch-profiles` for `push` and `to-rdf`, to read a profile that does not
+  come with DataBook from its web address.
+- **Added:** `push`, `validate --header` and `to-rdf --header` name in a warning each
+  header field that no shape describes.
+- **Added:** `databook:generated` and `databook:path`, for two header fields that had no
+  predicate. The header shapes are now 2.0.0-alpha.4.
+- **Added:** an `sh:description` on each of the 56 header shapes. It says what a field is
+  for and when to use it, so that an AI agent can work out the intent from the shapes.
+- **Changed:** `validate --header` also checks the header against the DataBook's own
+  shapes for it. `--no-profiles` leaves those out as well.
+- **Fixed:** in the header's triples, a list where one value is expected gives a value
+  for each item, and was one text with commas. A mapping under a plain field is left out
+  with a warning, and was `[object Object]` in Node.js. `reification: no`, `off` or
+  `"false"` is false, and was true.
+
 ## [2.0.1] — 2026-12-31
 
 The [release notes](docs/releases/2.0.1.md) say who the first fix affects.

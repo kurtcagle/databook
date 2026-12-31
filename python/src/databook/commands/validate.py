@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 
 from .. import header
-from ..shapes import FORMATS, as_one_graph, check, data_blocks, header_shapes, jena_shacl
+from ..shapes import FORMATS, as_one_graph, check, data_blocks, header_to_check, jena_shacl
 from ..support import (
     CommandError,
     Stop,
@@ -33,9 +33,8 @@ def run(source: str, options) -> None:
         raise CommandError("--shapes <ref> is required (or use --header to validate the frontmatter)")
     book = load_blocks(source)
     if options.header:
-        data = header.header_turtle(book.frontmatter, source)
-        shapes = header_shapes(
-            book, profiles=options.profiles, offline=bool(options.offline_profiles), verbose=options.verbose
+        data, shapes = header_to_check(
+            book, source, profiles=options.profiles, offline=bool(options.offline_profiles), verbose=options.verbose
         )
         against = header.namespace()
         what = f"the frontmatter of {source}"

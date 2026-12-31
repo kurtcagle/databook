@@ -95,6 +95,9 @@ export function namedRanges(db) {
     .map(b => ({ id: b.id, startLine: b.lines.start, endLine: b.lines.close }));
 }
 
+/** The text of each `shacl` block that is not a sample: these can name header fields. */
+export const liveShapes = blocks => blocks.filter(b => b.label === 'shacl' && !b.quoted && !b.display_only).map(core.blockPayload);
+
 /**
  * Resolve a fragment reference to { filePath, blockId }.
  * @param {string} ref   - e.g. "queries.databook.md#block-id", "#block-id", or full IRI

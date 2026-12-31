@@ -11,7 +11,7 @@ from pathlib import Path
 import pyoxigraph as ox
 
 from . import header
-from .blocks import PUSHABLE_LABELS, Block, BlockDocument
+from .blocks import PUSHABLE_LABELS, Block, BlockDocument, live_shapes
 from .convert import RDF_INPUTS, ConversionError, convert, read_rdf
 from .support import CommandError, find_block, log, warn
 
@@ -34,9 +34,11 @@ def data_blocks(book: BlockDocument, block_id: str | None = None) -> list[Block]
     return found
 
 
-def header_shapes(book: BlockDocument, *, profiles=True, offline=False, verbose=False) -> str:
-    """The shapes for a header: the core ones, and those of the profiles it declares."""
-    parts = [header.shapes_text()]
+def header_to_check(book: BlockDocument, name: str, *, profiles=True, offline=False, verbose=False) -> tuple[str, str]:
+    """A header as Turtle, and the shapes for it: the core ones, those of the profiles it
+    declares, and its own. The fields that those shapes name are in the Turtle too, so that
+    the shapes have something to check."""
+    resolved = []
     declared = book.frontmatter.get("profiles")
     if isinstance(declared, list) and declared and profiles:
         resolved = [header.resolve_profile(iri, offline) for iri in declared]
@@ -44,14 +46,15 @@ def header_shapes(book: BlockDocument, *, profiles=True, offline=False, verbose=
             if p.problem:
                 warn(f"profile <{p.iri}> could not be resolved ({p.problem}) -- continuing as core")
                 continue
-            if p.shapes:
-                parts.append(p.shapes)
             if verbose:
                 more = "additional shapes included" if p.shapes else "no additional shapes"
                 log(f'[validate] profile {p.iri} resolved ({p.source}): "{p.title}", {more}')
         for message in header.unregistered_prefixes(book.blocks, resolved):
             warn(message)
-    return "\n\n".join(parts)
+    fields, more, warnings = header.fields_for(resolved, live_shapes(book.blocks) if profiles else [])
+    for message in warnings:
+        warn(message)
+    return header.header_turtle(book.frontmatter, name, fields, warn), "\n\n".join([header.shapes_text(), *more])
 
 
 def as_one_graph(blocks: list[Block]) -> str:

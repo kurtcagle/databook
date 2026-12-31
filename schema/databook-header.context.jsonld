@@ -28,6 +28,10 @@
       "@id": "https://w3id.org/databook/header#domain",
       "@type": "@id"
     },
+    "generated": {
+      "@id": "https://w3id.org/databook/header#generated",
+      "@type": "http://www.w3.org/2001/XMLSchema#dateTime"
+    },
     "graph": {
       "@id": "https://w3id.org/databook/header#graph",
       "@context": {
@@ -62,6 +66,7 @@
       "@container": "@set"
     },
     "license": "https://w3id.org/databook/header#license",
+    "path": "https://w3id.org/databook/header#path",
     "process": {
       "@id": "https://w3id.org/databook/header#process",
       "@context": {

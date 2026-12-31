@@ -61,7 +61,7 @@ Ask: "Which DataBooks are in my folder, and what is in each?"
 | `migrate_databook` | Rewrites it from an older form |
 | `convert_databook_block` | Writes a block in another format |
 | `fetch_databook` | Gets a DataBook from a public web address |
-| `write_databook_as_rdf` | Describes the whole document as RDF |
+| `write_databook_as_rdf` | Describes the whole document as RDF, with its [header fields](header-fields.md) as triples if asked |
 | `read_databook_from_rdf` | Rebuilds the document from that RDF |
 | `query_databook` | Runs SPARQL on the data inside one DataBook |
 

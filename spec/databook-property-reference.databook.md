@@ -110,7 +110,8 @@ These fields are optional but strongly recommended for DataBooks intended for ca
 | `imports` | `databook:imports` | IRI | 0..* |
 | `shapes` | `databook:shapes` | IRI | 0..* |
 | `profiles` | `databook:profile` | IRI | 0..* |
-| `generated` | none | date-time | 0..1 |
+| `generated` | `databook:generated` | `xsd:dateTime` | 0..1 |
+| `path` | `databook:path` | `xsd:string` | 0..1 |
 | `@context` | none | JSON-LD context | 0..1 |
 
 **`description`** — A one-paragraph abstract suitable for catalogue and discovery. Distinct from body prose — the description should stand alone without the document context.
@@ -140,6 +141,8 @@ These fields are optional but strongly recommended for DataBooks intended for ca
 **`profiles`** — The IRIs of the profiles this document claims to follow. A tool that does not know one warns and carries on.
 
 **`generated`** — When a machine-made DataBook was written. HolonBridge gives it on a projection of a holon.
+
+**`path`** — The DataBook's place in a collection, such as `reports/2026/kenya`. Its last segment is the name of the file. `databook create --filepath` sets it.
 
 **`@context`** — A JSON-LD context that makes the frontmatter RDF in its own terms. HolonBridge reads it when a DataBook lands, and keeps the result apart from its own record. A remote context is refused.
 

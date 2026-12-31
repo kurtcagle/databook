@@ -138,6 +138,11 @@ class _Frontmatter:
     start: int
 
 
+def live_shapes(blocks: list[Block]) -> list[str]:
+    """The text of each ``shacl`` block that is not a sample: these can name header fields."""
+    return [b.payload for b in blocks if b.label == "shacl" and not b.quoted and not b.display_only]
+
+
 # --- Reading -------------------------------------------------------------------
 
 

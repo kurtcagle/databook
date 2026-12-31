@@ -26,7 +26,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Callable, Iterable
+from typing import TYPE_CHECKING, Callable, Iterable
 
 import pyoxigraph as ox
 
@@ -42,12 +42,16 @@ from .document import (
     segment_iris,
 )
 
+if TYPE_CHECKING:
+    from .header import HeaderFields
+
 DBK = "https://w3id.org/databook/doc#"
 LANG = "https://w3id.org/databook/lang#"
 RDF = "http://www.w3.org/1999/02/22-rdf-syntax-ns#"
 DCTERMS = "http://purl.org/dc/terms/"
 OWL = "http://www.w3.org/2002/07/owl#"
 XSD = "http://www.w3.org/2001/XMLSchema#"
+DATABOOK = "https://w3id.org/databook/header#"
 PREFIXES = {"dbk": DBK, "lang": LANG, "dcterms": DCTERMS, "owl": OWL}
 
 _TYPE = ox.NamedNode(RDF + "type")
@@ -144,11 +148,15 @@ def to_rdf(
     doc_iri: str | None = None,
     payloads: bool = False,
     graph_for: Callable[[BlockSegment, str], str] | None = None,
+    header: bool | HeaderFields | None = None,
 ) -> DataBookRdf:
     """Describe a DataBook as RDF. ``source`` is its text, or one already parsed.
 
     With ``payloads``, each RDF block is also parsed into the graph ``<block>/graph``.
     ``graph_for`` picks another: it is given the block and its IRI.
+
+    With ``header``, the header's fields become triples too: the core ones for ``True``,
+    or those of a :class:`databook.header.HeaderFields`. :func:`from_rdf` ignores them.
     """
     text = source if isinstance(source, str) else None
     book = parse(source) if isinstance(source, str) else source
@@ -175,6 +183,9 @@ def to_rdf(
     result = DataBookRdf(iri, triples)
     names: dict = {}
     nodes = [ox.NamedNode(i) for i in segment_iris(book, iri)]
+    if header and (book.frontmatter_raw or "").strip():
+        # A block can have the id `process`, which is what a part of the header is called.
+        _add_header(book, result, header, {n.value for n in nodes})
     for segment, node in zip(book.segments, nodes):
         add(node, _TYPE, _dbk("Prose" if isinstance(segment, ProseSegment) else "Block"))
         add(node, _dbk("inDocument"), doc)
@@ -214,6 +225,32 @@ def to_rdf(
     return result
 
 
+#: An absolute IRI that can be written as it is.
+_IRI = re.compile(r'[A-Za-z][A-Za-z0-9+.-]*:(?:[^\x00-\x20<>"{}|\\^`%]|%[0-9A-Fa-f]{2})*')
+
+
+def _add_header(book: DataBook, result: DataBookRdf, fields: bool | HeaderFields, taken: set[str]) -> None:
+    from .header import core_fields, undescribed_warning
+
+    if fields is True or fields is False:
+        fields = core_fields()
+    facts, undescribed = fields.describe(book.header, result.doc_iri, taken)
+    for f in facts:
+        value: ox.NamedNode | ox.Literal
+        if not f.iri:
+            value = ox.Literal(f.value, datatype=ox.NamedNode(f.datatype) if f.datatype else None)
+        elif _IRI.fullmatch(f.value):
+            value = ox.NamedNode(f.value)
+        else:
+            result.warnings.append(
+                f"W_HEADER_NOT_AN_IRI: the header field {f.key} takes an IRI, and '{f.value}' is not one, "
+                "so it is not in the header's triples"
+            )
+            continue
+        result.triples.append(ox.Triple(ox.NamedNode(f.subject), ox.NamedNode(f.predicate), value))
+    result.warnings += undescribed_warning(undescribed)
+
+
 def in_graph(quads: Iterable[ox.Quad], graph: ox.NamedNode) -> list[ox.Quad]:
     """Quads of the default graph moved to ``graph``. Named graphs keep their names."""
     return [
@@ -241,9 +278,13 @@ def _turtle(triples: list[ox.Triple]) -> str:
             cell = pairs[_REST]
         return out
 
+    prefixes = dict(PREFIXES)
+    if any(t.predicate.value.startswith(DATABOOK) for t in triples):
+        prefixes.update(databook=DATABOOK, xsd=XSD)
+
     def term(node) -> str:
         if isinstance(node, ox.NamedNode):
-            for prefix, namespace in PREFIXES.items():
+            for prefix, namespace in prefixes.items():
                 if node.value.startswith(namespace) and _LOCAL.match(node.value[len(namespace) :]):
                     return f"{prefix}:{node.value[len(namespace) :]}"
             return str(node)
@@ -252,7 +293,7 @@ def _turtle(triples: list[ox.Triple]) -> str:
         text = _string(node.value)
         return text if node.datatype.value == XSD + "string" else f"{text}^^{term(node.datatype)}"
 
-    out = [f"@prefix {p}: <{ns}> .\n" for p, ns in PREFIXES.items()]
+    out = [f"@prefix {p}: <{ns}> .\n" for p, ns in prefixes.items()]
     for subject, pairs in subjects.items():
         if isinstance(subject, ox.BlankNode):
             continue

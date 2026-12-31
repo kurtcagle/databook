@@ -237,6 +237,19 @@ def test_the_round_trip_through_rdf(ask, folder):
     assert ask("read_databook_from_rdf", rdf_file="out.trig") == {"document": BOOK}
 
 
+def test_header_fields_as_rdf(ask):
+    text = (CONFORMANCE.parent / "examples/header-fields.databook.md").read_text("utf-8")
+    assert "ns#score" not in ask("write_databook_as_rdf", text=text)["rdf"].split("dbk:sequence")[0]
+    made = ask("write_databook_as_rdf", text=text, header=True)
+    assert '<https://example.org/ns#score> "4.5"^^xsd:decimal' in made["rdf"]
+    assert ask("read_databook_from_rdf", rdf=made["rdf"]) == {"document": text}
+    made = ask("write_databook_as_rdf", text=text.replace("review:", "opinion:", 1), header=True)
+    assert "W_HEADER_NO_SHAPE" in str(made["warnings"]) and "opinion" in str(made["warnings"])
+    assert ask("validate_databook", text=text)["conforms"] is True
+    report = ask("validate_databook", text=text.replace("status: approved", "status: maybe"))
+    assert report["conforms"] is False and "review.status" in report["report"]
+
+
 def test_query(ask, folder):
     asked = ask("query_databook", file="people.databook.md", query_id="who", format="json")
     cli = databook("query", "people.databook.md#who", cwd=folder)

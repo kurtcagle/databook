@@ -201,11 +201,16 @@ The semantics of a DataBook are fixed by the header graph, not by its encoding. 
 
 The header graph uses the `databook:` vocabulary, `https://w3id.org/databook/header#`. Its shapes are in [`schema/holon-databook-header.shacl.ttl`](../schema/holon-databook-header.shacl.ttl), and `databook validate --header` checks a document against them. The [primer](databook-specification-primer.databook.md) §5 gives each term.
 
-The context and the command-line tools give the same graph, apart from three known differences, each of which a test pins:
+A property shape ties a frontmatter key to its predicate: `sh:codeIdentifier` holds the key's path, such as `process.inputs[].role`, and `sh:path` the predicate. Profiles can add fields the same way (§5.4), and so can the DataBook's own live `shacl` blocks, with shapes that target a class of the header. A processor that maps such fields MUST take the core shapes first, then the profiles in the order given, then the document's own. The first to name a key fixes its predicate. It SHOULD name in a warning each key that no shape describes, and it MUST NOT refuse the document for one. [Header fields as RDF](../docs/header-fields.md) describes what the tools here do.
+
+**[open]** The group's document has the core mapping only. The rules for fields that a profile or a document adds are this repository's.
+
+The context and the command-line tools give the same graph, apart from four known differences:
 
 - An unrecognised `type` becomes `databook:DataBookHeader` in the tools. The context keeps what the document says.
 - A `license` or `publisher` that looks like an IRI becomes one in the tools. A context cannot choose by the form of a value, so it gives a literal.
 - An unquoted number, such as `version: 1.1`, becomes a string in the tools and a number through the context. Write `version` as three numbers (`1.1.0`), or in quotes.
+- A field that a profile or the document itself adds is in the tools' graph only.
 
 > **Note:** YAML-LD 1.0 is a W3C Working Draft of the JSON-LD Working Group at the time of writing. The two efforts are developed in parallel: YAML-LD supplies the processing model, and DataBook supplies a use case, YAML in Markdown front matter, that YAML-LD 1.0 does not address.
 
@@ -372,6 +377,7 @@ See Section 13 for full documentation. The `encryption` key is reserved. Parsers
 | `profiles` | Optional | IRI sequence | Profiles the document follows; see §5.4 |
 | `imports` | Optional | IRI sequence | DataBooks whose prefixes are in scope |
 | `generated` | Optional | ISO datetime | When a machine-made DataBook was written |
+| `path` | Optional | string | The DataBook's place in a collection, such as `reports/2026/kenya` |
 | `@context` | Optional | JSON-LD context | Makes the frontmatter RDF in its own terms. A processor MUST NOT fetch a remote one |
 | `graph` | Recommended | object | See §5.3; RDF DataBooks only |
 | `graph.namespace` | Situational | IRI | Primary entity namespace |
@@ -1654,7 +1660,7 @@ A processor that rebuilds a document MUST ignore the derived triples. The frontm
 
 The datatype of a block's source is `lang:` and its label in lower case, percent-encoded (`c++` gives `lang:c%2B%2B`), or `lang:text` when the info string is empty.
 
-**[open]** The group has still to adopt the `dbk:` and `lang:` vocabularies. Whether the header graph (§4.3) and the parsed payloads must be part of a full RDF 1.2 description is open too. In the current software the header is a literal, with the four derived triples above.
+**[open]** The group has still to adopt the `dbk:` and `lang:` vocabularies. Whether the header graph (§4.3) and the parsed payloads must be part of a full RDF 1.2 description is open too. In the current software the header is a literal, with the four derived triples above. `databook to-rdf --header` adds the header graph, whose triples are derived too.
 
 ### 19.2 An example
 
@@ -1895,6 +1901,10 @@ The group's document lists seventeen questions with a recommendation for each. T
 ---
 
 ## 23. Changelog
+
+### v2.0.0-draft — 2026-12-31
+
+- §4.3 says how a shape ties a frontmatter key to its predicate, and how a profile or a document adds keys. `generated` and `path` have predicates.
 
 ### v2.0.0-draft — 2026-12-29
 
