@@ -15,6 +15,18 @@ databook --version
 
 If you had version 1 from a copy of the repository, run `npm unlink -g databook-cli` first. Otherwise npm stops, because a command called `databook` is there already.
 
+If every `npm` command on Ubuntu stops with `Cannot find module '/usr/share/node_modules/glob/dist/cjs/src/index.js'`, the fault is in Ubuntu's own npm package. Node.js itself is fine. Install npm's own version beside it:
+
+```bash
+mkdir -p /tmp/npm-fix
+curl -fsSL https://registry.npmjs.org/npm/-/npm-11.21.3.tgz | tar xz -C /tmp/npm-fix
+sudo node /tmp/npm-fix/package/bin/npm-cli.js install -g --prefix /usr/local npm@11.21.3
+hash -r
+npm --version                   # 11.21.3
+```
+
+Leave out `sudo` if you are root, as you are in Ubuntu inside Termux. This npm needs Node.js 20.17 or later in version 20, or 22.9 or later.
+
 To use the library in a project of your own, run `npm install databook-rdf` in it. [DataBooks in a web page](web-apps.md) shows what is in it.
 
 ## Python
@@ -33,6 +45,43 @@ databook --version
 | `databook` | The library and the command-line tool |
 | `databook[validate]` | The same, with pySHACL for `databook validate` |
 | `databook[mcp]` | All of that, and [the MCP server](mcp-server.md) |
+
+## Android
+
+Use Ubuntu inside [Termux](https://termux.dev). In Termux itself, `pip install databook` fails, because pyoxigraph, which `databook` needs, has no package for Android. It has one for Linux on the same processor, and Ubuntu can use that.
+
+In Termux:
+
+```bash
+pkg install proot-distro
+proot-distro install ubuntu
+proot-distro login ubuntu
+```
+
+Then in Ubuntu:
+
+```bash
+apt update && apt install python3-venv
+python3 -m venv ~/databook-env
+. ~/databook-env/bin/activate
+pip install 'databook[validate]'
+```
+
+After a restart, only `proot-distro login ubuntu` and the line that ends in `activate` are needed.
+
+Ubuntu has no browser there, so `databook view` can't open its page. Write the page to a folder and serve it to the browser on the same device:
+
+```bash
+mkdir -p pages
+databook view notes.databook.md -o pages/notes.html
+python3 -m http.server 8000 --bind 127.0.0.1 --directory pages
+```
+
+Then open `http://localhost:8000/notes.html` in Chrome. Ctrl+C stops the server.
+
+The Node.js tool installs in Ubuntu too. If npm crashes there, see [Node.js](#nodejs) above.
+
+These steps have not been tried on a real device yet. If one fails for you, please [open an issue](https://github.com/kurtcagle/databook/issues).
 
 ## From a copy of the repository
 
@@ -71,7 +120,7 @@ In a copy of the repository, which has the examples:
 ```bash
 databook head examples/minimal.databook.md
 databook to-rdf examples/minimal.databook.md
-databook view examples/skos-taxonomy.databook.md
+databook view examples/harbour-weather.databook.md
 ```
 
 Next, [name your servers](configuration.md), if you use any.
