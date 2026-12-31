@@ -15,6 +15,18 @@ databook --version
 
 If you had version 1 from a copy of the repository, run `npm unlink -g databook-cli` first. Otherwise npm stops, because a command called `databook` is there already.
 
+If every `npm` command on Ubuntu stops with `Cannot find module '/usr/share/node_modules/glob/dist/cjs/src/index.js'`, the fault is in Ubuntu's own npm package. Node.js itself is fine. Install npm's own version beside it:
+
+```bash
+mkdir -p /tmp/npm-fix
+curl -fsSL https://registry.npmjs.org/npm/-/npm-11.21.3.tgz | tar xz -C /tmp/npm-fix
+sudo node /tmp/npm-fix/package/bin/npm-cli.js install -g --prefix /usr/local npm@11.21.3
+hash -r
+npm --version                   # 11.21.3
+```
+
+Leave out `sudo` if you are root, as you are in Ubuntu inside Termux. This npm needs Node.js 20.17 or later in version 20, or 22.9 or later.
+
 To use the library in a project of your own, run `npm install databook-rdf` in it. [DataBooks in a web page](web-apps.md) shows what is in it.
 
 ## Python
@@ -66,6 +78,8 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory pages
 ```
 
 Then open `http://localhost:8000/notes.html` in Chrome. Ctrl+C stops the server.
+
+The Node.js tool installs in Ubuntu too. If npm crashes there, see [Node.js](#nodejs) above.
 
 These steps have not been tried on a real device yet. If one fails for you, please [open an issue](https://github.com/kurtcagle/databook/issues).
 
