@@ -72,13 +72,24 @@ def test_payloads(book):
     result = databook("to-rdf", "x.databook.md", "--payloads", cwd=book)
     quads = list(ox.parse(result.stdout, format=ox.RdfFormat.TRIG))
     graphs = {q.graph_name.value for q in quads if isinstance(q.graph_name, ox.NamedNode)}
-    assert graphs == {"https://example.org/doc#one/graph", "https://example.org/doc#two/graph", "https://example.org/named"}
+    # The graphs that push and query use.
+    assert graphs == {"https://example.org/doc#one", "https://example.org/g2", "https://example.org/named"}
     linked = {q.subject.value for q in quads if q.predicate.value.endswith("#graph")}
     assert linked == {f"https://example.org/doc#{i}" for i in ("one", "two", "three")}
     (book / "p.trig").write_text(result.stdout)
     assert databook("from-rdf", "p.trig", cwd=book).stdout == parse(BOOK).render()
     assert databook("to-rdf", "x.databook.md", "--payloads", "-f", "n-triples", cwd=book).code == 2
     assert result.stdout == databook("to-rdf", "x.databook.md", "--payloads", cwd=book).stdout, "the same each time"
+
+
+def test_blocks_that_name_one_graph_share_it(scratch):
+    blocks = "\n\n".join(
+        f"<!-- databook:id: b{i} -->\n<!-- databook:graph: https://example.org/g -->\n{FENCE}turtle\n<urn:s> <urn:p> {i} .\n{FENCE}"
+        for i in (1, 2)
+    )
+    (scratch / "x.md").write_text(f"---\nid: https://example.org/x\n---\n\n{blocks}\n")
+    quads = ox.parse(databook("to-rdf", "x.md", "--payloads", cwd=scratch).stdout, format=ox.RdfFormat.TRIG)
+    assert {q.object.value for q in quads if q.graph_name == ox.NamedNode("https://example.org/g")} == {"1", "2"}
 
 
 def test_a_block_that_does_not_parse_stays_text(scratch):

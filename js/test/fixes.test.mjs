@@ -1,8 +1,10 @@
-// Faults of version 1.5.0 that version 2 puts right. Each test failed there.
+// Faults of version 1.5.0 that version 2 puts right. Each test failed there. The last
+// one failed in 2.0.0.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chmodSync, lstatSync, readFileSync, readdirSync, statSync, symlinkSync } from 'node:fs';
 import yaml from 'js-yaml';
+import oxigraph from 'oxigraph';
 import { parse } from '../lib/core/index.js';
 import { databook, fakeServer, scratch, TTL, FENCE } from './helpers.mjs';
 
@@ -137,4 +139,19 @@ test('a [servers.NAME] entry can give a data address of its own', async t => {
   s.write('processors.toml', `[servers.x]\nendpoint = "${server.url('/a/sparql')}"\ngsp = "${server.url('/b/graphs')}"\n`);
   assert.equal((await run('pull', 'x.md', '-g', 'https://example.org/g', '-s', 'x', '--no-wrap')).code, 0);
   assert.match(server.requests[0].url, /^\/b\/graphs\?/);
+});
+
+test('to-rdf --payloads uses the graphs that push and query use', async () => {
+  const s = scratch();
+  const block = (id, n, graph = '') => `<!-- databook:id: ${id} -->\n${graph}${FENCE}turtle\n<urn:s> <urn:p> ${n} .\n${FENCE}\n`;
+  const named = '<!-- databook:graph: https://example.org/g -->\n';
+  const file = s.write('x.databook.md', `---\nid: https://example.org/x\n---\n\n${[block('a', 1), block('b', 2, named), block('c', 3, named)].join('\n')}`);
+  const r = await databook(['to-rdf', file, '--payloads']);
+  assert.equal(r.code, 0, r.stderr);
+  const store = new oxigraph.Store();
+  store.load(r.stdout, { format: 'application/trig' });
+  const found = store.query('SELECT ?g ?o WHERE { GRAPH ?g { <urn:s> <urn:p> ?o } } ORDER BY ?o').map(m => `${m.get('g').value} ${m.get('o').value}`);
+  assert.deepEqual(found, ['https://example.org/x#a 1', 'https://example.org/g 2', 'https://example.org/g 3']);
+  const linked = store.query('SELECT ?g WHERE { ?b <https://w3id.org/databook/doc#graph> ?g } ORDER BY ?b').map(m => m.get('g').value);
+  assert.deepEqual(linked, ['https://example.org/x#a', 'https://example.org/g', 'https://example.org/g']);
 });

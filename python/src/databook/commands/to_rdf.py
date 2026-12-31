@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from .. import rdf
+from ..queries import block_graph
 from ..support import CommandError, check_iri, load_document, warn, write_output
 
 FORMATS = {"turtle": "turtle", "ttl": "turtle", "trig": "trig", "n-triples": "n-triples", "ntriples": "n-triples",
@@ -19,7 +20,8 @@ def run(source: str | None, options) -> None:
         raise CommandError("n-triples cannot hold the payload graphs; use trig or json-ld")
     iri = check_iri(options.doc_iri, "--doc-iri") if options.doc_iri else None
     text, book = load_document(source)
-    described = rdf.to_rdf(book, doc_iri=iri or rdf.document_iri(book, text), payloads=bool(options.payloads))
+    iri = iri or rdf.document_iri(book, text)
+    described = rdf.to_rdf(book, doc_iri=iri, payloads=bool(options.payloads), graph_for=block_graph)
     if not options.quiet:
         for message in described.warnings:
             warn(message)
