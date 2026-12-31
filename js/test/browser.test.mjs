@@ -88,7 +88,7 @@ test('#19 a tall table is all there, on screen and in print', { skip: !CHROME, t
   const list = Array.from({ length: 40 }, (_, i) => i + 1).join(', ');
   const file = s.write('x.databook.md', `---\nid: https://example.org/x\n---\n\n| Row | Value |\n|---|---:|\n${rows}\n\n<!-- databook:id: numbers -->\n${FENCE}json\n[${list}]\n${FENCE}\n`);
   assert.equal((await databook(['view', file, '-o', s.path('x.html')])).code, 0);
-  const page = await open(pathToFileURL(s.path('x.html')).href, { wait: 'document.documentElement.dataset.ready === "true"' });
+  const page = await open(pathToFileURL(s.path('x.html')).href, { wait: 'document.documentElement?.dataset.ready === "true"' });
   const cut = selector => page.run(`(e => e.scrollHeight > e.clientHeight + 1)(document.querySelector('${selector}'))`);
   assert.equal(await cut('.prose table'), false);
   await page.media('print');
@@ -99,7 +99,7 @@ test('#19 a tall table is all there, on screen and in print', { skip: !CHROME, t
 test('the page of databook view', { skip: !CHROME, timeout: 120_000 }, async () => {
   const file = join(dir, 'demo.html');
   assert.equal((await databook(['view', DEMO, '-o', file, '-q'])).code, 0);
-  const page = await open(pathToFileURL(file).href, { wait: 'document.documentElement.dataset.ready === "true"' });
+  const page = await open(pathToFileURL(file).href, { wait: 'document.documentElement?.dataset.ready === "true"' });
   await page.picture('1-top');
 
   assert.equal(await page.run('document.title'), 'Every kind of block');
