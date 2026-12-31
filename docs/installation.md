@@ -81,7 +81,7 @@ Then open `http://localhost:8000/notes.html` in Chrome. Ctrl+C stops the server.
 
 The Node.js tool installs in Ubuntu too. If npm crashes there, see [Node.js](#nodejs) above.
 
-These steps have not been tried on a real device yet. If one fails for you, please [open an issue](https://github.com/kurtcagle/databook/issues).
+The Python install has been tried on an Android tablet. If a step fails for you, please [open an issue](https://github.com/kurtcagle/databook/issues).
 
 ## From a copy of the repository
 
