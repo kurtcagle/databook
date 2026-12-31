@@ -31,7 +31,7 @@ import { resolveAuth } from '../lib/auth.js';
 import { resolveServer, listServers, LOCALHOST_FUSEKI, datasetToEndpoints } from '../lib/serverConfig.js';
 import { gspPut, gspPost, sparqlUpdate, contentTypeForLabel, checkResponse, exitCodeFor } from '../lib/gsp.js';
 import { frontmatterToTurtle } from '../lib/reify.js';
-import { headerFieldsOf } from '../lib/profiles.js';
+import { headerFieldsOf, profileCopies } from '../lib/profiles.js';
 import { annotatedGraph, blockGraphTriples, graphForBlock, graphForIndex, pushableBlocks as pushableIn } from '../lib/pushed.js';
 import { upsertRecord } from '../lib/index-record.js';
 
@@ -280,7 +280,7 @@ export async function runPush(filePath, opts) {
     const metaIri = databookId ? `${databookId}#meta` : null;
     if (metaIri) {
       const warn = message => process.stderr.write(`warn: ${message}\n`);
-      const fields = await headerFieldsOf(fm, liveShapes(db.blocks), { fetch: fetchProfiles, warn });
+      const fields = await headerFieldsOf(fm, liveShapes(db.blocks), { fetch: fetchProfiles, copies: profileCopies(db.blocks), warn });
       const metaTurtle = frontmatterToTurtle(fm, db.filePath, fields, warn)
         + (effectiveGraphOpt ? '' : blockGraphTriples(pushableIn(db), databookId));
       if (verbose || dryRun) {

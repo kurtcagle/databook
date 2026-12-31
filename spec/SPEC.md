@@ -323,6 +323,12 @@ imports:
 
 `profiles` lists the IRIs of the profiles this document claims to follow. A profile may tighten or extend this specification. It MUST NOT relax it or give a term another meaning. A processor that meets a profile it does not know MUST warn and carry on as if it were not there. See the primer, §4.
 
+A DataBook MAY hold a copy of a declared profile's shapes `[open]`. The copy is a `shacl` block with `mode=reference`, the profile's IRI in `databook:profile`, the SHA-256 of its text (UTF-8, lines ending in LF) in `databook:sha256`, and the profile's version in the `version` directive. The profile stays the authority. A processor that maps or validates the header:
+
+- uses the copy in place of the profile's shapes, never as well as them, and SHOULD warn when it has the profile and its shapes differ;
+- MUST NOT use a copy whose text does not match its checksum;
+- MUST NOT treat a copy as data, or as the document's own shapes.
+
 `imports` lists DataBooks whose prefixes and namespaces this one builds on. It is not `owl:imports`: it does not make their triples part of this document.
 
 
@@ -552,6 +558,8 @@ Recognised block-level metadata keys:
 | `databook:encoding` | Character encoding if not UTF-8 |
 | `databook:runtime` | Declares the execution environment required (e.g., `python>=3.11`, `node>=20`) |
 | `databook:param` | Declares a substitutable parameter for query blocks (see §8) |
+| `databook:profile` | `[open]` The profile whose shapes this block is a copy of (see §5.4) |
+| `databook:sha256` | `[open]` SHA-256 of the block's text, in hexadecimal, for a copy (see §5.4) |
 | `databook:executable` | **Deprecated.** `true` opts an imperative code block into execution. Kept as a plain key. Use `mode=executed` (§6.4). |
 
 For encrypted blocks, additional keys are defined in the encryption profile (see Section 13):
@@ -1616,7 +1624,7 @@ The `build:` terms are `build:Target`, `build:Stage`, `build:Source`, `build:Man
 
 ### Reserved `databook:` comment keys
 
-`databook:id` · `databook:graph` · `databook:label` · `databook:base` · `databook:import` · `databook:encoding` · `databook:executable` *(deprecated)* · `databook:runtime` · `databook:param` · `databook:encrypted-media-type` · `databook:key-ref`
+`databook:id` · `databook:graph` · `databook:label` · `databook:base` · `databook:import` · `databook:encoding` · `databook:executable` *(deprecated)* · `databook:runtime` · `databook:param` · `databook:profile` · `databook:sha256` · `databook:encrypted-media-type` · `databook:key-ref`
 
 ## 19. The Document Model: a DataBook as RDF
 
@@ -1896,6 +1904,8 @@ The group's document lists seventeen questions with a recommendation for each. T
 | Older forms | Read in full | §21 |
 | Encryption | Not implemented | §13 |
 
+The copy of a profile's shapes in §5.4 isn't among the group's questions. It's this repository's proposal.
+
 ---
 
 ---
@@ -1905,6 +1915,7 @@ The group's document lists seventeen questions with a recommendation for each. T
 ### v2.0.0-draft — 2026-12-31
 
 - §4.3 says how a shape ties a frontmatter key to its predicate, and how a profile or a document adds keys. `generated` and `path` have predicates.
+- §5.4 says how a DataBook holds a copy of a profile's shapes. `databook:profile` and `databook:sha256` are reserved for it.
 
 ### v2.0.0-draft — 2026-12-29
 

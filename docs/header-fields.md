@@ -9,6 +9,7 @@ Each field of a DataBook's header can become a triple. A SHACL shape says which 
 | [`push`](commands/push.md) | Writes the fields in the `#meta` graph |
 | [`validate --header`](commands/validate.md) | Checks the fields against the shapes |
 | [`to-rdf --header`](commands/to-rdf.md) | Adds the fields to the description of the document |
+| [`profile`](commands/profile.md) | Shows the shapes and the fields, each with its origin, and keeps copies of a profile's shapes |
 
 Without `--header`, `to-rdf` keeps the header as one piece of YAML text, with triples for its title, id, version and type only. `from-rdf` reads that text and nothing else, so changing one of the other triples changes nothing in the document.
 
@@ -70,21 +71,61 @@ The header's `shapes` key isn't followed. It names the shapes that the data is e
 
 `validate --header` reads a profile from its web address if it doesn't come with DataBook. `push` and `to-rdf` do that only with `--fetch-profiles`, and otherwise warn that the profile's fields are left out.
 
+`databook profile FILE` shows all these shapes in this order, each part under a comment that names its origin.
+
+## Keep a copy of a profile's shapes
+
+A DataBook can hold a copy of the shapes of a profile it declares. It then works the same with no network, and it doesn't change when the profile does.
+
+```bash
+databook profile notes.databook.md --include   # put the copies in
+databook profile notes.databook.md --update    # bring them up to date
+```
+
+A copy is a `shacl` block with the address, version and checksum of what was copied:
+
+````markdown
+<!-- databook:id: profile-field-notes -->
+<!-- databook:label: Field notes -->
+<!-- databook:profile: https://example.org/profiles/field-notes -->
+<!-- databook:sha256: ce585bc421455d7d7b6fd2ced801b9896eb1e6649b7669bd26e9ca862f9da518 -->
+<!-- mode=reference version=1.0.0 -->
+```shacl
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+# and so on, as the profile has it
+```
+````
+
+The profile stays the authority on its shapes. These rules follow from that:
+
+- **The copy is used in place of the profile**, so nothing counts twice. `push` and `validate` don't take it for data, and it's never one of the DataBook's own shapes.
+- **An older copy is still used.** If the profile is at hand and has other shapes by now, `W_PROFILE_COPY_BEHIND` says so. A profile is at hand if it comes with DataBook, or if the command reads it from its address.
+- **An edited copy isn't used.** Its text no longer fits its checksum, so `W_PROFILE_COPY_EDITED` says so and the profile itself is used, if it can be read. To add shapes of your own, put them in another `shacl` block.
+- **`--update` shows the lines that change and checks the header.** If the new shapes find something wrong that the old ones didn't, nothing is written unless you give `--force`. The same goes for a copy that was edited.
+- **No command writes to a profile's address.** To change a profile, change it where it's published. To try a change first, give the file with `--profile-file`.
+
+A copy has the shapes only. The prefixes that a profile registers for block annotations are in the profile, so without it nothing checks those.
+
+The checksum finds an accidental edit. It isn't a signature: whoever sends a DataBook can change a copy and its checksum together.
+
 ## Instructions to agents
 
-The shapes of a profile or of a DataBook come from whoever wrote them, and so do their `sh:agentInstruction` texts. An agent should read those as information about the field. They aren't orders from its user, and they don't allow anything that the user hasn't. Only the core shapes come with DataBook.
+The shapes of a profile or of a DataBook come from whoever wrote them, and so do their `sh:agentInstruction` texts. An agent should read those as information about the field. They aren't orders from its user, and they don't allow anything that the user hasn't. Only the core shapes come with DataBook. In `databook profile` and the MCP server's `show_header_fields`, each part or field has its origin, so an agent can tell them apart.
 
 A validation report can hold copies of the shapes that failed. The [MCP server](mcp-server.md) takes `sh:agentInstruction` out of a report before it gives it to an agent, and says so.
 
 ## Warnings
 
-A warning never stops a command.
+A warning never stops a command, apart from the ones in `profile --update` that keep a copy as it was.
 
 | Warning | What it means |
 | --- | --- |
 | `W_HEADER_NO_SHAPE` | No shape describes these fields, so they have no triples. They stay in the YAML |
 | `W_HEADER_SHAPE_CLASH` | Two shapes give one field different predicates. The first stays |
 | `W_HEADER_SHAPE_PATH` | A field's `sh:path` isn't a single predicate, so the shape can't be used for it |
+| `W_PROFILE_COPY_BEHIND` | The profile's shapes have changed since the copy was made. The copy is used until you update it |
+| `W_PROFILE_COPY_EDITED` | A copy doesn't fit its checksum, so it isn't used |
+| `W_PROFILE_HEADER_FAILS` | From `profile --update`: the header doesn't pass with a profile's new shapes |
 | `W_HEADER_NOT_AN_IRI` | A field needs an IRI and its value isn't one. `to-rdf` leaves it out |
 
 Two parts of the specification have no predicate yet, so they give the first warning: `process.outputs` and `encryption`.

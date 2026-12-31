@@ -11,7 +11,7 @@ import { extname } from 'path';
 import oxigraph from 'oxigraph';
 import { PREFIXES, documentIri, fromRdf, parse, toNTriples, toRdf, toTurtle } from '../lib/core/index.js';
 import { blockGraph } from '../lib/dataset.js';
-import { headerFieldsOf } from '../lib/profiles.js';
+import { documentCopies, headerFieldsOf } from '../lib/profiles.js';
 import { resolveEncoding, writeOutput } from '../lib/encoding.js';
 import { checkIri, declaredPrefixes, failure, loadDocument, parseRdf, readInput, writeRdf } from '../lib/documents.js';
 
@@ -29,7 +29,8 @@ export async function runToRdf(input, opts) {
   const docIri = opts.docIri ? checkIri(opts.docIri, '--doc-iri') : documentIri(book, text);
   const warn = opts.quiet ? () => {} : message => process.stderr.write(`warn: ${message}\n`);
   const shapes = book.blocks.filter(b => b.lang.toLowerCase() === 'shacl' && !b.isSample).map(b => b.source);
-  const header = opts.header && await headerFieldsOf(book.frontmatter, shapes, { fetch: opts.fetchProfiles, warn });
+  const copies = documentCopies(book.blocks);
+  const header = opts.header && await headerFieldsOf(book.frontmatter, shapes, { fetch: opts.fetchProfiles, copies, warn });
   const { quads, payloads, warnings } = toRdf(book, { docIri, parseRdf: opts.payloads && parseRdf, graphFor: blockGraph, header });
   warnings.forEach(warn);
 

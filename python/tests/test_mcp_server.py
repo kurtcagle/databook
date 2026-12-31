@@ -1,6 +1,7 @@
 """The MCP server, called by a real client."""
 
 import asyncio
+from pathlib import Path
 import json
 import sys
 
@@ -113,10 +114,11 @@ def listed(workspace):
     return asyncio.run(run())
 
 
-def test_there_are_ten_tools_and_none_shares_a_name_with_the_bridge(folder):
+def test_there_are_eleven_tools_and_none_shares_a_name_with_the_bridge(folder):
     tools = listed(Workspace(folder))
     assert [t.name for t in tools] == [
-        "inspect_databook", "create_databook", "validate_databook", "format_databook", "migrate_databook",
+        "inspect_databook", "create_databook", "validate_databook", "show_header_fields", "format_databook",
+        "migrate_databook",
         "convert_databook_block", "fetch_databook", "write_databook_as_rdf", "read_databook_from_rdf", "query_databook",
     ]  # fmt: skip
     assert not {t.name for t in tools} & BRIDGE_TOOLS
@@ -133,7 +135,7 @@ def test_what_a_description_names_in_the_bridge_exists_there(folder):
 def test_only_fetch_reaches_the_network_and_read_only_is_declared(folder):
     tools = {t.name: t.annotations for t in listed(Workspace(folder))}
     assert [n for n, a in tools.items() if a.open_world_hint] == ["fetch_databook"]
-    assert [n for n, a in tools.items() if a.read_only_hint] == ["inspect_databook", "validate_databook"]
+    assert [n for n, a in tools.items() if a.read_only_hint] == ["inspect_databook", "validate_databook", "show_header_fields"]
     assert all(t.annotations.read_only_hint for t in listed(Workspace(folder, read_only=True)))
 
 
@@ -418,3 +420,15 @@ def test_every_document_of_the_shared_set_reads_the_same_here(folder):
 
     asyncio.run(run())
     assert len(names) > 25
+
+
+def test_the_header_fields_have_their_origin_and_a_senders_instructions_are_marked(ask):
+    core = ask("show_header_fields")
+    assert {f["origin"] for f in core["fields"]} == {"core"} and "warnings" not in core
+    name = Path(__file__).parents[2] / "conformance/commands/input/heron-copy.databook.md"
+    found = ask("show_header_fields", text=name.read_text("utf-8"), core=False)
+    assert [f["key"] for f in found["fields"]] == ["weather", "site", "mood"]
+    assert found["fields"][0]["origin"] == "https://example.org/profiles/field-notes"
+    assert found["fields"][0]["agent_instruction"] == ["Leave it out when the notes don't say."]
+    assert [s["copy"] for s in found["sources"]] == [None, "unchecked", None]
+    assert len(found["warnings"]) == 1 and found["warnings"][0].startswith("W_AGENT_INSTRUCTION")

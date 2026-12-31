@@ -76,6 +76,31 @@ export function readShapes(quads) {
   return { fields, nodes, inside, prefixes, types };
 }
 
+/**
+ * What a shapes graph says about each header field for people and agents. None of it
+ * affects validation. A field that several shapes are for has what the first one says.
+ *
+ * @param {Iterable} quads  RDF/JS quads
+ * @returns {Map<string, { description: string|null, intent: string[], agentInstruction: string[] }>}  By YAML path
+ */
+export function readAnnotations(quads) {
+  const found = new Map(), keys = new Map();
+  for (const { subject, predicate, object } of quads) {
+    if (!predicate.value.startsWith(SH)) continue;
+    const at = `${subject.termType} ${subject.value}`, term = predicate.value.slice(SH.length);
+    if (term === 'codeIdentifier') keys.set(at, [...(keys.get(at) ?? []), object.value]);
+    if (!['description', 'intent', 'agentInstruction'].includes(term)) continue;
+    if (!found.has(at)) found.set(at, { description: [], intent: [], agentInstruction: [] });
+    found.get(at)[term].push(object.value);
+  }
+  const by = new Map();
+  for (const [at, names] of keys) {
+    const { description = [], intent = [], agentInstruction = [] } = found.get(at) ?? {};
+    for (const key of names) if (!by.has(key)) by.set(key, { description: description[0] ?? null, intent, agentInstruction });
+  }
+  return by;
+}
+
 const TRUE = /^(?:true|yes|on|y|1)$/i, FALSE = /^(?:false|no|off|n|0)$/i;
 const isMapping = v => v !== null && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Date);
 const bare = key => key.replaceAll('[]', '');

@@ -12,10 +12,8 @@
  *   3. pyshacl subprocess → Python fallback
  */
 
-import { readFileSync, writeFileSync, unlinkSync }              from 'fs';
-import { resolve, basename, join }                              from 'path';
-import { tmpdir }                                                from 'os';
-import { execFileSync }                                          from 'child_process';
+import { readFileSync }                                          from 'fs';
+import { resolve, basename }                                    from 'path';
 import { writeOutput, atomicWriteEncoded, resolveEncoding }      from '../lib/encoding.js';
 import { loadDataBookFile, blockPayload, liveShapes, PUSHABLE_LABELS } from '../lib/parser.js';
 import { fileIri }                                               from '../lib/writer.js';
@@ -25,7 +23,8 @@ import { resolveAuth }                                           from '../lib/au
 import { resolveServer, LOCALHOST_FUSEKI, datasetToEndpoints }   from '../lib/serverConfig.js';
 import { sparqlQuery, checkResponse }                             from '../lib/gsp.js';
 import { frontmatterToTurtle, getBundledShapesText, getDatabookNamespace, headerFieldsFor } from '../lib/reify.js';
-import { resolveProfiles, findUnregisteredPrefixes }              from '../lib/profiles.js';
+import { findUnregisteredPrefixes, isProfileCopy, profileCopies, resolveWithCopies } from '../lib/profiles.js';
+import { runShacl, shaclEngine }                                  from '../lib/shacl.js';
 
 export async function runValidate(source, opts) {
   const {
@@ -68,7 +67,9 @@ export async function runValidate(source, opts) {
     const declaredProfiles = Array.isArray(fm.profiles) ? fm.profiles : [];
     let resolvedProfiles = [];
     if (declaredProfiles.length > 0 && useProfiles) {
-      resolvedProfiles = await resolveProfiles(declaredProfiles, { offline: offlineProfiles });
+      const found = await resolveWithCopies(declaredProfiles, profileCopies(db.blocks), { offline: offlineProfiles });
+      resolvedProfiles = found.profiles;
+      for (const w of found.warnings) process.stderr.write(`warn: ${w}\n`);
       for (const p of resolvedProfiles) {
         if (p.ok) {
           if (verbose) log(`[validate] profile ${p.iri} resolved (${p.source}): "${p.title}"${p.shapesText ? ', additional shapes included' : ', no additional shapes'}`);
@@ -113,7 +114,7 @@ export async function runValidate(source, opts) {
       if (!block) die(`no block with id '${blockId}'`, 2);
       dataBlocks = [block];
     } else {
-      dataBlocks = db.blocks.filter(b => PUSHABLE_LABELS.has(b.label) && b.label !== 'sparql-update');
+      dataBlocks = db.blocks.filter(b => PUSHABLE_LABELS.has(b.label) && b.label !== 'sparql-update' && !isProfileCopy(b));
     }
 
     if (dataBlocks.length === 0) die('no RDF data blocks found in source DataBook', 2);
@@ -191,10 +192,10 @@ export async function runValidate(source, opts) {
 
 async function executeValidation(dataText, shapesText, endpointOpt, formatOpt, authOpt, verbose) {
   // Try local Jena shacl CLI (or pyshacl) first
-  const jenaShacl = resolveJenaShaclCli();
+  const jenaShacl = shaclEngine();
 
   if (jenaShacl) {
-    return executeLocalValidation(dataText, shapesText, jenaShacl, verbose);
+    return runShacl(dataText, shapesText, jenaShacl);
   }
 
   if (endpointOpt) {
@@ -208,56 +209,6 @@ async function executeValidation(dataText, shapesText, endpointOpt, formatOpt, a
     'or pyshacl, or pass --endpoint <url> for remote validation.',
     3,
   );
-}
-
-function resolveJenaShaclCli() {
-  const candidates = [];
-  if (process.env.JENA_HOME) candidates.push(`${process.env.JENA_HOME}/bin/shacl`);
-  candidates.push('shacl');  // on PATH
-
-  for (const cmd of candidates) {
-    try {
-      execFileSync(cmd, ['--version'], { stdio: 'ignore' });
-      return cmd;
-    } catch { /* not available */ }
-  }
-
-  // Try pyshacl
-  try {
-    execFileSync('pyshacl', ['--version'], { stdio: 'ignore' });
-    return 'pyshacl';
-  } catch { /* not available */ }
-
-  return null;
-}
-
-function executeLocalValidation(dataText, shapesText, engine, verbose) {
-  const tmpData   = join(tmpdir(), `db-data-${process.pid}.ttl`);
-  const tmpShapes = join(tmpdir(), `db-shapes-${process.pid}.ttl`);
-
-  try {
-    writeFileSync(tmpData,   dataText,   'utf8');
-    writeFileSync(tmpShapes, shapesText, 'utf8');
-
-    let result;
-    if (engine === 'pyshacl') {
-      result = execFileSync('pyshacl', ['-s', tmpShapes, '-f', 'turtle', tmpData], { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
-    } else {
-      result = execFileSync(engine, ['validate', '--shapes', tmpShapes, '--data', tmpData], { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
-    }
-    return result;
-  } catch (e) {
-    // execFileSync throws on non-zero exit; SHACL violations exit non-zero in
-    // some engines, so a captured stdout is treated as the report. If there's
-    // no stdout at all, this was a real execution failure (bad args, engine
-    // crashed, etc.) — surface it as an error rather than masquerading as a
-    // SHACL report.
-    if (e.stdout) return e.stdout;
-    die(`SHACL engine (${engine}) failed: ${e.message}`, 3);
-  } finally {
-    try { unlinkSync(tmpData); } catch {}
-    try { unlinkSync(tmpShapes); } catch {}
-  }
 }
 
 async function executeRemoteValidation(dataText, shapesText, endpoint, formatOpt, authOpt, verbose) {

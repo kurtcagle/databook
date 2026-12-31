@@ -9,17 +9,18 @@ and the shapes of a profile, or of the DataBook itself, can add fields to it.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import lru_cache
 from typing import Callable, Container, Iterable
 
 import pyoxigraph as ox
 
 from . import data, web
-from .blocks import Block, read_blocks
-from .document import fragment
+from .blocks import Block, is_profile_copy, normalise_text, read_blocks
+from .document import BlockSegment, fragment
 from .rdf import RDF, XSD
 from .support import CommandError, encode_uri
 from .yamlio import js_str
@@ -239,6 +240,26 @@ def namespace() -> str:
     return core_fields().namespace
 
 
+@dataclass
+class About:
+    """What a shape says about a field for people and agents. None of it affects validation."""
+
+    description: str | None = None
+    intent: list[str] = field(default_factory=list)
+    agent_instruction: list[str] = field(default_factory=list)
+
+
+def annotations(shapes: str) -> dict[str, About]:
+    """What a shapes graph says about each header field, by its YAML path. A field that
+    several shapes are for has what the first one says."""
+    graph, found = _Graph(shapes), {}
+    for shape, key in graph.pairs(SH + "codeIdentifier"):
+        said = ([o.value for o in graph.all(shape, SH + t)] for t in ("description", "intent", "agentInstruction"))
+        description, intent, instruction = said
+        found.setdefault(key.value, About(next(iter(description), None), intent, instruction))
+    return found
+
+
 _TRUE = re.compile(r"true|yes|on|y|1", re.IGNORECASE)
 _FALSE = re.compile(r"false|no|off|n|0", re.IGNORECASE)
 
@@ -312,10 +333,17 @@ class Profile:
     iri: str
     title: str = ""
     source: str = ""
-    prefixes: dict[str, str] = field(default_factory=dict)
+    #: The prefixes it registers. ``None`` when only a copy of its shapes is at hand.
+    prefixes: dict[str, str] | None = field(default_factory=dict)
     shapes: str = ""
     #: Why it could not be resolved, or empty.
     problem: str = ""
+    version: str | None = None
+    #: How the DataBook's copy of its shapes stands to it, if there is one: ``current``,
+    #: ``behind``, ``unchecked`` when the profile could not be read, or ``edited``.
+    copy: str | None = None
+    #: The id of the block that holds the copy.
+    block: str | None = None
 
 
 def resolve_profile(iri: str, offline: bool = False) -> Profile:
@@ -335,7 +363,11 @@ def resolve_profile(iri: str, offline: bool = False) -> Profile:
         if not answer.ok:
             return Profile(iri, problem=f"fetch failed: HTTP {answer.status}")
         text, source = answer.body, "network"
+    return profile_from(text, iri, source)
 
+
+def profile_from(text: str, iri: str, source: str) -> Profile:
+    """What the text of a profile's own DataBook says."""
     book = read_blocks(text)
     if book is None:
         return Profile(iri, problem="no DataBook frontmatter found in resolved content")
@@ -347,7 +379,92 @@ def resolve_profile(iri: str, offline: bool = False) -> Profile:
             except SyntaxError:
                 pass  # a profile can hold examples that are not meant to parse
     shapes = "\n\n".join(b.payload for b in book.blocks if b.label == "shacl")
-    return Profile(iri, js_str(book.frontmatter.get("title") or iri), source, graph.prefixes(), shapes)
+    version = book.frontmatter.get("version")
+    return Profile(
+        iri,
+        js_str(book.frontmatter.get("title") or iri),
+        source,
+        graph.prefixes(),
+        shapes,
+        version=None if version is None else js_str(version),
+    )
+
+
+@dataclass
+class ProfileCopy:
+    """A copy of a profile's shapes that a DataBook holds."""
+
+    iri: str
+    id: str | None
+    #: The version that the profile had then.
+    version: str | None
+    title: str
+    shapes: str
+    #: The text is not the one its checksum is for.
+    edited: bool
+
+
+def shapes_checksum(text: str) -> str:
+    """The checksum of a profile's shapes, whatever the line endings."""
+    return hashlib.sha256(normalise_text(text).encode("utf-8", "replace")).hexdigest()
+
+
+def _copy(id: str | None, meta: dict, directives: dict, text: str) -> ProfileCopy:
+    iri = meta["profile"]
+    edited = meta.get("sha256") != shapes_checksum(text)
+    return ProfileCopy(iri, id, directives.get("version"), meta.get("label") or iri, text, edited)
+
+
+def profile_copies(blocks: list[Block]) -> list[ProfileCopy]:
+    """The copies of profiles' shapes among these blocks: those with ``databook:profile``."""
+    return [_copy(b.id, b.all_meta, b.directives, b.payload) for b in blocks if is_profile_copy(b) and not b.quoted]
+
+
+def document_copies(blocks: list[BlockSegment]) -> list[ProfileCopy]:
+    """The same for the blocks of a whole document."""
+    return [
+        _copy(b.id, b.meta, b.directives, b.source)
+        for b in blocks
+        if b.lang.lower() == "shacl" and b.meta.get("profile")
+    ]
+
+
+def with_copy(profile: Profile, copy: ProfileCopy | None) -> tuple[Profile, list[str]]:
+    """What a profile gives a DataBook that may hold a copy of its shapes, and what to warn about.
+
+    A copy is a pinned one: it is used in place of the profile until it is updated, with a
+    warning when the profile is at hand and has other shapes by now. A copy that was edited
+    is not what its profile says, so it is never used."""
+    if copy is None:
+        return profile, []
+    where = f"the copy of profile <{copy.iri}> in block '{copy.id or '(unnamed)'}'"
+    if copy.edited:
+        message = f"W_PROFILE_COPY_EDITED: {where} is not the text that its checksum is for, so it is not used"
+        message += "" if profile.problem else ". The profile itself is"
+        return replace(profile, copy="edited", block=copy.id), [message]
+    pinned = Profile(copy.iri, copy.title, "copy", profile.prefixes, copy.shapes, version=copy.version, block=copy.id)
+    if profile.problem:
+        # Only the profile itself says which prefixes it registers.
+        return replace(pinned, copy="unchecked", prefixes=None), []
+    if shapes_checksum(profile.shapes) == shapes_checksum(copy.shapes):
+        return replace(pinned, copy="current"), []
+    then, now = copy.version or "no version", profile.version or "no version"
+    return replace(pinned, copy="behind"), [
+        f"W_PROFILE_COPY_BEHIND: {where} is used, but the profile's shapes have changed since "
+        f"({f'still {now}' if then == now else f'{then}, now {now}'}). databook profile --update takes them over"
+    ]
+
+
+def resolve_with_copies(
+    iris: Iterable, copies: list[ProfileCopy], offline: bool = False
+) -> tuple[list[Profile], list[str]]:
+    """The profiles that a DataBook declares, with the copies it holds, and what to warn about."""
+    found, warnings = [], []
+    for iri in map(js_str, iris):
+        profile, more = with_copy(resolve_profile(iri, offline), next((c for c in copies if c.iri == iri), None))
+        found.append(profile)
+        warnings += more
+    return found, warnings
 
 
 def fields_for(profiles: Iterable[Profile], own: Iterable[str]) -> tuple[HeaderFields, list[str], list[str]]:
@@ -379,16 +496,22 @@ def fields_for(profiles: Iterable[Profile], own: Iterable[str]) -> tuple[HeaderF
 
 
 def fields_of(
-    frontmatter: dict, own: Iterable[str], *, fetch: bool | None = False, warn: Callable[[str], None] = lambda message: None
+    frontmatter: dict,
+    own: Iterable[str],
+    *,
+    copies: list[ProfileCopy] | None = None,
+    fetch: bool | None = False,
+    warn: Callable[[str], None] = lambda message: None,
 ) -> HeaderFields:
     """The header fields for a DataBook, with those of the profiles it declares and of its
     own shapes. Only validation reads a profile from the web unasked, so without ``fetch``
-    a profile that does not ship with this package gives a warning. ``None`` is for a
-    caller that has no way to ask for it."""
+    a profile that does not ship with this package, and that the DataBook holds no copy
+    of, gives a warning. ``None`` is for a caller that has no way to ask for it."""
     declared = frontmatter.get("profiles") or []
-    profiles = [
-        resolve_profile(js_str(iri), offline=not fetch) for iri in (declared if isinstance(declared, list) else [declared])
-    ]
+    declared = declared if isinstance(declared, list) else [declared]
+    profiles, about_copies = resolve_with_copies(declared, copies or [], offline=not fetch)
+    for message in about_copies:
+        warn(message)
     for p in profiles:
         if p.problem:
             why = f"could not be read ({p.problem})" if fetch else "is not one that comes with DataBook"
@@ -402,7 +525,10 @@ def fields_of(
 
 def unregistered_prefixes(blocks: list[Block], profiles: list[Profile]) -> list[str]:
     """What to warn about: annotations whose prefix no declared profile registers."""
-    known = {prefix for p in profiles for prefix in p.prefixes}
+    # A copy has a profile's shapes and not its prefixes, so there is nothing to go by.
+    if any(p.prefixes is None for p in profiles):
+        return []
+    known = {prefix for p in profiles for prefix in p.prefixes or ()}
     return [
         f"block '{b.id or '(unnamed)'}': comment key '{key}' uses prefix '{key.split(':')[0]}:', "
         "which no declared profile registers"

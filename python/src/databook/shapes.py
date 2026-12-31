@@ -7,11 +7,12 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
+from typing import Callable
 
 import pyoxigraph as ox
 
 from . import header
-from .blocks import PUSHABLE_LABELS, Block, BlockDocument, live_shapes
+from .blocks import PUSHABLE_LABELS, Block, BlockDocument, is_profile_copy, live_shapes
 from .convert import RDF_INPUTS, ConversionError, convert, read_rdf
 from .support import CommandError, find_block, log, warn
 
@@ -28,7 +29,8 @@ def data_blocks(book: BlockDocument, block_id: str | None = None) -> list[Block]
         if block.label not in RDF_INPUTS:
             raise CommandError(f"block '{block_id}' has label '{block.label}', which is not RDF")
         return [block]
-    found = [b for b in book.blocks if b.label in PUSHABLE_LABELS and b.label != "sparql-update" and not b.quoted]
+    rdf = PUSHABLE_LABELS - {"sparql-update"}
+    found = [b for b in book.blocks if b.label in rdf and not b.quoted and not is_profile_copy(b)]
     if not found:
         raise CommandError("no RDF data blocks found in source DataBook")
     return found
@@ -41,7 +43,9 @@ def header_to_check(book: BlockDocument, name: str, *, profiles=True, offline=Fa
     resolved = []
     declared = book.frontmatter.get("profiles")
     if isinstance(declared, list) and declared and profiles:
-        resolved = [header.resolve_profile(iri, offline) for iri in declared]
+        resolved, about_copies = header.resolve_with_copies(declared, header.profile_copies(book.blocks), offline)
+        for message in about_copies:
+            warn(message)
         for p in resolved:
             if p.problem:
                 warn(f"profile <{p.iri}> could not be resolved ({p.problem}) -- continuing as core")
@@ -51,7 +55,18 @@ def header_to_check(book: BlockDocument, name: str, *, profiles=True, offline=Fa
                 log(f'[validate] profile {p.iri} resolved ({p.source}): "{p.title}", {more}')
         for message in header.unregistered_prefixes(book.blocks, resolved):
             warn(message)
-    fields, more, warnings = header.fields_for(resolved, live_shapes(book.blocks) if profiles else [])
+    return with_shapes(book, name, resolved, live_shapes(book.blocks) if profiles else [], warn)
+
+
+def with_shapes(
+    book: BlockDocument,
+    name: str,
+    profiles: list[header.Profile],
+    own: list[str],
+    warn: Callable[[str], None] = lambda message: None,
+) -> tuple[str, str]:
+    """A header as Turtle, and all the shapes for it, with these profiles and shapes of its own."""
+    fields, more, warnings = header.fields_for(profiles, own)
     for message in warnings:
         warn(message)
     return header.header_turtle(book.frontmatter, name, fields, warn), "\n\n".join([header.shapes_text(), *more])

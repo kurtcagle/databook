@@ -368,6 +368,12 @@ closed §16 item 14. Resolution is `lib/profiles.js`: a bundled registry
 IRI is the fallback; an unresolvable profile is a warning, never a hard
 error, per §15.2. `databook validate --header` is the consumer (§4.4).
 
+A DataBook may also hold a copy of a profile's shapes, in a `shacl` block
+with `databook:profile`, `databook:sha256` and `mode=reference` `[open]`.
+The copy is used in place of the profile, which stays the authority.
+`databook profile` shows, includes and updates such copies
+(`docs/header-fields.md`).
+
 ### 4.3 Extension points
 
 Core states where a profile may add things. Nowhere else is extensible.
@@ -1698,6 +1704,8 @@ and keeps it when it writes the document out again.
 | `databook:import` | IRI of another DataBook whose prefixes and namespace context are in scope (§9.4) | [v1.1] [v1.2] |
 | `databook:encoding` | Character encoding if not UTF-8 | [v1.1] [v1.2] |
 | `databook:param` | Declares a substitutable parameter on a query block (§10) | [v1.1] [v1.2] |
+| `databook:profile` | The profile whose shapes this block is a copy of (§4.2) | `[open]` |
+| `databook:sha256` | SHA-256 of the text of such a copy, in hexadecimal | `[open]` |
 | `databook:runtime` | Execution environment required, e.g. `python>=3.11`, `node>=20` | [v1.1] [v1.2] |
 | `databook:executable` | `true` opts an imperative block into execution | [v1.1] — **deprecated in v1.2**, use `mode=executed` |
 | `databook:encrypted-media-type` | MIME type of the plaintext in an encrypted block | [v1.1] encryption profile |
