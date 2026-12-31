@@ -134,7 +134,7 @@ for (const [label, value, expected] of [
 
 // "databook" and "databook-cli" on npm are other people's packages, so no page may tell a
 // reader to install them.
-for (const page of ['README.md', 'js/README.md', 'docs/installation.md', 'docs/releases/2.0.0.md']) {
+for (const page of ['README.md', 'js/README.md', 'docs/installation.md', 'docs/releases/2.0.0.md', 'docs/releases/2.0.1.md']) {
   const names = [...text(page).matchAll(/npm (?:install|i) (?:-g )?(@?[a-z][\w./-]*)/g)].map(m => m[1]);
   const wrong = names.filter(name => name !== pkg.name);
   if (names.length && !wrong.length) ok(`${page} installs ${pkg.name}.`);

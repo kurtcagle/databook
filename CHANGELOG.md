@@ -4,6 +4,10 @@ All notable changes to the DataBook format specification and reference CLI are d
 
 ## [Unreleased]
 
+## [2.0.1] — 2026-12-31
+
+The [release notes](docs/releases/2.0.1.md) say who the first fix affects.
+
 - **Added:** `examples/harbour-weather.databook.md`, which has a block for every
   display of `databook view`, and says what to look for in each.
 - **Added:** how to install the Python version on Android, in the
