@@ -11,13 +11,17 @@ import { failure } from './failure.js';
 import { checkResponse, sparqlQuery } from './gsp.js';
 import { getDatabookNamespace } from './reify.js';
 import { PUSHABLE_LABELS } from './parser.js';
+import { isProfileCopy } from './profiles.js';
 
 export const RESULTS_JSON = 'application/sparql-results+json';
 
 const isUpdate = block => block.label === 'sparql-update';
 
-/** The blocks that push sends when none is named: no samples from inside a longer fence. */
-export const pushableBlocks = db => db.blocks.filter(b => !b.quoted && PUSHABLE_LABELS.has(b.label));
+/**
+ * The blocks that push sends when none is named: no samples from inside a longer
+ * fence, and no copy of a profile's shapes, which is about the header.
+ */
+export const pushableBlocks = db => db.blocks.filter(b => !b.quoted && PUSHABLE_LABELS.has(b.label) && !isProfileCopy(b));
 
 /** The graph a block's own databook:graph annotation names, if it is a full IRI. */
 export const annotatedGraph = block => (isAbsoluteIri(block.all_meta.graph) ? block.all_meta.graph : null);

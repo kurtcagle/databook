@@ -403,6 +403,46 @@ commands:
       1: 'With `--fail-on-violation`: the report holds a violation'
       3: The SHACL engine failed
 
+  profile:
+    summary: Show the shapes a header has to follow and whose they are, or keep a copy of its profiles' shapes in the DataBook
+    since: the next version
+    group: validate
+    clis: [js, python]
+    arguments: [<source>]
+    options:
+      - flags: --include
+        description: Put a copy of the shapes of each declared profile in the DataBook
+      - flags: --update
+        description: Bring the copies in the DataBook up to date with their profiles
+      - flags: --profile <iri>
+        description: Only this declared profile (repeatable)
+        repeatable: true
+      - flags: --profile-file <file>
+        description: Read a profile from this file, whose `id` is the profile's IRI, and not from its address (repeatable)
+        repeatable: true
+      - flags: --offline-profiles
+        description: Read profiles from the bundled registry only, with no network fetch
+      - flags: -f, --format <fmt>
+        description: 'What to show: `turtle` (default), `json`'
+        default: turtle
+      - flags: --no-core
+        description: Leave the core shapes out of what is shown
+      - flags: --no-check
+        description: 'With `--update`: don''t check the header against the new shapes'
+      - flags: --force
+        description: 'With `--update`: replace a copy that was edited, or whose new shapes the header does not pass'
+      - flags: -o, --output <file>
+        description: 'Output file (default: stdout, or with `--include` and `--update` the source DataBook)'
+      - flags: --dry-run
+        description: 'With `--include` or `--update`: print the resulting document to stdout without writing'
+      - flags: --encoding <enc>
+        description: 'Output encoding: `utf8` (default), `utf8bom`, `utf16`'
+      - flags: -q, --quiet
+        description: Suppress info and warning messages
+    exit_codes:
+      1: A profile could not be read, or a copy was left as it was
+      3: The SHACL engine failed
+
   describe:
     summary: Retrieve resource descriptions by IRI from a SPARQL triplestore (SPARQL DESCRIBE)
     group: triplestore

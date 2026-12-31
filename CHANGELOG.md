@@ -24,6 +24,13 @@ All notable changes to the DataBook format specification and reference CLI are d
   `sh:agentInstruction` says what an AI agent should do with a field.
 - **Added:** the MCP server leaves `sh:agentInstruction` out of a validation report, and
   says that it did. Those texts are from whoever wrote the shapes.
+- **Added:** `databook profile` shows the shapes that a header has to follow, each part
+  with its origin: the core, a profile or the DataBook itself. `-f json` lists the fields.
+  The MCP server has the same in `show_header_fields`.
+- **Added:** `databook profile --include` puts a copy of a profile's shapes in the
+  DataBook, with its address, version and checksum, and `--update` brings it up to date.
+  A copy is used in place of the profile, also without a network. It's a new
+  kind of block, so an earlier CLI's `push` would send it as data.
 - **Changed:** `validate --header` also checks the header against the DataBook's own
   shapes for it. `--no-profiles` leaves those out as well.
 - **Fixed:** in the header's triples, a list where one value is expected gives a value

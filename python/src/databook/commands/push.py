@@ -16,7 +16,7 @@ from ..graphs import (
     graph_for_index,
     pushable_blocks,
 )
-from ..header import fields_of, header_turtle
+from ..header import fields_of, header_turtle, profile_copies
 from ..support import CommandError, Stop, check_iri, find_block, load_blocks, log, now_seconds, plural, warn
 from ..yamlio import js_str
 
@@ -83,7 +83,7 @@ def run(file: str, options) -> None:
             reason = exc.code
 
     if options.meta and doc_id:
-        fields = fields_of(fm, live_shapes(book.blocks), fetch=bool(options.fetch_profiles), warn=warn)
+        fields = fields_of(fm, live_shapes(book.blocks), copies=profile_copies(book.blocks), fetch=bool(options.fetch_profiles), warn=warn)
         text = header_turtle(fm, file, fields, warn)
         if not options.graph:
             text += block_graph_triples(pushable_blocks(book), doc_id)

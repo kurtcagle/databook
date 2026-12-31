@@ -9,11 +9,19 @@ import fs from 'node:fs';
 import { createServer } from 'node:http';
 import { Parser, Store } from 'n3';
 import { HEADER_FIELDS, parse, toRdf, toTurtle, fromRdf } from '../lib/core/index.js';
-import { headerFieldsOf } from '../lib/profiles.js';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { changedLines } from '../commands/profile.js';
+import { liveShapes, parseDataBook } from '../lib/parser.js';
+import { documentCopies, findUnregisteredPrefixes, headerFieldsOf, profileCopies, profileFrom, withCopy } from '../lib/profiles.js';
+import { pushableBlocks } from '../lib/pushed.js';
+import { shaclEngine } from '../lib/shacl.js';
 import { frontmatterToTurtle, getBundledShapesText } from '../lib/reify.js';
 import { fieldsModule, FIELDS_OUT } from '../scripts/generate-context.mjs';
 
 const read = name => fs.readFileSync(new URL(`../../conformance/${name}`, import.meta.url), 'utf8');
+const INPUT = new URL('../../conformance/commands/input/', import.meta.url);
 const BOOK = read('commands/input/header.databook.md');
 const HEADER = 'https://w3id.org/databook/header#';
 const PREFIXES = `@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix databook: <${HEADER}> . @prefix ex: <https://example.org/ns#> .
@@ -130,4 +138,91 @@ test('a value that is not an IRI, where its shape wants one, is left out of the 
   const { quads, warnings } = toRdf(BOOK.replace('path: examples/header', 'domain: not an iri'), { header: true });
   assert.ok(!quads.some(q => q.predicate.value === `${HEADER}domain`));
   assert.ok(warnings.some(w => w.startsWith("W_HEADER_NOT_AN_IRI: the header field domain takes an IRI, and 'not an iri' is not one")));
+});
+
+const run = (args, cwd) => {
+  const r = spawnSync(process.execPath, [new URL('../bin/databook.js', import.meta.url).pathname, ...args], { cwd, encoding: 'utf8' });
+  return { code: r.status, out: r.stdout, err: r.stderr };
+};
+const inputs = name => read(`commands/input/${name}`);
+const COPY = 'heron-copy.databook.md', NOTES = 'https://example.org/profiles/field-notes';
+
+test('a copy of a profile is used in its place, unless it was edited', async () => {
+  const header = parse(inputs(COPY)).frontmatter;
+  for (const [name, edited] of [[COPY, false], ['heron-edited.databook.md', true]]) {
+    const { blocks } = parseDataBook(inputs(name), name);
+    const [copy] = profileCopies(blocks);
+    assert.deepEqual([copy.iri, copy.version, copy.edited], [NOTES, '1.0.0', edited]);
+    assert.deepEqual(documentCopies(parse(inputs(name)).blocks), [copy]);
+    assert.equal(liveShapes(blocks).length, 1, 'only the shapes of the DataBook itself');
+    assert.deepEqual(pushableBlocks({ blocks }).map(b => b.id), ['herons', 'header-shapes']);
+    const said = [];
+    const fields = await headerFieldsOf(header, [], { copies: [copy], warn: m => said.push(m) });
+    assert.equal(fields.fields.some(f => f.key === 'weather'), !edited);
+    assert.deepEqual(said.map(m => m.split(':')[0].split(' ')[0]), edited ? ['W_PROFILE_COPY_EDITED', 'profile'] : []);
+  }
+});
+
+test('a copy says when its profile has moved on, and is used all the same', () => {
+  const [copy] = profileCopies(parseDataBook(inputs(COPY), COPY).blocks);
+  const now = name => profileFrom(inputs(name), NOTES, 'network');
+  const same = withCopy(now('field-notes.profile.databook.md'), copy);
+  assert.deepEqual([same.profile.copy, same.warnings, Object.keys(same.profile.prefixes)], ['current', [], ['field']]);
+  const later = withCopy(now('field-notes-1.1.profile.databook.md'), copy);
+  assert.deepEqual([later.profile.copy, later.profile.version], ['behind', '1.0.0']);
+  assert.match(later.warnings[0], /^W_PROFILE_COPY_BEHIND: .* \(1\.0\.0, now 1\.1\.0\)/);
+  const gone = withCopy({ iri: NOTES, ok: false, reason: 'no network' }, copy);
+  assert.deepEqual([gone.profile.copy, gone.profile.ok, gone.warnings], ['unchecked', true, []]);
+  // Without the profile, nothing says which prefixes it registers.
+  assert.deepEqual(findUnregisteredPrefixes([{ all_meta: { 'field:page': '12' } }], [gone.profile]), []);
+});
+
+test('all the shapes shown for a header are one valid Turtle text', () => {
+  const { code, out } = run(['profile', COPY, '--offline-profiles'], INPUT);
+  assert.equal(code, 0);
+  const quads = new Parser().parse(out);
+  assert.ok(quads.some(q => q.object.value === 'weather') && quads.some(q => q.object.value === 'graph.triple_count'));
+  const { sources, fields } = JSON.parse(run(['profile', COPY, '--offline-profiles', '-f', 'json'], INPUT).out);
+  assert.deepEqual(sources.map(s => s.origin), ['core', 'https://w3id.org/holon/databook#', NOTES, '#header-shapes']);
+  assert.equal(fields.filter(f => f.origin === 'core').length, HEADER_FIELDS.fields.length);
+  assert.ok(fields.every(f => f.description && f.predicate));
+});
+
+test('including a copy and updating it changes nothing else in the file', () => {
+  const folder = fs.mkdtempSync(join(tmpdir(), 'databook-'));
+  try {
+    for (const name of fs.readdirSync(INPUT).filter(n => /heron|field-notes/.test(n))) fs.copyFileSync(new URL(name, INPUT), join(folder, name));
+    const book = join(folder, 'heron.databook.md');
+    const before = fs.readFileSync(book, 'utf8').replaceAll('\n', '\r\n');
+    fs.writeFileSync(book, before);
+    const file = v => ['--profile-file', `field-notes${v}.profile.databook.md`];
+    assert.equal(run(['profile', 'heron.databook.md', '--include', ...file('')], folder).code, 0);
+    const included = fs.readFileSync(book, 'utf8');
+    assert.ok(included.startsWith(before) && !/[^\r]\n/.test(included));
+    assert.equal(run(['profile', 'heron.databook.md', '--update', '--no-check', ...file('-1.1')], folder).code, 0);
+    const updated = fs.readFileSync(book, 'utf8');
+    assert.ok(updated.startsWith(before) && updated.includes('version=1.1.0') && updated.includes('field:observer'));
+    assert.equal(profileCopies(parseDataBook(updated, book).blocks)[0].edited, false);
+    assert.match(run(['profile', 'heron.databook.md', '--update', ...file('-1.1')], folder).err, /is up to date, version 1\.1\.0/);
+    assert.match(run(['profile', NOTES, '--update', ...file('')], folder).err, /never written to its address/);
+  } finally {
+    fs.rmSync(folder, { recursive: true });
+  }
+});
+
+test('an update is refused when the header fails the new shapes and passed the old ones', { skip: !shaclEngine() && 'no SHACL engine' }, () => {
+  const args = ['profile', COPY, '--update', '--dry-run', '--profile-file', 'field-notes-1.1.profile.databook.md'];
+  const refused = run(args, INPUT);
+  assert.deepEqual([refused.code, refused.out], [1, inputs(COPY)]);
+  assert.match(refused.err, /W_PROFILE_HEADER_FAILS: .* nothing was changed/);
+  assert.match(refused.err, /\n {2}https:\/\/example\.org\/field#observer: /);
+  const forced = run([...args, '--force'], INPUT);
+  assert.equal(forced.code, 0);
+  assert.match(forced.out, /version=1\.1\.0/);
+});
+
+test('the lines that change are shown in order', () => {
+  assert.deepEqual(changedLines('a\nb\nc\nd', 'a\nc\nx\nd\ne'), ['- b', '+ x', '+ e']);
+  assert.deepEqual(changedLines('a', 'a'), []);
+  assert.deepEqual(changedLines('a\nb', 'c'), ['- a', '- b', '+ c']);
 });

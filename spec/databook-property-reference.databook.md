@@ -284,6 +284,8 @@ Block annotation keys carry named metadata properties attached to the immediatel
 | `databook:encoding` | `db:blockEncoding` | `xsd:string` | 0..1 | Character encoding of block content if not UTF-8. |
 | `databook:runtime` | `db:blockRuntime` | `xsd:string` | 0..1 | Execution environment required (e.g. `python>=3.11`, `node>=20`). |
 | `databook:param` | `db:paramDeclaration` | `db:ParamDeclaration` | 0..* | Declares a substitutable parameter for query or prompt blocks. |
+| `databook:profile` | (none) | IRI | 0..1 | `[open]` The profile whose shapes the block is a copy of. |
+| `databook:sha256` | (none) | `xsd:string` | 0..1 | `[open]` SHA-256 of the block's text, in hexadecimal, for a copy of a profile's shapes. |
 | `databook:encrypted-media-type` | `db:encryptedMediaType` | MIME type string | 0..1 | MIME type of the plaintext payload in an encrypted block. |
 | `databook:key-ref` | `db:keyRef` | IRI | 0..1 | IRI of the encryption key for an encrypted block. |
 | `databook:executable` | `db:blockExecutable` | `xsd:boolean` | 0..1 | **Deprecated.** Use `mode=executed` instead. Kept as a plain key. |

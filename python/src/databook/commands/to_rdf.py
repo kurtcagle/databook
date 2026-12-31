@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from .. import rdf
-from ..header import fields_of
+from ..header import document_copies, fields_of
 from ..queries import block_graph
 from ..support import CommandError, check_iri, load_document, warn, write_output
 
@@ -25,7 +25,13 @@ def run(source: str | None, options) -> None:
     say = (lambda message: None) if options.quiet else warn
     fields = None
     if options.header:
-        fields = fields_of(book.header, book.live_shapes, fetch=bool(options.fetch_profiles), warn=say)
+        fields = fields_of(
+            book.header,
+            book.live_shapes,
+            copies=document_copies(book.blocks),
+            fetch=bool(options.fetch_profiles),
+            warn=say,
+        )
     described = rdf.to_rdf(book, doc_iri=iri, payloads=bool(options.payloads), graph_for=block_graph, header=fields)
     for message in described.warnings:
         say(message)

@@ -29,6 +29,7 @@
  * caller to warn with, never throws for an unresolvable profile.
  */
 
+import { createHash } from 'crypto';
 import { readFileSync, existsSync } from 'fs';
 import path from 'path';
 import { Parser as N3Parser, Store } from 'n3';
@@ -65,6 +66,7 @@ export function loadBundledRegistry() {
  */
 export async function resolveProfile(iri, opts = {}) {
   const { offline = false } = opts;
+  iri = String(iri);
   const registry = loadBundledRegistry();
 
   let dbText = null;
@@ -102,6 +104,16 @@ export async function resolveProfile(iri, opts = {}) {
     };
   }
 
+  return profileFrom(dbText, iri, source);
+}
+
+/**
+ * What the text of a profile's own DataBook says.
+ * @param {string} dbText
+ * @param {string} iri
+ * @param {string} source  Where the text is from: 'bundled', 'network' or 'file'
+ */
+export function profileFrom(dbText, iri, source) {
   let parsed;
   try {
     parsed = parseDataBook(dbText, null);
@@ -146,7 +158,8 @@ export async function resolveProfile(iri, opts = {}) {
     iri,
     ok: true,
     source,
-    title: frontmatter.title ?? iri,
+    title: String(frontmatter.title ?? iri),
+    version: frontmatter.version == null ? null : String(frontmatter.version),
     prefixes,
     shapesText,
   };
@@ -167,17 +180,114 @@ export async function resolveProfiles(iris, opts = {}) {
   return results;
 }
 
+// ─── Copies ──────────────────────────────────────────────────────────────────
+
+/** The checksum of a profile's shapes, whatever the line endings. */
+export const shapesChecksum = text => createHash('sha256').update(text.replace(/\r\n?/g, '\n')).digest('hex');
+
+/** Whether a block holds a copy of a profile's shapes, which is not data and not the DataBook's own. */
+export const isProfileCopy = block => block.label === 'shacl' && !!block.all_meta?.profile;
+
+/**
+ * @typedef {object} ProfileCopy
+ * @property {string} iri            The profile it was taken from
+ * @property {string|null} id        The id of its block
+ * @property {string|null} version   The version the profile had then
+ * @property {string} title
+ * @property {string} shapesText
+ * @property {boolean} edited        The text is not the one its checksum is for
+ */
+
+/**
+ * The copies of profiles' shapes that a DataBook holds: its `shacl` blocks with a
+ * `databook:profile` annotation.
+ * @param {{ label: string, id: string|null, quoted?: boolean, meta: object, directives: object, text: string }[]} blocks
+ * @returns {ProfileCopy[]}
+ */
+const copiesIn = blocks => blocks.filter(b => b.label === 'shacl' && b.meta.profile && !b.quoted).map(b => ({
+  iri: b.meta.profile,
+  id: b.id ?? null,
+  version: b.directives.version ?? null,
+  title: b.meta.label ?? b.meta.profile,
+  shapesText: b.text,
+  edited: b.meta.sha256 !== shapesChecksum(b.text),
+}));
+
+/** The copies among the blocks that lib/parser.js reads. */
+export const profileCopies = blocks => copiesIn(blocks.map(b => ({
+  label: b.label, id: b.id, quoted: b.quoted, meta: b.all_meta, directives: b.directives, text: blockPayload(b),
+})));
+
+/** The copies among the blocks of a document that lib/core/document.js reads. */
+export const documentCopies = blocks => copiesIn(blocks.map(b => ({
+  label: b.lang.toLowerCase(), id: b.id, meta: b.meta, directives: b.directives, text: b.source,
+})));
+
+/**
+ * What a profile gives a DataBook that may hold a copy of its shapes.
+ *
+ * A copy is a pinned one: it is used in place of the profile until it is updated, with
+ * a warning when the profile is at hand and has other shapes by now. A copy that was
+ * edited is not what its profile says, so it is never used.
+ *
+ * @param {Awaited<ReturnType<typeof resolveProfile>>} profile  As it is now, or why it can't be read
+ * @param {ProfileCopy} [copy]
+ * @returns {{ profile: object, warnings: string[] }}  `profile.copy` is 'current', 'behind',
+ *          'unchecked' or 'edited' when there is a copy
+ */
+export function withCopy(profile, copy) {
+  if (!copy) return { profile, warnings: [] };
+  const where = `the copy of profile <${copy.iri}> in block '${copy.id ?? '(unnamed)'}'`;
+  if (copy.edited) {
+    return {
+      profile: { ...profile, copy: 'edited', block: copy.id },
+      warnings: [`W_PROFILE_COPY_EDITED: ${where} is not the text that its checksum is for, so it is not used`
+        + (profile.ok ? '. The profile itself is' : '')],
+    };
+  }
+  const pinned = {
+    iri: copy.iri, ok: true, source: 'copy', title: copy.title, version: copy.version, shapesText: copy.shapesText,
+    // Only the profile itself says which prefixes it registers.
+    prefixes: profile.ok ? profile.prefixes : null, block: copy.id,
+  };
+  if (!profile.ok) return { profile: { ...pinned, copy: 'unchecked' }, warnings: [] };
+  if (shapesChecksum(profile.shapesText) === shapesChecksum(copy.shapesText)) {
+    return { profile: { ...pinned, copy: 'current' }, warnings: [] };
+  }
+  const then = copy.version ?? 'no version', now = profile.version ?? 'no version';
+  return {
+    profile: { ...pinned, copy: 'behind' },
+    warnings: [`W_PROFILE_COPY_BEHIND: ${where} is used, but the profile's shapes have changed since `
+      + `(${then === now ? `still ${now}` : `${then}, now ${now}`}). databook profile --update takes them over`],
+  };
+}
+
+/**
+ * Resolve the profiles that a DataBook declares, with the copies it holds.
+ * @param {string[]} iris
+ * @param {ProfileCopy[]} copies
+ * @param {{ offline?: boolean }} [opts]
+ * @returns {Promise<{ profiles: object[], warnings: string[] }>}
+ */
+export async function resolveWithCopies(iris, copies, opts = {}) {
+  const found = (await resolveProfiles(iris, opts)).map(p => withCopy(p, copies.find(c => c.iri === p.iri)));
+  return { profiles: found.map(f => f.profile), warnings: found.flatMap(f => f.warnings) };
+}
+
 /**
  * The header fields for a DataBook, with those of the profiles it declares and of its
  * own shapes. Only validation reads a profile from the web unasked, so without `fetch`
- * a profile that does not ship with this package gives a warning.
+ * a profile that does not ship with this package, and that the DataBook holds no copy
+ * of, gives a warning.
  * @param {object} frontmatter
  * @param {string[]} own  The text of its live `shacl` blocks
- * @param {{ fetch?: boolean, warn?: (message: string) => void }} [opts]
+ * @param {{ fetch?: boolean, copies?: ProfileCopy[], warn?: (message: string) => void }} [opts]
  * @returns {Promise<import('./core/header.js').HeaderFields>}
  */
-export async function headerFieldsOf(frontmatter, own, { fetch = false, warn = () => {} } = {}) {
-  const profiles = await resolveProfiles([frontmatter.profiles ?? []].flat().map(String), { offline: !fetch });
+export async function headerFieldsOf(frontmatter, own, { fetch = false, copies = [], warn = () => {} } = {}) {
+  const declared = [frontmatter.profiles ?? []].flat().map(String);
+  const { profiles, warnings: aboutCopies } = await resolveWithCopies(declared, copies, { offline: !fetch });
+  aboutCopies.forEach(warn);
   for (const p of profiles.filter(p => !p.ok)) {
     warn(`profile <${p.iri}> ${fetch ? `could not be read (${p.reason})` : 'is not one that comes with DataBook'}, `
       + `so any header fields it adds are left out${fetch ? '' : '. --fetch-profiles reads it from its address'}`);
@@ -200,6 +310,8 @@ export async function headerFieldsOf(frontmatter, own, { fetch = false, warn = (
  * @returns {string[]}
  */
 export function findUnregisteredPrefixes(blocks, resolvedProfiles) {
+  // A copy has a profile's shapes and not its prefixes, so there is nothing to go by.
+  if (resolvedProfiles.some(p => p.ok && p.prefixes === null)) return [];
   const known = new Set();
   for (const p of resolvedProfiles) {
     if (p.ok) for (const prefix of Object.keys(p.prefixes ?? {})) known.add(prefix);

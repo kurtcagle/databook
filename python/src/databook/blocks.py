@@ -143,6 +143,11 @@ def live_shapes(blocks: list[Block]) -> list[str]:
     return [b.payload for b in blocks if b.label == "shacl" and not b.quoted and not b.display_only]
 
 
+def is_profile_copy(block: Block) -> bool:
+    """Whether a block holds a copy of a profile's shapes, which is not data and not the DataBook's own."""
+    return block.label == "shacl" and bool(block.all_meta.get("profile"))
+
+
 # --- Reading -------------------------------------------------------------------
 
 

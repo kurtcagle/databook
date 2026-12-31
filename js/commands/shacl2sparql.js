@@ -32,6 +32,7 @@ import { writeOutput, resolveEncoding,
 import { loadDataBookFile, parseDataBook,
          PUSHABLE_LABELS }                      from '../lib/parser.js';
 import { renderBlock } from '../lib/writer.js';
+import { isProfileCopy }                        from '../lib/profiles.js';
 import { shaclToSparql }                        from '../lib/shacl2sparql.js';
 
 // ─── Main entry point ─────────────────────────────────────────────────────────
@@ -194,7 +195,7 @@ function findShaclBlock(db, blockIdOpt) {
   if (blockIdOpt) return db.blocks.find(b => b.id === blockIdOpt) ?? null;
   // Prefer shacl-labelled blocks, then fall back to turtle
   return (
-    db.blocks.find(b => b.label === 'shacl') ??
+    db.blocks.find(b => b.label === 'shacl' && !isProfileCopy(b)) ??
     db.blocks.find(b => b.label === 'turtle' || b.label === 'turtle12') ??
     null
   );

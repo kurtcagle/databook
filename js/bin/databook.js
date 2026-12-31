@@ -20,6 +20,7 @@ import { runFetch }         from '../commands/fetch.js';
 import { runSparql }        from '../commands/sparql.js';
 import { runSparqlUpdate }  from '../commands/sparql-update.js';
 import { runValidate }      from '../commands/validate.js';
+import { runProfile }       from '../commands/profile.js';
 import { runDescribe }      from '../commands/describe.js';
 import { runIngest }        from '../commands/ingest.js';
 import { runShacl2Sparql }        from '../commands/shacl2sparql.js';
@@ -340,6 +341,35 @@ program
   .option('--encoding <enc>',       'Output encoding: utf8 (default), utf8bom, utf16')
   .addHelpText('after', `\nEngine resolution: (1) JENA_HOME/bin/shacl or 'shacl' on PATH, (2) 'pyshacl' on PATH\n\nHeader mode (--header) validates the DataBook's OWN frontmatter, projected via\nlib/reify.js, against the bundled databook: v2.0 header shapes plus any profiles\ndeclared in frontmatter profiles[] (DataBook Specification Primer S4). An\nunresolvable profile is a warning, not an error -- validation proceeds against\ncore. A comment-key prefix (e.g. holon:) that no declared profile registers is\nalso only a warning.\n\nExamples:\n  databook validate data.databook.md --shapes shapes.databook.md#person-shapes\n  databook validate data.databook.md --block-id primary-graph --shapes shapes.ttl\n  databook validate data.databook.md --shapes shapes.ttl --fail-on-violation --no-wrap\n  databook validate data.databook.md --shapes shapes.databook.md#org-shapes -o report.databook.md\n  databook validate mydoc.databook.md --header\n  databook validate mydoc.databook.md --header --no-profiles\n  databook validate mydoc.databook.md --header --offline-profiles --fail-on-violation\n  `)
   .action(async (source, opts) => { await runValidate(source, opts); });
+
+// ─── databook profile ─────────────────────────────────────────────────────────────
+program
+  .command('profile <source>')
+  .description('Show the shapes a header has to follow and whose they are, or keep a copy of its profiles\' shapes in the DataBook')
+  .option('--include',              'Put a copy of the shapes of each declared profile in the DataBook')
+  .option('--update',               'Bring the copies in the DataBook up to date with their profiles')
+  .option('--profile <iri>',        'Only this declared profile (repeatable)', collect, [])
+  .option('--profile-file <file>',  'Read a profile from this file, whose id is the profile\'s IRI, and not from its address (repeatable)', collect, [])
+  .option('--offline-profiles',     'Read profiles from the bundled registry only, no network fetch')
+  .option('-f, --format <fmt>',     'What to show: turtle (default), json', 'turtle')
+  .option('--no-core',              'Leave the core shapes out of what is shown')
+  .option('--no-check',             'With --update: don\'t check the header against the new shapes')
+  .option('--force',                'With --update: replace a copy that was edited, or whose new shapes the header does not pass')
+  .option('-o, --output <file>',    'Output file (default: stdout, or with --include and --update the source DataBook)')
+  .option('--dry-run',              'With --include or --update: print the resulting document to stdout without writing')
+  .option('--encoding <enc>',       'Output encoding: utf8 (default), utf8bom, utf16')
+  .option('-q, --quiet',            'Suppress info and warning messages')
+  .addHelpText('after', `
+<source> is a DataBook file, or the IRI of a profile.
+
+Examples:
+  databook profile notes.databook.md
+  databook profile notes.databook.md --no-core -f json
+  databook profile https://example.org/profiles/field-notes
+  databook profile notes.databook.md --include
+  databook profile notes.databook.md --update --dry-run
+  `)
+  .action(async (source, opts) => { await runProfile(source, opts); });
 
 // ─── databook describe ────────────────────────────────────────────────────────────
 program

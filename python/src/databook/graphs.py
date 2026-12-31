@@ -10,7 +10,7 @@ import json
 from dataclasses import dataclass
 
 from . import web
-from .blocks import PUSHABLE_LABELS, Block, BlockDocument
+from .blocks import PUSHABLE_LABELS, Block, BlockDocument, is_profile_copy
 from .config import default_named_graph
 from .document import is_absolute_iri
 from .header import namespace
@@ -18,8 +18,9 @@ from .support import CommandError, check_iri, warn
 
 
 def pushable_blocks(book: BlockDocument) -> list[Block]:
-    """The blocks that push sends when none is named: no samples from inside a longer fence."""
-    return [b for b in book.blocks if b.label in PUSHABLE_LABELS and not b.quoted]
+    """The blocks that push sends when none is named: no samples from inside a longer
+    fence, and no copy of a profile's shapes, which is about the header."""
+    return [b for b in book.blocks if b.label in PUSHABLE_LABELS and not b.quoted and not is_profile_copy(b)]
 
 
 def annotated_graph(block: Block) -> str | None:
