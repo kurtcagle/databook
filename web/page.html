@@ -66,10 +66,10 @@ pre { margin: 0; padding: .9rem 1rem; overflow: auto; max-height: 32rem; font: .
 .prose pre { margin-bottom: 1rem; background: var(--panel) }
 pre code { font-size: inherit }
 pre.wrap { white-space: pre-wrap }
-.scroll, .prose table { overflow: auto; max-height: 32rem }
+.scroll { overflow: auto; max-height: 32rem }
 table { border-collapse: collapse; font-size: .9375rem }
 .scroll table { min-width: 100%; font-size: .8438rem }
-.prose table { display: block; margin-bottom: 1rem }
+.prose table { display: block; overflow-x: auto; margin-bottom: 1rem }
 th, td { padding: .4rem .75rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top }
 .scroll th { position: sticky; top: 0; background: var(--panel) }
 td { overflow-wrap: anywhere; min-width: 5rem }
@@ -115,6 +115,7 @@ input { display: block; width: 100%; margin-top: .25rem; padding: .35rem .5rem; 
   body > header, nav, .actions { display: none !important }
   .has-contents { display: block }
   pre, .scroll { max-height: none; white-space: pre-wrap }
+  .body > .tree { max-height: none }
 }
 </style>
 </head>

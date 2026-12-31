@@ -133,6 +133,12 @@ def answer(book: DataBook, doc_iri: str, query: str, format: str, *, origin: str
         raise CommandError(f"E_QUERY_FAILED: {origin}: {exc}", 1) from exc
 
 
+def block_graph(block: BlockSegment, iri: str) -> str:
+    """The graph a block's data goes in: the one its databook:graph names, or else ``<doc>#<id>``."""
+    graph = block.meta.get("graph")
+    return graph if is_absolute_iri(graph) else iri
+
+
 def load_graphs(book: DataBook, doc_iri: str, only: list[str] = ()) -> tuple[ox.Store, dict[str, str]]:
     """A store with each RDF block in the graph its ``databook:graph`` names, or else ``<doc>#<id>``.
 
@@ -157,12 +163,11 @@ def load_graphs(book: DataBook, doc_iri: str, only: list[str] = ()) -> tuple[ox.
 
     store, prefixes = ox.Store(), {}
     for iri, block in chosen.items():
-        graph = block.meta.get("graph")
         try:
             quads, declared = parse_rdf(block.source, RDF_LANGUAGES[block.lang.lower()], doc_iri)
         except SyntaxError as exc:
             raise CommandError(f"E_BLOCK_PARSE: block '{block.id or iri}' is not valid {block.lang}: {exc}", 1) from exc
-        named = in_graph(quads, ox.NamedNode(graph if is_absolute_iri(graph) else iri))
+        named = in_graph(quads, ox.NamedNode(block_graph(block, iri)))
         store.extend([*named, *(ox.Quad(q.subject, q.predicate, q.object) for q in quads)])
         prefixes = {**declared, **prefixes}
     return store, prefixes

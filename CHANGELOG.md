@@ -8,6 +8,12 @@ All notable changes to the DataBook format specification and reference CLI are d
   display of `databook view`, and says what to look for in each.
 - **Added:** how to install the Python version on Android, in the
   [installation guide](docs/installation.md#android).
+- **Fixed:** `to-rdf --payloads` puts each block's data in the graph that its
+  `databook:graph` names, or else in `<document>#<id>`, as the documentation says and as
+  `push` and `query` do. It used `<document>#<id>/graph` for every block. The libraries
+  still do, unless `graph_for` (Python) or `graphFor` (JavaScript) names another.
+- **Fixed:** `view` cut off a Markdown table taller than 32 rem, on screen and in print,
+  and a tall tree of JSON or YAML in print (#19).
 
 ## [2.0.0] — 2026-12-30
 

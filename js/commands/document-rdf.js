@@ -9,6 +9,7 @@
 import { extname } from 'path';
 import oxigraph from 'oxigraph';
 import { PREFIXES, documentIri, fromRdf, parse, toNTriples, toRdf, toTurtle } from '../lib/core/index.js';
+import { blockGraph } from '../lib/dataset.js';
 import { resolveEncoding, writeOutput } from '../lib/encoding.js';
 import { checkIri, declaredPrefixes, failure, loadDocument, parseRdf, readInput, writeRdf } from '../lib/documents.js';
 
@@ -24,7 +25,7 @@ export function runToRdf(input, opts) {
 
   const { text, book } = loadDocument(input);
   const docIri = opts.docIri ? checkIri(opts.docIri, '--doc-iri') : documentIri(book, text);
-  const { quads, payloads, warnings } = toRdf(book, { docIri, parseRdf: opts.payloads && parseRdf });
+  const { quads, payloads, warnings } = toRdf(book, { docIri, parseRdf: opts.payloads && parseRdf, graphFor: blockGraph });
   if (!opts.quiet) for (const w of warnings) process.stderr.write(`warn: ${w}\n`);
 
   const parsed = [...payloads.values()].flat();

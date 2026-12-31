@@ -79,9 +79,11 @@ function headerFacts(raw) {
  * @param {(text: string, mediaType: string, baseIri: string) => Iterable} [options.parseRdf]
  *        When given, each block of RDF that is not a sample is also parsed into
  *        a graph of its own, linked by dbk:graph. fromRdf ignores those graphs.
+ * @param {(block: Block, iri: string) => string} [options.graphFor]
+ *        Names the graph for a block. Without it, that is `<block>/graph`.
  * @returns {{ docIri: string, quads: object[], payloads: Map<string, object[]>, warnings: string[] }}
  */
-export function toRdf(source, { docIri, parseRdf } = {}) {
+export function toRdf(source, { docIri, parseRdf, graphFor = (_, iri) => `${iri}/graph` } = {}) {
   const text = typeof source === 'string' ? source : null;
   const book = text === null ? source : parse(source);
   const iri = docIri ?? documentIri(book, text);
@@ -124,9 +126,10 @@ export function toRdf(source, { docIri, parseRdf } = {}) {
     const lang = segment.lang.toLowerCase();
     add(node, `${DBK}source`, literal(segment.source, LANG + (lang ? fragment(lang) : 'text')));
     if (!parseRdf || !Object.hasOwn(RDF_MEDIA_TYPES, lang) || segment.isSample) return;
-    const graph = namedNode(`${node.value}/graph`);
+    const graph = namedNode(graphFor(segment, node.value));
     try {
-      payloads.set(graph.value, inGraph(parseRdf(segment.source, RDF_MEDIA_TYPES[lang], iri), graph));
+      const parsed = inGraph(parseRdf(segment.source, RDF_MEDIA_TYPES[lang], iri), graph);
+      payloads.set(graph.value, [...(payloads.get(graph.value) ?? []), ...parsed]);
       add(node, `${DBK}graph`, graph);
     } catch (e) {
       warnings.push(`W_PAYLOAD_NOT_PARSED: ${node.value} is kept as text only (${e.message})`);

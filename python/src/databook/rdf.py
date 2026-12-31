@@ -26,7 +26,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Iterable
+from typing import Callable, Iterable
 
 import pyoxigraph as ox
 
@@ -138,8 +138,18 @@ class DataBookRdf:
         raise ValueError(f"unknown format {format!r}")
 
 
-def to_rdf(source: str | DataBook, *, doc_iri: str | None = None, payloads: bool = False) -> DataBookRdf:
-    """Describe a DataBook as RDF. ``source`` is its text, or one already parsed."""
+def to_rdf(
+    source: str | DataBook,
+    *,
+    doc_iri: str | None = None,
+    payloads: bool = False,
+    graph_for: Callable[[BlockSegment, str], str] | None = None,
+) -> DataBookRdf:
+    """Describe a DataBook as RDF. ``source`` is its text, or one already parsed.
+
+    With ``payloads``, each RDF block is also parsed into the graph ``<block>/graph``.
+    ``graph_for`` picks another: it is given the block and its IRI.
+    """
     text = source if isinstance(source, str) else None
     book = parse(source) if isinstance(source, str) else source
     iri = doc_iri or document_iri(book, text)
@@ -186,7 +196,7 @@ def to_rdf(source: str | DataBook, *, doc_iri: str | None = None, payloads: bool
                 add(slot, _dbk("value"), value)
         add(node, _dbk("source"), ox.Literal(segment.source, datatype=_language_datatype(segment.lang)))
         if payloads and segment.lang.lower() in RDF_LANGUAGES and not segment.is_sample:
-            graph = ox.NamedNode(f"{node.value}/graph")
+            graph = ox.NamedNode(graph_for(segment, node.value) if graph_for else f"{node.value}/graph")
             try:
                 quads, prefixes = parse_rdf(segment.source, RDF_LANGUAGES[segment.lang.lower()], iri)
             except SyntaxError as exc:
@@ -194,7 +204,7 @@ def to_rdf(source: str | DataBook, *, doc_iri: str | None = None, payloads: bool
                 continue
             add(node, _dbk("graph"), graph)
             result._payload_prefixes.update({k: v for k, v in prefixes.items() if k not in result._payload_prefixes})
-            result.payloads[graph.value] = in_graph(number_blank_nodes(quads, names), graph)
+            result.payloads.setdefault(graph.value, []).extend(in_graph(number_blank_nodes(quads, names), graph))
 
     cells = [ox.BlankNode(f"c{i}") for i in range(len(nodes))]
     add(doc, _dbk("sequence"), cells[0] if cells else _NIL)

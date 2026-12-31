@@ -32,6 +32,9 @@ export function runQueryOn({ store, prefixes }, query, baseIri, format) {
 
 export const blockIds = book => book.blocks.map(b => b.id).filter(Boolean).join(', ') || '(none)';
 
+/** The graph a block's data goes in: the one its databook:graph names, or else `<doc>#<id>`. */
+export const blockGraph = (block, iri) => (isAbsoluteIri(block.meta.graph) ? block.meta.graph : iri);
+
 /**
  * A store with each RDF block in the graph its databook:graph names, or else
  * <doc>#<id>, and all of them merged in the default graph. Samples are left
@@ -56,7 +59,7 @@ export function loadDataset(book, docIri, only = []) {
       // A query on part of the data could give a wrong answer.
       throw failure(`E_BLOCK_PARSE: block '${block.id ?? iris[i]}' is not valid ${block.lang}: ${e.message}`, 1);
     }
-    const graph = oxigraph.namedNode(isAbsoluteIri(block.meta.graph) ? block.meta.graph : iris[i]);
+    const graph = oxigraph.namedNode(blockGraph(block, iris[i]));
     for (const q of inGraph(quads, graph)) store.add(oxigraph.quad(q.subject, q.predicate, q.object, q.graph));
     for (const q of quads) store.add(oxigraph.quad(q.subject, q.predicate, q.object));
     prefixes = { ...declaredPrefixes(block.source), ...prefixes };
