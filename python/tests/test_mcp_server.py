@@ -248,6 +248,9 @@ def test_header_fields_as_rdf(ask):
     assert ask("validate_databook", text=text)["conforms"] is True
     report = ask("validate_databook", text=text.replace("status: approved", "status: maybe"))
     assert report["conforms"] is False and "review.status" in report["report"]
+    # The example tells an agent to check the review. That is its author's word, and not for a report.
+    assert "sh:agentInstruction" in text and "agentInstruction" not in report["report"]
+    assert report["warnings"][0].startswith("W_AGENT_INSTRUCTION") and "sh:description" in report["report"]
 
 
 def test_query(ask, folder):

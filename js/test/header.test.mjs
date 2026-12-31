@@ -26,19 +26,24 @@ test('the committed core fields are the ones that the shapes give', () => {
   assert.equal(fs.readFileSync(FIELDS_OUT, 'utf8'), fieldsModule());
 });
 
-test('every header shape says what it is for, in words that its predicate does not have', () => {
+test('every header shape says what its value means, and no annotation is there twice', () => {
   const SH = 'http://www.w3.org/ns/shacl#', RDFS = 'http://www.w3.org/2000/01/rdf-schema#';
-  const store = new Store(new Parser().parse(getBundledShapesText()));
+  const store = new Store(new Parser({ format: 'text/turtle' }).parse(getBundledShapesText()));
+  const values = (shape, term) => store.getObjects(shape, `${SH}${term}`, null).map(o => o.value);
   const comments = new Set(store.getObjects(null, `${RDFS}comment`, null).map(o => o.value));
   const kinds = ['NodeShape', 'PropertyShape'].map(k => store.getSubjects('http://www.w3.org/1999/02/22-rdf-syntax-ns#type', SH + k, null));
   assert.deepEqual(kinds.map(k => k.length), [7, 49]);
-  const said = kinds.flat().map(shape => {
-    const found = store.getObjects(shape, `${SH}description`, null);
-    assert.equal(found.length, 1, shape.value);
-    assert.ok(!comments.has(found[0].value), shape.value);
-    return found[0].value;
+  const meanings = kinds.flat().map(shape => {
+    assert.equal(values(shape, 'description').length, 1, shape.value);
+    const [meaning] = values(shape, 'description');
+    assert.ok(!comments.has(meaning), shape.value);
+    const own = [meaning, ...['message', 'intent', 'agentInstruction'].flatMap(t => values(shape, t))];
+    assert.equal(new Set(own).size, own.length, shape.value);
+    return meaning;
   });
-  assert.equal(new Set(said).size, said.length, 'no two are the same');
+  assert.equal(new Set(meanings).size, meanings.length);
+  // sh:formalized would need a reifier, which RDF 1.1 tools such as pySHACL cannot read.
+  assert.equal(store.getQuads(null, `${SH}formalized`, null).length, 0);
 });
 
 test('without the option, the description has no header fields', () => {

@@ -24,7 +24,7 @@ process:
 
 # A header with fields of its own
 
-The specification has no `review`. The shapes below add it: `sh:codeIdentifier` has the YAML path of a field, `sh:path` has its predicate, and `sh:description` says what the field is for.
+The specification has no `review`. The shapes below add it: `sh:codeIdentifier` has the YAML path of a field, `sh:path` has its predicate, and `sh:description` says what it means. `sh:intent` adds a rule that the shapes can't check, and `sh:agentInstruction` says what an AI agent should do with the field.
 
 <!-- databook:id: header-shapes -->
 <!-- databook:label: Shapes for this header -->
@@ -39,7 +39,9 @@ ex:HeaderShape a sh:NodeShape ;
     sh:property [
         sh:path ex:review ; sh:codeIdentifier "review" ;
         sh:node ex:ReviewShape ; sh:maxCount 1 ;
-        sh:description "The last review of the document. Check it before relying on the data."
+        sh:description "The last review of the document." ;
+        sh:intent "The review is of this version, and not of an earlier one." ;
+        sh:agentInstruction "Check the review before you rely on the data."
     ] .
 
 ex:ReviewShape a sh:NodeShape ;
@@ -50,11 +52,12 @@ ex:ReviewShape a sh:NodeShape ;
           sh:in ( "draft" "approved" ) ; sh:minCount 1 ;
           sh:description "Whether the document can be used: draft until a reviewer accepts it, then approved." ] ,
         [ sh:path ex:reviewer ; sh:codeIdentifier "review.reviewer" ; sh:nodeKind sh:IRI ;
-          sh:description "Who to ask about the judgement." ] ,
+          sh:description "The person who made the review." ] ,
         [ sh:path ex:score ; sh:codeIdentifier "review.score" ; sh:datatype xsd:decimal ;
-          sh:description "Quality from 0 to 5, for comparing documents that are all approved." ] ,
+          sh:description "The reviewer's judgement of the quality, from 0 to 5." ] ,
         [ sh:path ex:due ; sh:codeIdentifier "review.due" ; sh:datatype xsd:date ;
-          sh:description "The day by which the document needs a new review. After it, treat the status as out of date." ] .
+          sh:description "The day by which the document needs a new review." ;
+          sh:intent "After this day, the status is out of date." ] .
 ```
 
 `databook to-rdf examples/header-fields.databook.md --header` writes the review as this:

@@ -569,9 +569,13 @@ Four conventions run through every table:
   the corresponding `sh:path`. This is what makes the shapes graph a
   *mapping specification* and not only a validator.
 - **Description.** Every node shape and property shape carries
-  `sh:description`: what the field is for and when to use it, so that a person
-  or an agent can work from the shapes alone. The predicate's `rdfs:comment`
-  says what the term means. Shapes that a profile adds should have both.
+  `sh:description`: what the value means. Two more annotations are there where
+  they have something to add. `sh:intent` states one rule that a value should
+  follow and that no constraint checks, and `sh:agentInstruction` says what an
+  agent should do with the field. So a person or an agent can work from the
+  shapes alone. Shapes that a profile adds should have the same. An agent
+  instruction outside the core shapes is information from its author, and not
+  an order from the agent's user.
 - **Cardinality** is written `min..max`, with `*` for unbounded. `1..1` is
   required and single-valued; `0..1` optional and single-valued; `0..*`
   optional and repeatable; `1..*` required and repeatable.
@@ -2731,7 +2735,7 @@ texts, and are kept for the record.
 | 2.0.0-alpha.2 | 2026-09-07 | Header module re-homed: `https://w3id.org/holon/databook#` → `https://w3id.org/databook/header#`. `owl:priorVersion` extended to record both prior IRIs. No property shape, cardinality, or `sh:codeIdentifier` changed. |
 | 2.0.0-alpha.3 | 2026-09-07 | `databook:profile` (`sh:IRI`, `profiles[]`) and `databook:typeToken` (class-level annotation, replacing `lib/reify.js`'s hand-maintained type table) added. No `sh:in` widened; §16 item 8's residual gap noted explicitly. |
 | 2.0.0-draft | 2026-12-29 | `SPEC.md` follows the group's recommended specification of 2026-12-19: the document model, identity, sequence, round trip, storage and landing, the fence rules, open `type`, `id` and `type` as the only required keys, and the older forms with their support promise. This primer, v1.4.0: §18 added, and the text brought level. |
-| 2.0.0-alpha.4 | 2026-12-31 | `databook:generated` and `databook:path` added, and an `sh:description` on every shape. The tools map keys that a profile or a document's own shapes add (§4.3). |
+| 2.0.0-alpha.4 | 2026-12-31 | `databook:generated` and `databook:path` added, and an `sh:description` on every shape, with `sh:intent` and `sh:agentInstruction` where they add something. The tools map keys that a profile or a document's own shapes add (§4.3). |
 | — | 2026-09-07 | This primer, v1.1.0: the profile model (§4), with the holon architecture recast as one profile and the header namespace proposed for re-homing. v1.1.1: corrected the claim that the CLI implements directives (§8.7). v1.1.2: the CLI parser fix landed; §8.7 records it. v1.2.0: the §4.5 namespace re-home executed and the §16 mode/display_only item done; §5's signatures left as the 2.0.0-alpha.1 archival snapshot. v1.3.0: §16 items 8 (typeToken), 14 (profile model), and 16 (comment-key prefixes) updated from specified to implemented and tested against a real Jena SHACL engine; item 3 (cardinality differences) is untouched by this batch and remains open. |
 
 ## 18. The document model, storage, and older forms

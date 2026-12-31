@@ -56,7 +56,7 @@ Ask: "Which DataBooks are in my folder, and what is in each?"
 | --- | --- |
 | `inspect_databook` | Lists the DataBooks in the folder, or shows one's header and blocks, or one block |
 | `create_databook` | Writes a new DataBook from prose and blocks |
-| `validate_databook` | Checks its data against SHACL shapes, or its header |
+| `validate_databook` | Checks its data against SHACL shapes, or its header. The report leaves out [instructions to agents](header-fields.md#instructions-to-agents) |
 | `format_databook` | Rewrites it in canonical form |
 | `migrate_databook` | Rewrites it from an older form |
 | `convert_databook_block` | Writes a block in another format |
