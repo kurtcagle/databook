@@ -24,7 +24,7 @@ process:
 
 # A header with fields of its own
 
-The specification has no `review`. The shapes below add it: `sh:codeIdentifier` has the YAML path of a field, `sh:path` has its predicate, and `sh:description` says what it means. `sh:intent` adds a rule that the shapes can't check, and `sh:agentInstruction` says what an AI agent should do with the field.
+The specification has no `review`. The shapes below add it: `sh:codeIdentifier` has the name of a field in the YAML, `sh:path` has its predicate, and `sh:description` says what it means. `sh:intent` adds a rule that the shapes can't check, and `sh:agentInstruction` says what an AI agent should do with the field.
 
 <!-- databook:id: header-shapes -->
 <!-- databook:label: Shapes for this header -->
@@ -48,17 +48,19 @@ ex:ReviewShape a sh:NodeShape ;
     sh:targetClass ex:Review ;
     sh:description "One person's judgement of one version of the document." ;
     sh:property
-        [ sh:path ex:status ; sh:codeIdentifier "review.status" ;
-          sh:in ( "draft" "approved" ) ; sh:minCount 1 ;
+        [ sh:path ex:status ; sh:codeIdentifier "status" ;
+          sh:in ( "draft" "approved" ) ; sh:minCount 1 ; sh:maxCount 1 ;
           sh:description "Whether the document can be used: draft until a reviewer accepts it, then approved." ] ,
-        [ sh:path ex:reviewer ; sh:codeIdentifier "review.reviewer" ; sh:nodeKind sh:IRI ;
+        [ sh:path ex:reviewer ; sh:codeIdentifier "reviewer" ; sh:nodeKind sh:IRI ;
           sh:description "The person who made the review." ] ,
-        [ sh:path ex:score ; sh:codeIdentifier "review.score" ; sh:datatype xsd:decimal ;
+        [ sh:path ex:score ; sh:codeIdentifier "score" ; sh:datatype xsd:decimal ;
           sh:description "The reviewer's judgement of the quality, from 0 to 5." ] ,
-        [ sh:path ex:due ; sh:codeIdentifier "review.due" ; sh:datatype xsd:date ;
+        [ sh:path ex:due ; sh:codeIdentifier "due" ; sh:datatype xsd:date ;
           sh:description "The day by which the document needs a new review." ;
           sh:intent "After this day, the status is out of date." ] .
 ```
+
+`ex:ReviewShape` is the shape of `review`, because `sh:node` leads there. So `status` in it is the field inside the review, and a `status` at the top of the header would be another field. The whole path, `review.status`, works as well.
 
 `databook to-rdf examples/header-fields.databook.md --header` writes the review as this:
 

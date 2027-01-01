@@ -1,6 +1,6 @@
 {
   "name": "databook-cli",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "private": true,
   "description": "Installs the DataBook CLI in js/ from a copy of the repository",
   "type": "module",

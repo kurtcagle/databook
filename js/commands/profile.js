@@ -13,7 +13,7 @@
 
 import { readFileSync } from 'fs';
 import { Parser as N3Parser, Store } from 'n3';
-import { HEADER_FIELDS, readAnnotations } from '../lib/core/header.js';
+import { HEADER_FIELDS, readShapes } from '../lib/core/header.js';
 import { atomicWriteEncoded, resolveEncoding, writeOutput } from '../lib/encoding.js';
 import { failure } from '../lib/failure.js';
 import { blockPayload, documentLines, liveShapes, matchLineEndings, parseDataBook } from '../lib/parser.js';
@@ -247,17 +247,11 @@ function contractOf(profiles, own) {
   const sources = [{
     origin: 'core', iri: HEADER_FIELDS.namespace, title: 'DataBook header', version, read_from: 'package', block: null, copy: null, problem: null, text: core,
   }];
-  const described = (keys, origin, quads) => {
-    const about = readAnnotations(quads);
-    return keys.map(f => {
-      const { description = null, intent = [], agentInstruction = [] } = about.get(f.key) ?? {};
-      return {
-        key: f.key, predicate: f.path, kind: f.node ? 'mapping' : f.iri ? 'iri' : f.either ? 'iri or text' : 'text',
-        datatype: f.datatype ?? null, origin, description, intent, agent_instruction: agentInstruction,
-      };
-    });
-  };
-  const warnings = [], fields = described(HEADER_FIELDS.fields, 'core', quads);
+  const described = (list, origin) => list.map(({ key, path, node, iri, either, datatype = null, about }) => ({
+    key, predicate: path, kind: node ? 'mapping' : iri ? 'iri' : either ? 'iri or text' : 'text', datatype, origin,
+    description: about.description, intent: about.intent, agent_instruction: about.agentInstruction,
+  }));
+  const warnings = [], fields = described(readShapes(quads).fields, 'core');
   let all = HEADER_FIELDS;
   const extend = (text, origin, name) => {
     let quads;
@@ -265,7 +259,7 @@ function contractOf(profiles, own) {
     const more = all.with(quads, name);
     all = more.fields;
     warnings.push(...more.warnings);
-    fields.push(...described(all.fields.filter(f => more.added.includes(f.key)), origin, quads));
+    fields.push(...described(all.fields.filter(f => more.added.includes(f.key)), origin));
     return more.added;
   };
   for (const p of profiles) {

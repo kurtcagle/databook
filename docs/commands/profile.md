@@ -16,7 +16,7 @@ databook profile <source> [options]
 
 By default, `profile` prints the shapes as Turtle: the core ones, those of each profile in the header, then the DataBook's own. Each part is under a comment with its origin and version. The whole is valid Turtle, so you can save it and give it to a SHACL tool. With a profile's IRI, it prints the shapes of that profile.
 
-`-f json` lists the fields that the shapes describe, with the origin of each: `core`, a profile's IRI, or `#` and the id of the DataBook's own block. It has what each field means, its rules and its instructions to agents. An instruction whose origin isn't `core` is from whoever wrote that shape. [Instructions to agents](../header-fields.md#instructions-to-agents) says how to treat it.
+`-f json` lists the fields that the shapes describe, with the origin of each: `core`, a profile's IRI, or `#` and the id of the DataBook's own block. Each field has its whole path, such as `review.status`, also if its shape has the plain name `status`. The list has what each field means, its rules and its instructions to agents. An instruction whose origin isn't `core` is from whoever wrote that shape. [Instructions to agents](../header-fields.md#instructions-to-agents) says how to treat it.
 
 `--include` puts a copy of each declared profile's shapes in the DataBook, at the end. `--update` reads the profiles again, shows the lines that change, checks the header against the new shapes and replaces the copies. [Keep a copy of a profile's shapes](../header-fields.md#keep-a-copy-of-a-profiles-shapes) has the rules for using a copy.
 

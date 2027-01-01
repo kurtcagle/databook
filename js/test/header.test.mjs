@@ -23,6 +23,7 @@ import { fieldsModule, FIELDS_OUT } from '../scripts/generate-context.mjs';
 const read = name => fs.readFileSync(new URL(`../../conformance/${name}`, import.meta.url), 'utf8');
 const INPUT = new URL('../../conformance/commands/input/', import.meta.url);
 const BOOK = read('commands/input/header.databook.md');
+const FIELDS = JSON.parse(read('header-fields.json'));
 const HEADER = 'https://w3id.org/databook/header#';
 const PREFIXES = `@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix databook: <${HEADER}> . @prefix ex: <https://example.org/ns#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .\n`;
@@ -76,6 +77,32 @@ test('the first shapes to name a field keep it', () => {
   assert.equal(other.added.length, 0);
   assert.match(other.warnings[0], /^W_HEADER_SHAPE_CLASH: two would give the header field mood the predicate https:\/\/example.org\/ns#feeling/);
   assert.ok(!HEADER_FIELDS.fields.some(f => f.key === 'mood'), 'the core fields stay as they are');
+});
+
+for (const { name, shapes: sources, header, ...expected } of FIELDS.cases) {
+  test(`header fields: ${name}`, () => {
+    const prefixes = Object.entries(FIELDS.prefixes).map(([p, iri]) => `@prefix ${p}: <${iri}> .`);
+    const added = [], warnings = [];
+    let fields = HEADER_FIELDS;
+    for (const lines of sources) {
+      const more = fields.with(new Parser().parse([...prefixes, ...lines].join('\n')));
+      fields = more.fields;
+      added.push(more.added);
+      warnings.push(...more.warnings);
+    }
+    const { facts, undescribed } = fields.describe(header, 'urn:d');
+    const triples = facts.slice(1).map(f => [f.subject, f.predicate, f.value.iri ?? f.value.text]);
+    assert.deepEqual({ added, warnings, undescribed, triples }, expected);
+  });
+}
+
+test('shapes that lead to each other without end are cut off', () => {
+  const step = i => `ex:S${i} a sh:NodeShape ; sh:property [ sh:path ex:a ; sh:codeIdentifier "a" ; sh:node ex:S${i + 1} ] ,
+    [ sh:path ex:b ; sh:codeIdentifier "b" ; sh:node ex:S${i + 1} ] .`;
+  const { added, warnings } = HEADER_FIELDS.with(shapes(`ex:S0 sh:targetClass databook:DataBookHeader .
+    ${Array.from({ length: 40 }, (_, i) => step(i)).join('\n')}`));
+  assert.equal(added.length, 1000);
+  assert.match(warnings.join(), /^W_HEADER_SHAPE_MANY: the shapes would add more than 1000 header fields[^,]*, so the rest are left out$/);
 });
 
 test('shapes can add to a part of the header that the core has', () => {

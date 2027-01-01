@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * databook — CLI for DataBook semantic documents. v2.0.1
+ * databook — CLI for DataBook semantic documents. v2.1.0
  */
 
 import { program } from 'commander';
@@ -44,7 +44,7 @@ program.hook('preAction', (_, command) => setLegacyNotes(!command.opts().quiet))
 program
   .name('databook')
   .description('DataBook CLI — inspect, extract, push, pull, process, query, and validate DataBook semantic documents')
-  .version('2.0.1')
+  .version('2.1.0')
   // Options before a command are the program's own, so from-markdown can have a --version.
   .enablePositionalOptions();
 

@@ -16,10 +16,17 @@ All notable changes to the DataBook format specification and reference CLI are d
   Now it stops with `E_PROC_NO_RESULT` and writes nothing. `convert` to RDF/XML checks
   what Jena wrote in the same way.
 
+## [2.1.0] — 2026-12-31
+
+The [release notes](docs/releases/2.1.0.md) start with what changes for people on 2.0.1.
+
 - **Added:** header fields of your own as RDF. A property shape ties a field to a
-  predicate, with its YAML path in `sh:codeIdentifier`. The shapes can come from a
+  predicate, with its name in `sh:codeIdentifier`. The shapes can come from a
   profile or from the DataBook's own `shacl` blocks, as well as the core ones.
   `push`, `validate --header` and `to-rdf --header` use them.
+  In a shape that `sh:node` leads to, a plain name such as `status` is the field
+  inside that mapping, as in the SHACL 1.2 draft. A whole path such as `review.status`
+  works too.
   [Header fields as RDF](docs/header-fields.md) has the rules, and
   `examples/header-fields.databook.md` is an example.
 - **Added:** `to-rdf --header` writes each header field as a triple. Without it, the
@@ -37,12 +44,14 @@ All notable changes to the DataBook format specification and reference CLI are d
 - **Added:** the MCP server leaves `sh:agentInstruction` out of a validation report, and
   says that it did. Those texts are from whoever wrote the shapes.
 - **Added:** `databook profile` shows the shapes that a header has to follow, each part
-  with its origin: the core, a profile or the DataBook itself. `-f json` lists the fields.
+  with its origin: the core, a profile or the DataBook itself. `-f json` lists the fields,
+  each by its whole path.
   The MCP server has the same in `show_header_fields`.
 - **Added:** `databook profile --include` puts a copy of a profile's shapes in the
   DataBook, with its address, version and checksum, and `--update` brings it up to date.
-  A copy is used in place of the profile, also without a network. It's a new
-  kind of block, so an earlier CLI's `push` would send it as data.
+  A copy is used in place of the profile, also without a network. Its two block
+  annotations, `databook:profile` and `databook:sha256`, are open until the group has
+  agreed on them. `push` in 2.0.1 and earlier sends a copy to the store as data.
 - **Changed:** `validate --header` also checks the header against the DataBook's own
   shapes for it. `--no-profiles` leaves those out as well.
 - **Fixed:** in the header's triples, a list where one value is expected gives a value

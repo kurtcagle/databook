@@ -57,6 +57,18 @@ says on stderr, without `W_OLDER_FORM` notes. A case with no
 or option that came later. With `"compare": "graph"`, compare the output as RDF and
 not as text. Nothing here needs a network or a server.
 
+## `header-fields.json`
+
+Shapes for header fields, and what they give for a header. Each case has one or more
+shapes graphs as lines of Turtle, added to the core shapes in that order, and then:
+
+| Key | Holds |
+|---|---|
+| `added` | the full path of each field that each graph adds |
+| `warnings` | what the graphs give to warn about |
+| `triples` | the triples of `header` for the subject `urn:d`, without the document's type. A value is its text or its IRI |
+| `undescribed` | what in `header` has no shape |
+
 ## `older-forms/` and `read-by-1.5.0.json`
 
 DataBooks written before the current form, and what 1.5.0 read from each. An
