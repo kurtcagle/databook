@@ -88,7 +88,7 @@ def run(file: str, options) -> None:
 
     if options.meta and doc_id:
         fields = fields_of(fm, live_shapes(book.blocks), copies=profile_copies(book.blocks), fetch=bool(options.fetch_profiles), warn=warn)
-        text = header_turtle(fm, file, fields, warn)
+        text = header_turtle(fm, file, fields, warn, context=True)
         if not options.graph:
             text += block_graph_triples(pushable_blocks(book), doc_id)
         graph = f"{doc_id}#meta"

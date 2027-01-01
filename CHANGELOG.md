@@ -4,6 +4,11 @@ All notable changes to the DataBook format specification and reference CLI are d
 
 ## [Unreleased]
 
+- **Added:** `push` also writes the triples that a header's own `@context` gives its fields,
+  beside the ones from the shapes. Nothing that it wrote before changes. Fields that the
+  context covers are no longer in `W_HEADER_NO_SHAPE`, and `W_HEADER_CONTEXT` says when a
+  context can't be used, such as one that is only an address.
+  [Header fields as RDF](docs/header-fields.md#a-context-in-the-header) has the rules.
 - **Added:** `push` says in one line what it sent and where, on stderr. `--quiet` leaves
   it out, and so do `--verbose` and `--dry-run`, which have a fuller account.
 - **Fixed:** `pull`, `sparql` and `describe` gave the label `turtle` to Turtle that only an

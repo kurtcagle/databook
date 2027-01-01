@@ -360,21 +360,31 @@ def header_turtle(
     path: str | None = None,
     fields: HeaderFields | None = None,
     warn: Callable[[str], None] = lambda message: None,
+    context: bool = False,
 ) -> str:
     """The header as Turtle, with the document's id or else its file as the subject.
 
     The fields are the core ones, unless others are given. ``warn`` is told of the
-    header fields that no shape describes."""
+    header fields that no shape describes. With ``context``, the header's own ``@context``
+    adds triples too: see :mod:`databook.header_context`."""
     fields = fields or core_fields()
     subject = frontmatter.get("id") or f"file://{encode_uri(path or 'unknown')}"
     facts, undescribed = fields.describe(frontmatter, str(subject))
+    more = ""
+    if context:
+        from .header_context import header_context
+
+        found = header_context(frontmatter, str(subject), fields)
+        more, undescribed = found.triples, found.left(undescribed)
+        for message in found.warnings:
+            warn(message)
     for message in undescribed_warning(undescribed):
         warn(message)
     lines = [f"@prefix databook: <{fields.namespace}> .", f"@prefix xsd:      <{XSD}> .", ""]
     for f in facts:
         predicate = "a" if f.predicate == RDF + "type" else f"<{f.predicate}>"
         lines.append(f"<{f.subject}> {predicate} {_term(f)} .")
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines) + "\n" + more
 
 
 def _term(fact: Fact) -> str:

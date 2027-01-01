@@ -48,6 +48,9 @@ the graph they were made from.
 
 `labels.json` has Turtle and TriG with the label and the `graph.rdf_version` that a
 result in it gets. `pushed.json` has the line that `push` ends with.
+`contexts.json` has headers with a `@context` of their own: the triples it adds to those
+that shapes give, as N-Triples whose blank nodes can have other names, the warnings, and
+the fields that neither a shape nor the context says anything about.
 
 `cases.json` is a list of commands to run in a copy of `commands/input/`, with the
 exit code, the output and any file each one writes. A dry run also has what it

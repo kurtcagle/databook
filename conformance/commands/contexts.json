@@ -1,0 +1,370 @@
+[
+  {
+    "name": "no context",
+    "header": {
+      "id": "https://example.org/d",
+      "confidence": "LOW"
+    },
+    "triples": "",
+    "warnings": [],
+    "left": [
+      "confidence"
+    ]
+  },
+  {
+    "name": "a field that only the context names",
+    "header": {
+      "@context": {
+        "ex": "https://example.org/ns#",
+        "id": "@id",
+        "confidence": "ex:confidence"
+      },
+      "id": "https://example.org/d",
+      "title": "T",
+      "confidence": "LOW"
+    },
+    "triples": "<https://example.org/d> <https://example.org/ns#confidence> \"LOW\" .\n",
+    "warnings": [],
+    "left": []
+  },
+  {
+    "name": "a field that neither names",
+    "header": {
+      "@context": {
+        "ex": "https://example.org/ns#",
+        "id": "@id",
+        "confidence": "ex:confidence"
+      },
+      "id": "https://example.org/d",
+      "confidence": "LOW",
+      "mood": "calm"
+    },
+    "triples": "<https://example.org/d> <https://example.org/ns#confidence> \"LOW\" .\n",
+    "warnings": [],
+    "left": [
+      "mood"
+    ]
+  },
+  {
+    "name": "a field that a shape and the context give different predicates",
+    "header": {
+      "@context": {
+        "ex": "https://example.org/ns#",
+        "id": "@id",
+        "confidence": "ex:confidence",
+        "title": "http://purl.org/dc/terms/title"
+      },
+      "id": "https://example.org/d",
+      "title": "T"
+    },
+    "triples": "<https://example.org/d> <http://purl.org/dc/terms/title> \"T\" .\n",
+    "warnings": [],
+    "left": []
+  },
+  {
+    "name": "a field that both give the same predicate",
+    "header": {
+      "@context": {
+        "ex": "https://example.org/ns#",
+        "id": "@id",
+        "confidence": "ex:confidence",
+        "created": "https://w3id.org/databook/header#created",
+        "title": "https://w3id.org/databook/header#title"
+      },
+      "id": "https://example.org/d",
+      "title": "T",
+      "created": "2026-12-31"
+    },
+    "triples": "",
+    "warnings": [],
+    "left": []
+  },
+  {
+    "name": "another field with the predicate of a shape",
+    "header": {
+      "@context": {
+        "ex": "https://example.org/ns#",
+        "id": "@id",
+        "confidence": "ex:confidence",
+        "name": "https://w3id.org/databook/header#title"
+      },
+      "id": "https://example.org/d",
+      "title": "T",
+      "name": "N"
+    },
+    "triples": "<https://example.org/d> <https://w3id.org/databook/header#title> \"N\" .\n",
+    "warnings": [],
+    "left": []
+  },
+  {
+    "name": "a mapping with a part that nothing names",
+    "header": {
+      "@context": {
+        "ex": "https://example.org/ns#",
+        "id": "@id",
+        "confidence": "ex:confidence",
+        "review": "ex:review",
+        "status": "ex:status"
+      },
+      "id": "https://example.org/d",
+      "review": {
+        "status": "open",
+        "odd": 1
+      }
+    },
+    "triples": "<https://example.org/d> <https://example.org/ns#review> _:b36ed479ca0f84276a4eb7f1d85976c2 .\n_:b36ed479ca0f84276a4eb7f1d85976c2 <https://example.org/ns#status> \"open\" .\n",
+    "warnings": [],
+    "left": [
+      "review.odd"
+    ]
+  },
+  {
+    "name": "a list of mappings",
+    "header": {
+      "@context": {
+        "ex": "https://example.org/ns#",
+        "id": "@id",
+        "confidence": "ex:confidence",
+        "audits": "ex:audit",
+        "by": {
+          "@id": "ex:by",
+          "@type": "@id"
+        }
+      },
+      "id": "https://example.org/d",
+      "audits": [
+        {
+          "by": "https://example.org/ns#a"
+        },
+        {
+          "by": "https://example.org/ns#b",
+          "odd": 2
+        }
+      ]
+    },
+    "triples": "<https://example.org/d> <https://example.org/ns#audit> _:a75bd436dbef0c8ac03f105be07f84d9 .\n<https://example.org/d> <https://example.org/ns#audit> _:fe035280a253db1c6df735eb83a28673 .\n_:a75bd436dbef0c8ac03f105be07f84d9 <https://example.org/ns#by> <https://example.org/ns#a> .\n_:fe035280a253db1c6df735eb83a28673 <https://example.org/ns#by> <https://example.org/ns#b> .\n",
+    "warnings": [],
+    "left": [
+      "audits.odd"
+    ]
+  },
+  {
+    "name": "a part of the core header",
+    "header": {
+      "@context": {
+        "ex": "https://example.org/ns#",
+        "id": "@id",
+        "confidence": "ex:confidence",
+        "process": "ex:process",
+        "cost": "ex:cost"
+      },
+      "id": "https://example.org/d",
+      "process": {
+        "transformer": "T",
+        "cost": 3,
+        "odd": 1
+      }
+    },
+    "triples": "<https://example.org/d> <https://example.org/ns#process> _:a3b0f91dba0fa5e7660090eaacd4c6aa .\n_:a3b0f91dba0fa5e7660090eaacd4c6aa <https://example.org/ns#cost> \"3\"^^<http://www.w3.org/2001/XMLSchema#integer> .\n",
+    "warnings": [],
+    "left": [
+      "process.odd"
+    ]
+  },
+  {
+    "name": "a context that does not name the id",
+    "header": {
+      "@context": {
+        "confidence": "https://example.org/ns#confidence"
+      },
+      "id": "https://example.org/d",
+      "confidence": "LOW"
+    },
+    "triples": "<https://example.org/d> <https://example.org/ns#confidence> \"LOW\" .\n",
+    "warnings": [],
+    "left": []
+  },
+  {
+    "name": "a default vocabulary",
+    "header": {
+      "@context": {
+        "@vocab": "https://example.org/ns#"
+      },
+      "id": "https://example.org/d",
+      "confidence": 0.5,
+      "draft": true
+    },
+    "triples": "<https://example.org/d> <https://example.org/ns#confidence> \"0.5\"^^<http://www.w3.org/2001/XMLSchema#double> .\n<https://example.org/d> <https://example.org/ns#draft> \"true\"^^<http://www.w3.org/2001/XMLSchema#boolean> .\n<https://example.org/d> <https://example.org/ns#id> \"https://example.org/d\" .\n",
+    "warnings": [],
+    "left": []
+  },
+  {
+    "name": "another subject",
+    "header": {
+      "@context": {
+        "confidence": "https://example.org/ns#confidence",
+        "iri": "@id"
+      },
+      "id": "https://example.org/d",
+      "iri": "https://example.org/d/other",
+      "confidence": "LOW"
+    },
+    "triples": "<https://example.org/d/other> <https://example.org/ns#confidence> \"LOW\" .\n",
+    "warnings": [],
+    "left": [
+      "iri"
+    ]
+  },
+  {
+    "name": "two subjects",
+    "header": {
+      "@context": {
+        "ex": "https://example.org/ns#",
+        "id": "@id",
+        "confidence": "ex:confidence",
+        "iri": "@id"
+      },
+      "id": "https://example.org/d",
+      "iri": "https://example.org/d/other",
+      "confidence": "LOW"
+    },
+    "triples": "",
+    "warnings": [
+      "W_HEADER_CONTEXT: the header's @context is not used, because it can't be read: @id is defined twice"
+    ],
+    "left": [
+      "iri",
+      "confidence"
+    ]
+  },
+  {
+    "name": "a class",
+    "header": {
+      "@context": {
+        "ex": "https://example.org/ns#",
+        "id": "@id",
+        "confidence": "ex:confidence",
+        "kind": "@type",
+        "Report": "ex:Report"
+      },
+      "id": "https://example.org/d",
+      "kind": "Report"
+    },
+    "triples": "<https://example.org/d> <http://www.w3.org/1999/02/22-rdf-syntax-ns#type> <https://example.org/ns#Report> .\n",
+    "warnings": [],
+    "left": []
+  },
+  {
+    "name": "a list of contexts",
+    "header": {
+      "@context": [
+        {
+          "ex": "https://example.org/ns#"
+        },
+        {
+          "confidence": "ex:confidence"
+        }
+      ],
+      "id": "https://example.org/d",
+      "confidence": "LOW"
+    },
+    "triples": "<https://example.org/d> <https://example.org/ns#confidence> \"LOW\" .\n",
+    "warnings": [],
+    "left": []
+  },
+  {
+    "name": "a remote context",
+    "header": {
+      "@context": "https://example.org/context.jsonld",
+      "id": "https://example.org/d",
+      "confidence": "LOW"
+    },
+    "triples": "",
+    "warnings": [
+      "W_HEADER_CONTEXT: the header's @context is not used, because it names another one, https://example.org/context.jsonld, and DataBook does not fetch it. Write the context out in the header"
+    ],
+    "left": [
+      "confidence"
+    ]
+  },
+  {
+    "name": "a remote context among others",
+    "header": {
+      "@context": [
+        {
+          "ex": "https://example.org/ns#",
+          "id": "@id",
+          "confidence": "ex:confidence"
+        },
+        "https://example.org/context.jsonld"
+      ],
+      "id": "https://example.org/d",
+      "confidence": "LOW"
+    },
+    "triples": "",
+    "warnings": [
+      "W_HEADER_CONTEXT: the header's @context is not used, because it names another one, https://example.org/context.jsonld, and DataBook does not fetch it. Write the context out in the header"
+    ],
+    "left": [
+      "confidence"
+    ]
+  },
+  {
+    "name": "an import",
+    "header": {
+      "@context": {
+        "ex": "https://example.org/ns#",
+        "id": "@id",
+        "confidence": "ex:confidence",
+        "@import": "https://example.org/context.jsonld"
+      },
+      "id": "https://example.org/d",
+      "confidence": "LOW"
+    },
+    "triples": "",
+    "warnings": [
+      "W_HEADER_CONTEXT: the header's @context is not used, because it names another one, https://example.org/context.jsonld, and DataBook does not fetch it. Write the context out in the header"
+    ],
+    "left": [
+      "confidence"
+    ]
+  },
+  {
+    "name": "a context that is not one",
+    "header": {
+      "@context": {
+        "confidence": 5
+      },
+      "id": "https://example.org/d",
+      "confidence": "LOW"
+    },
+    "triples": "",
+    "warnings": [
+      "W_HEADER_CONTEXT: the header's @context is not used, because it can't be read: Term definition value must be null, a string or a map"
+    ],
+    "left": [
+      "confidence"
+    ]
+  },
+  {
+    "name": "triples in another graph",
+    "header": {
+      "@context": {
+        "ex": "https://example.org/ns#",
+        "id": "@id",
+        "confidence": "ex:confidence"
+      },
+      "id": "https://example.org/d",
+      "@graph": [
+        {
+          "confidence": "LOW"
+        }
+      ]
+    },
+    "triples": "",
+    "warnings": [
+      "W_HEADER_CONTEXT: the header's @context is not used, because it puts triples in a graph of their own"
+    ],
+    "left": []
+  }
+]
