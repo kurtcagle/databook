@@ -4,6 +4,10 @@ All notable changes to the DataBook format specification and reference CLI are d
 
 ## [Unreleased]
 
+## [2.1.0] — 2026-12-31
+
+The [release notes](docs/releases/2.1.0.md) start with what changes for people on 2.0.1.
+
 - **Added:** header fields of your own as RDF. A property shape ties a field to a
   predicate, with its YAML path in `sh:codeIdentifier`. The shapes can come from a
   profile or from the DataBook's own `shacl` blocks, as well as the core ones.
@@ -29,8 +33,9 @@ All notable changes to the DataBook format specification and reference CLI are d
   The MCP server has the same in `show_header_fields`.
 - **Added:** `databook profile --include` puts a copy of a profile's shapes in the
   DataBook, with its address, version and checksum, and `--update` brings it up to date.
-  A copy is used in place of the profile, also without a network. It's a new
-  kind of block, so an earlier CLI's `push` would send it as data.
+  A copy is used in place of the profile, also without a network. Its two block
+  annotations, `databook:profile` and `databook:sha256`, are open until the group has
+  agreed on them. `push` in 2.0.1 and earlier sends a copy to the store as data.
 - **Changed:** `validate --header` also checks the header against the DataBook's own
   shapes for it. `--no-profiles` leaves those out as well.
 - **Fixed:** in the header's triples, a list where one value is expected gives a value

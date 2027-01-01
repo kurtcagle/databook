@@ -104,6 +104,10 @@ The profile stays the authority on its shapes. These rules follow from that:
 - **`--update` shows the lines that change and checks the header.** If the new shapes find something wrong that the old ones didn't, nothing is written unless you give `--force`. The same goes for a copy that was edited.
 - **No command writes to a profile's address.** To change a profile, change it where it's published. To try a change first, give the file with `--profile-file`.
 
+`push` in 2.0.1 and earlier doesn't know copies, and sends them to the store as data. So wait with `--include` in a DataBook that you share until the others have 2.1 or later.
+
+The two annotations, `databook:profile` and `databook:sha256`, are [open](../spec/SPEC.md#54-profiles-imports-and-shapes-situational) until the Holon Community Group has agreed on them, so they could still change.
+
 A copy has the shapes only. The prefixes that a profile registers for block annotations are in the profile, so without it nothing checks those.
 
 The checksum finds an accidental edit. It isn't a signature: whoever sends a DataBook can change a copy and its checksum together.
