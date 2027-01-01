@@ -31,7 +31,7 @@ Generated from [`contract/commands.yaml`](../../contract/commands.yaml), which e
 | Command | What it does | CLIs |
 | --- | --- | --- |
 | [`validate`](validate.md) | Run SHACL validation against RDF blocks in a DataBook, or its frontmatter header (--header) | Node.js, Python |
-| [`profile`](profile.md) | Show the shapes a header has to follow and whose they are, or keep a copy of its profiles' shapes in the DataBook (new in the next version) | Node.js, Python |
+| [`profile`](profile.md) | Show the shapes a header has to follow and whose they are, or keep a copy of its profiles' shapes in the DataBook (new in 2.1) | Node.js, Python |
 
 ## Talk to a triplestore
 

@@ -405,7 +405,7 @@ commands:
 
   profile:
     summary: Show the shapes a header has to follow and whose they are, or keep a copy of its profiles' shapes in the DataBook
-    since: the next version
+    since: '2.1'
     group: validate
     clis: [js, python]
     arguments: [<source>]

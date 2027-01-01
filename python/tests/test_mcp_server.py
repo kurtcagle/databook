@@ -249,7 +249,7 @@ def test_header_fields_as_rdf(ask):
     assert "W_HEADER_NO_SHAPE" in str(made["warnings"]) and "opinion" in str(made["warnings"])
     assert ask("validate_databook", text=text)["conforms"] is True
     report = ask("validate_databook", text=text.replace("status: approved", "status: maybe"))
-    assert report["conforms"] is False and "review.status" in report["report"]
+    assert report["conforms"] is False and "#review>" in report["report"] and '"status"' in report["report"]
     # The example tells an agent to check the review. That is its author's word, and not for a report.
     assert "sh:agentInstruction" in text and "agentInstruction" not in report["report"]
     assert report["warnings"][0].startswith("W_AGENT_INSTRUCTION") and "sh:description" in report["report"]
@@ -429,6 +429,9 @@ def test_the_header_fields_have_their_origin_and_a_senders_instructions_are_mark
     found = ask("show_header_fields", text=name.read_text("utf-8"), core=False)
     assert [f["key"] for f in found["fields"]] == ["weather", "site", "mood"]
     assert found["fields"][0]["origin"] == "https://example.org/profiles/field-notes"
+    plain = ask("show_header_fields", text=name.with_name("plain-names.databook.md").read_text("utf-8"), core=False)
+    assert [f["key"] for f in plain["fields"]][:3] == ["review", "audits", "process.cost"]
+    assert {"review.status", "audits.status", "review.reviewer.name"} <= {f["key"] for f in plain["fields"]}
     assert found["fields"][0]["agent_instruction"] == ["Leave it out when the notes don't say."]
     assert [s["copy"] for s in found["sources"]] == [None, "unchecked", None]
     assert len(found["warnings"]) == 1 and found["warnings"][0].startswith("W_AGENT_INSTRUCTION")

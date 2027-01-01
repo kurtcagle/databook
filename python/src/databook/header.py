@@ -64,9 +64,23 @@ class _Graph:
         return found
 
 
+#: More fields than this from one shapes graph are not meant. Shapes that lead to each other can name any number.
+MOST = 1000
+
+
+@dataclass
+class About:
+    """What a shape says about a field for people and agents. None of it affects validation."""
+
+    description: str | None = None
+    intent: list[str] = field(default_factory=list)
+    agent_instruction: list[str] = field(default_factory=list)
+
+
 @dataclass
 class HeaderField:
-    #: The YAML path, as ``sh:codeIdentifier`` has it: ``process.inputs[].role``.
+    #: The YAML path: ``process.inputs[].role``. Right after reading, what ``sh:codeIdentifier``
+    #: has: a path, or a plain name.
     key: str
     #: The predicate, or ``None`` when ``sh:path`` is not one predicate.
     path: str | None
@@ -76,6 +90,9 @@ class HeaderField:
     #: Whether the value is always an IRI, or is one when it looks like one.
     iri: bool
     either: bool
+    #: Whether it is a mapping that the shape allows more than once.
+    many: bool = False
+    about: About = field(default_factory=About)
 
 
 @dataclass
@@ -108,6 +125,10 @@ class HeaderFields:
     nodes: dict
     #: The class for each ``type``.
     types: dict[str, str]
+    #: The fields that each shape is for, by their bare path. An empty one is the whole header.
+    places: dict = field(default_factory=dict)
+    #: The fields that later shapes gave each shape by a plain name.
+    inside: dict = field(default_factory=dict)
 
     def extend(self, shapes: str, source: str = "the shapes") -> tuple[HeaderFields, list[str], list[str]]:
         """These fields and the ones that more shapes name, which were added, and what to warn about.
@@ -118,17 +139,48 @@ class HeaderFields:
         So shapes for a document's data are not taken for the header's, whatever their
         ``sh:codeIdentifier`` says. A field that is here already stays as it is.
 
+        A ``sh:codeIdentifier`` with a dot is a whole path. One without is a name in the
+        mapping that its node shape is for, so it gives a field in each place that leads to
+        that shape. A shape inside itself is not followed again, or the fields would never end.
+
         Raises SyntaxError if the shapes are not valid Turtle.
         """
-        _, more, inside = _read_shapes(_Graph(shapes))
+        _, more, own = _read_shapes(_Graph(shapes))
         nodes, fields, added, warnings = dict(self.nodes), list(self.fields), [], []
-        classes = {*self.types.values(), *(c for found in self.nodes.values() for c in found)}
+        places, inside = {n: list(found) for n, found in self.places.items()}, dict(self.inside)
         by_key = {_bare(f.key): f for f in fields}
-        queue = [n for n, found in more.items() if n in self.nodes or classes.intersection(found)]
-        for node in queue:
-            nodes.setdefault(node, more[node])
-            for item in inside[node]:
-                here = by_key.get(_bare(item.key))
+        headers = set(self.types.values())
+        queue: list[tuple] = []
+        done: set = set()
+        nowhere = []
+
+        def visit(shape, place: str | None, named: list[HeaderField]) -> None:
+            if place is not None and place not in places.setdefault(shape, []):
+                places[shape].append(place)
+            queue.append((shape, place, named))
+
+        for shape, classes in more.items():
+            alike = [n for n, found in self.nodes.items() if n == shape or not set(found).isdisjoint(classes)]
+            root = not headers.isdisjoint(classes)
+            if alike or root:
+                found = [""] * root + [place for n in alike for place in self.places.get(n, [])]
+                for place in dict.fromkeys(found or [None]):
+                    visit(shape, place, own[shape])
+        for shape, place, named in queue:
+            first, holder = shape not in done, f"{by_key[place].key}." if place else ""
+            done.add(shape)
+            if shape in more:
+                nodes.setdefault(shape, more[shape])
+            for item in named:
+                plain = "." not in item.key
+                if plain and place is None:
+                    nowhere.append((shape, item.key))
+                if place is None if plain else not first:
+                    continue
+                if plain:
+                    item = replace(item, key=holder + item.key)
+                key = _bare(item.key)
+                here = by_key.get(key)
                 if here:
                     if here.path != item.path:
                         warnings.append(
@@ -140,13 +192,35 @@ class HeaderFields:
                         f"W_HEADER_SHAPE_PATH: the header field {item.key} has an sh:path in {source} "
                         "that is not one predicate"
                     )
+                elif len(added) == MOST:
+                    warnings.append(
+                        f"W_HEADER_SHAPE_MANY: {source} would add more than {MOST} header fields, "
+                        "so the rest are left out"
+                    )
+                    queue.clear()
+                    break
                 else:
-                    by_key[_bare(item.key)] = item
+                    by_key[key] = item
                     fields.append(item)
                     added.append(item.key)
-                if item.node in more and item.node not in queue:
-                    queue.append(item.node)
-        return HeaderFields(self.namespace, fields, nodes, self.types), added, warnings
+                node = item.node
+                if node not in more and node not in self.nodes:
+                    continue
+                if key not in by_key:
+                    if node in more and all(node != n for n, *_ in queue):
+                        visit(node, None, own[node])
+                elif not any(not p or f"{key}.".startswith(f"{p}.") for p in places.get(node, [])):
+                    visit(node, key, self.inside.get(node, []) + own.get(node, []))
+        for shape in done:
+            inside[shape] = inside.get(shape, []) + [f for f in own.get(shape, []) if "." not in f.key]
+        for shape, name in nowhere:
+            if not places.get(shape):
+                warnings.append(
+                    f"W_HEADER_SHAPE_NAME: no usable header field leads to the shape with the plain name {name} in "
+                    f"{source}, so there is no telling where it belongs. Give the whole path, or lead to the "
+                    "shape with sh:node"
+                )
+        return HeaderFields(self.namespace, fields, nodes, self.types, places, inside), added, warnings
 
     def describe(self, header: dict, subject: str, taken: Container[str] = ()) -> tuple[list[Fact], list[str]]:
         """What a header says, one triple for each value, and the fields that hold something
@@ -156,14 +230,15 @@ class HeaderFields:
         undescribed: dict[str, None] = {}
 
         def walk(at: str, holder: dict, parent: str) -> None:
-            names = set()
+            names, holding = set(), _bare(parent)
             for item in self.fields:
-                rest = item.key.removeprefix(parent)
-                if not item.key.startswith(parent) or not rest or "." in rest:
+                path = _bare(item.key)
+                name = path.removeprefix(holding)
+                if not path.startswith(holding) or not name or "." in name:
                     continue
-                name, repeats = rest.removesuffix("[]"), rest.endswith("[]")
                 names.add(name)
                 value = holder.get(name)
+                repeats = item.key.endswith("[]") or (item.many and isinstance(value, list))
                 if item.key == "type":
                     continue
                 for index, one in enumerate(value if isinstance(value, list) else [value]):
@@ -212,7 +287,13 @@ def _read_shapes(graph: _Graph) -> tuple[list[HeaderField], dict, dict]:
             datatype,
             iri=kind == SH + "IRI" or (not kind and not datatype and graph.node(shape, SH + "class") is not None),
             either=kind == SH + "IRIOrLiteral" or graph.node(shape, SH + "or") is not None,
+            about=About(
+                graph.value(shape, SH + "description"),
+                *([o.value for o in graph.all(shape, SH + t)] for t in ("intent", "agentInstruction")),
+            ),
         )
+        once = found.key.endswith("[]") or graph.value(shape, SH + "maxCount") == "1"
+        found.many = found.node is not None and not once
         fields.append(found)
         by_shape.setdefault(shape, []).append(found)
     nodes: dict = {}
@@ -231,33 +312,16 @@ def core_fields() -> HeaderFields:
     graph = _Graph(shapes_text())
     fields, nodes, _ = _read_shapes(graph)
     namespace = graph.prefixes()["databook"]
-    return HeaderFields(
-        namespace, fields, nodes, {token.value: cls.value for cls, token in graph.pairs(namespace + "typeToken")}
-    )
+    types = {token.value: cls.value for cls, token in graph.pairs(namespace + "typeToken")}
+    places = {
+        n: [_bare(f.key) for f in fields if f.node == n] if set(found).isdisjoint(types.values()) else [""]
+        for n, found in nodes.items()
+    }
+    return HeaderFields(namespace, fields, nodes, types, places)
 
 
 def namespace() -> str:
     return core_fields().namespace
-
-
-@dataclass
-class About:
-    """What a shape says about a field for people and agents. None of it affects validation."""
-
-    description: str | None = None
-    intent: list[str] = field(default_factory=list)
-    agent_instruction: list[str] = field(default_factory=list)
-
-
-def annotations(shapes: str) -> dict[str, About]:
-    """What a shapes graph says about each header field, by its YAML path. A field that
-    several shapes are for has what the first one says."""
-    graph, found = _Graph(shapes), {}
-    for shape, key in graph.pairs(SH + "codeIdentifier"):
-        said = ([o.value for o in graph.all(shape, SH + t)] for t in ("description", "intent", "agentInstruction"))
-        description, intent, instruction = said
-        found.setdefault(key.value, About(next(iter(description), None), intent, instruction))
-    return found
 
 
 _TRUE = re.compile(r"true|yes|on|y|1", re.IGNORECASE)

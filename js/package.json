@@ -1,6 +1,6 @@
 {
   "name": "databook-rdf",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "Read, write, query, convert and store DataBooks: Markdown documents that carry RDF, SPARQL, SHACL and other data. A command line, and a library for Node.js and web pages",
   "author": "Kurt Cagle",
   "homepage": "https://github.com/kurtcagle/databook#readme",
