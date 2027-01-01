@@ -8,7 +8,7 @@ import re
 from .. import web, yamlio
 from ..blocks import BlockDocument, document_lines, match_line_endings, render_frontmatter, replace_block
 from ..config import default_named_graph, triplestore
-from ..convert import ConversionError, count
+from ..convert import ConversionError, block_label, count, rdf_version
 from ..graphs import annotated_graph, graphs_in_store, select
 from ..queries import LABELS, QUERY_ACCEPT, load_query, query_type, result_format
 from ..support import (
@@ -130,9 +130,8 @@ def _get_graphs(graphs: list[str], target, options) -> tuple[str, str]:
 
 def _replaced(file: str, block, text: str, kind: str, stats) -> str:
     raw = read_file(file)
-    lines = replace_block(
-        document_lines(raw), block, style=block_style(), label=LABELS.get(kind, kind), content=text.rstrip()
-    )
+    label = block_label(LABELS.get(kind, kind), text)
+    lines = replace_block(document_lines(raw), block, style=block_style(), label=label, content=text.rstrip())
     start = next(i for i, line in enumerate(lines) if line.strip() == "---")
     end = next(i for i in range(start + 1, len(lines)) if lines[i].strip() == "---")
     header = "\n".join(lines[start:end])  # only the header is searched, never a block
@@ -160,7 +159,7 @@ def _wrapped(file: str, book: BlockDocument, text: str, kind: str, stats, graphs
         "namespace": namespace_of(fm, f"{source}#"),
         "named_graph": f"{source}#pull-result",
         **counts,
-        "rdf_version": "1.1",
+        "rdf_version": rdf_version(kind, text),
     }
     return wrap_result(
         kind="pull-result",
@@ -215,7 +214,7 @@ def _recover(databook_id: str, target, options) -> None:
         body = web.check(answer, f"block graph {graph}").body
         name = block_id or re.sub(r"[^A-Za-z0-9_-]", "-", graph)
         meta = {} if graph.startswith(f"{databook_id}#") else {"graph": graph}
-        blocks.append((graph, render_block(id=name, label=kind, content=body.rstrip(), meta=meta)))
+        blocks.append((graph, render_block(id=name, label=block_label(kind, body), content=body.rstrip(), meta=meta)))
     if not blocks:
         raise CommandError("all block graphs returned 404 — DataBook may have been cleared", 5)
 

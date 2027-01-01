@@ -30,6 +30,8 @@ Pipeline stages are declared as RDF in a `manifest` or `processor-registry` fenc
 
 `--config` and `--set` write the output's header. `--config` names a YAML file with the keys to set, and `--set` sets one key, such as `--set title=Report` or `--set graph.named_graph=https://example.org/g`. `--set` wins where both have a key. The `process` stamp stays as `process` writes it.
 
+A tool can fail without giving an error code, as Jena does on Windows when `JENA_HOME` isn't set. So `process` checks that a Jena stage wrote SPARQL results or RDF. If it didn't, the run stops with `E_PROC_NO_RESULT` and what the tool said, and writes no output file.
+
 An output file that exists is replaced. Without `--force` there is a warning (`W_OUTPUT_REPLACED`). Without `-o`, the output's name is the source's with `-output` added.
 
 ## Running a document you did not write

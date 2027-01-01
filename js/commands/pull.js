@@ -18,7 +18,7 @@ import { tmpdir }                                         from 'os';
 import { join, basename, resolve }                        from 'path';
 import { loadDataBookFile, blockPayload, documentLines, matchLineEndings } from '../lib/parser.js';
 import { renderBlock, replaceBlock, fileIri }            from '../lib/writer.js';
-import { wrapResult }                                     from '../lib/wrap.js';
+import { labelFor, rdfVersion, wrapResult }               from '../lib/wrap.js';
 import { fetchDatabook }                                  from '../lib/fetchDatabook.js';
 import { getDefaultEndpoint, inferGspEndpoint, getDefaultNamedGraph } from '../lib/config.js';
 import { resolveAuth } from '../lib/auth.js';
@@ -247,7 +247,7 @@ function buildWrappedDataBook({ sourceFilePath, sourceFm, sparqlEndpoint, fragme
         namespace: sourceFm.graph?.namespace ?? sourceFm.domain ?? `${sourceId}#`,
         named_graph: `${sourceId}#pull-result`,
         ...(stats && { triple_count: stats.tripleCount, subjects: stats.subjectCount }),
-        rdf_version: '1.1',
+        rdf_version: rdfVersion(label, resultBody),
       },
     },
     inputs: [{
@@ -391,7 +391,7 @@ function replaceBlockInDataBook(db, targetBlock, newContent, outputType, newStat
   const rawContent = readFileSync(db.filePath, 'utf8');
 
   const updatedLines = replaceBlock(documentLines(rawContent), targetBlock, {
-    label:   fenceLabelForOutputType(outputType, targetBlock.info),
+    label:   labelFor(fenceLabelForOutputType(outputType, targetBlock.info), newContent),
     content: newContent.trimEnd(),
   });
 
@@ -533,7 +533,7 @@ LIMIT 1
     checkResponse(r, `block graph ${graphIri}`);
     if (verbose) log(`[pull]   Status: ${r.status}  (${r.body.split('\n').length} lines)`);
 
-    blocks.push({ blockId, content: r.body.trimEnd(), label: fenceLabel, graphIri });
+    blocks.push({ blockId, content: r.body.trimEnd(), label: labelFor(fenceLabel, r.body), graphIri });
   }
 
   if (blocks.length === 0) {

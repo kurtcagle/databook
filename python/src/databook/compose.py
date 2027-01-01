@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 
 from . import yamlio
 from .blocks import render_frontmatter
-from .convert import ConversionError, count, uses_rdf_12
+from .convert import ConversionError, count, has_triple_terms
 from .support import log, render_block, warn
 from .yamlio import js_str
 
@@ -50,7 +50,7 @@ def graph_summary(blocks: list[NewBlock], *, quiet=False, verbose=False) -> dict
             continue
         try:
             b.counts = count(b.content, b.label)
-            newer = newer or uses_rdf_12(b.content, b.label)
+            newer = newer or has_triple_terms(b.content, b.label)
             if verbose:
                 log(f"[create]   {b.id}: {b.counts[0]} triples, {b.counts[1]} subjects")
         except ConversionError as exc:

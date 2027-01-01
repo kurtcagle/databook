@@ -4,9 +4,19 @@
 
 import crypto from 'crypto';
 import yaml from 'js-yaml';
+import { usesRdf12 } from './rdf12.js';
 import { renderBlock, renderFrontmatter } from './writer.js';
 
 export const AGENT = { name: 'databook-cli', iri: 'https://w3id.org/databook/cli', role: 'transformer' };
+
+/** The label for a block with this content: `turtle12` for Turtle that an RDF 1.1 reader can't read. */
+export const labelFor = (label, content) => (label === 'turtle' && usesRdf12(content) ? 'turtle12' : label);
+
+/** What to put in `graph.rdf_version` for it. */
+export const rdfVersion = (label, content) => {
+  const type = { turtle: 'text/turtle', turtle12: 'text/turtle', trig: 'application/trig' }[label];
+  return type && usesRdf12(content, type) ? '1.2' : '1.1';
+};
 
 /**
  * A DataBook with one block, and a header that says where it came from. The
@@ -49,6 +59,6 @@ export function wrapResult({ kind, title, command, sourceFm, inputs, heading, te
   return [
     renderFrontmatter(yaml.dump(header, { lineWidth: -1, quotingType: '"', noRefs: true })),
     '', `## ${heading}`, '', ...text, '',
-    renderBlock({ ...block, content: block.content.trimEnd() }), '',
+    renderBlock({ ...block, label: labelFor(block.label, block.content), content: block.content.trimEnd() }), '',
   ].join('\n');
 }

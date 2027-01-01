@@ -1,0 +1,78 @@
+[
+  {
+    "name": "several graphs",
+    "address": "http://localhost:3030/ds/data",
+    "graphs": [
+      "https://example.org/x#a",
+      "https://example.org/x#b"
+    ],
+    "updates": 0,
+    "header": "https://example.org/x#meta",
+    "line": "pushed to http://localhost:3030/ds/data: 2 blocks in 2 graphs, the header in https://example.org/x#meta"
+  },
+  {
+    "name": "one block",
+    "address": "http://localhost:3030/ds/data",
+    "graphs": [
+      "https://example.org/x#a"
+    ],
+    "updates": 0,
+    "header": "https://example.org/x#meta",
+    "line": "pushed to http://localhost:3030/ds/data: 1 block in https://example.org/x#a, the header in https://example.org/x#meta"
+  },
+  {
+    "name": "blocks that share a graph",
+    "address": "http://localhost:3030/ds/data",
+    "graphs": [
+      "https://example.org/x",
+      "https://example.org/x"
+    ],
+    "updates": 0,
+    "header": null,
+    "line": "pushed to http://localhost:3030/ds/data: 2 blocks in https://example.org/x"
+  },
+  {
+    "name": "the default graph",
+    "address": "http://localhost:3030/ds/data",
+    "graphs": [
+      null
+    ],
+    "updates": 0,
+    "header": null,
+    "line": "pushed to http://localhost:3030/ds/data: 1 block in the default graph"
+  },
+  {
+    "name": "an update too",
+    "address": "http://localhost:3030/ds/data",
+    "graphs": [
+      "https://example.org/x#a"
+    ],
+    "updates": 1,
+    "header": null,
+    "line": "pushed to http://localhost:3030/ds/data: 1 block in https://example.org/x#a, 1 update run"
+  },
+  {
+    "name": "only updates",
+    "address": "http://localhost:3030/ds/data",
+    "graphs": [],
+    "updates": 2,
+    "header": null,
+    "line": "pushed to http://localhost:3030/ds/data: 2 updates run"
+  },
+  {
+    "name": "only the header",
+    "address": "http://localhost:3030/ds/data",
+    "graphs": [],
+    "updates": 0,
+    "header": "https://example.org/x#meta",
+    "line": "pushed to http://localhost:3030/ds/data: the header in https://example.org/x#meta"
+  },
+  {
+    "name": "nothing",
+    "address": "http://localhost:3030/ds/data",
+    "graphs": [],
+    "updates": 0,
+    "header": null,
+    "line": "nothing was pushed: there is no RDF block to send"
+  }
+]

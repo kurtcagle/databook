@@ -15,6 +15,7 @@ from ..graphs import (
     graph_for_block,
     graph_for_index,
     pushable_blocks,
+    pushed_line,
 )
 from ..header import fields_of, header_turtle, profile_copies
 from ..support import CommandError, Stop, check_iri, find_block, load_blocks, log, now_seconds, plural, warn
@@ -52,6 +53,8 @@ def run(file: str, options) -> None:
 
     pushed = failed = 0
     replaced = set()  # graphs this push has already written
+    sent = []  # the graph of each block that arrived
+    sent_meta = None
     for block, graph in zip(blocks, graphs):
         is_update = block.label == "sparql-update"
         type_ = TYPES.get(block.label, "text/turtle")
@@ -75,6 +78,7 @@ def run(file: str, options) -> None:
             pushed += 1
             if not is_update:
                 replaced.add(graph)
+                sent.append(graph)
         except CommandError as exc:
             if exc.code == 4:
                 raise
@@ -93,6 +97,7 @@ def run(file: str, options) -> None:
         if not options.dry_run:
             try:
                 answer = web.check(web.graph_store(target, method, graph, body=text), "meta graph")
+                sent_meta = graph
                 if verbose:
                     log(f"[push]       Status: {answer.status}")
             except CommandError as exc:
@@ -109,6 +114,8 @@ def run(file: str, options) -> None:
     if verbose:
         meta = "  (1 meta graph)" if options.meta and doc_id else ""
         log(f"[push] {plural(pushed, 'block')} pushed, {len(skipped)} skipped, {failed} failed{meta}")
+    elif not options.quiet and (pushed or not failed):
+        log(pushed_line(target.gsp, sent, pushed - len(sent), sent_meta))
     if failed:
         raise Stop(1 if pushed else reason)
 

@@ -6,6 +6,7 @@ import secrets
 
 from . import yamlio
 from .blocks import render_frontmatter
+from .convert import block_label
 from .support import now_seconds, render_block, today
 
 AGENT = {"name": "databook-cli", "iri": "https://w3id.org/databook/cli", "role": "transformer"}
@@ -57,7 +58,9 @@ def wrap_result(
             "agent": AGENT,
         },
     }
-    block = render_block(id=block_id, label=label, content=content.rstrip(), meta=meta, directives=directives)
+    block = render_block(
+        id=block_id, label=block_label(label, content), content=content.rstrip(), meta=meta, directives=directives
+    )
     body = [f"## {heading}", "", *text, "", block, ""]
     return "\n".join([render_frontmatter(yamlio.dump(header, width=1000, quote='"')), "", *body])
 

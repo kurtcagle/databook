@@ -32,6 +32,14 @@ If the document has no `id`, there is no `#meta` graph and no index record. A fa
 
 **SPARQL Update blocks** are sent to the update endpoint rather than via GSP, and do not receive a named graph assignment. They do count as blocks for the "single block" rules above.
 
+**What it says:** when it's done, `push` writes one line to stderr, and nothing to stdout:
+
+```
+pushed to http://localhost:3030/ds/data: 2 blocks in 2 graphs, the header in https://example.org/databooks/people-v1#meta
+```
+
+A graph is named there if it's the only one. `--verbose` lists them all. A SPARQL query with no `GRAPH` or `FROM` doesn't look in named graphs unless the triplestore is set up to do that.
+
 **Index record:** when every block has been sent, `push` also records the DataBook in the dataset's index graph, `urn:{dataset}:databook:index#graph`, which [`list`](list.md) reads. The record names a graph only if this push wrote it.
 
 ## Options
@@ -52,6 +60,7 @@ If the document has no `id`, there is no `#meta` graph and no index record. A fa
 | `-a, --auth <credential>` | Auth credential (Basic/Bearer or bare base64) |
 | `--dry-run` | Print requests without sending them |
 | `-v, --verbose` | Log per-block status |
+| `-q, --quiet` | Leave out the line that says what was pushed |
 <!-- /contract -->
 
 ## Exit codes

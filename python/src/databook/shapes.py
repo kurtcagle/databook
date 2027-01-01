@@ -91,10 +91,21 @@ def as_one_graph(blocks: list[Block]) -> str:
 # --- Engines ----------------------------------------------------------------------------------
 
 
-def jena_shacl() -> str | None:
-    """Jena's ``shacl`` command, from ``$JENA_HOME`` or the ``PATH``."""
+def jena_shacl(windows: bool = os.name == "nt") -> str | None:
+    """Jena's ``shacl`` command, from ``$JENA_HOME`` or the ``PATH``. Jena has its scripts
+    for Windows in a folder of their own."""
     home = os.environ.get("JENA_HOME")
-    return (shutil.which(Path(home, "bin", "shacl")) if home else None) or shutil.which("shacl")
+    script = Path(home or "", *(("bat", "shacl.bat") if windows else ("bin", "shacl")))
+    return (shutil.which(script) if home else None) or shutil.which("shacl")
+
+
+def _jena_environment(engine: str) -> dict[str, str]:
+    """The environment for Jena. Its ``.bat`` files need ``JENA_HOME``; the other scripts work it out."""
+    folder = Path(engine).parent
+    known = os.environ.get("JENA_HOME") or os.environ.get("JENAROOT")
+    if not known and folder.name.lower() == "bat" and (folder.parent / "lib").is_dir():
+        return {**os.environ, "JENA_HOME": str(folder.parent)}
+    return dict(os.environ)
 
 
 def check(data: str, shapes: str, format: str = "turtle", engine: str | None = None) -> tuple[str, bool]:
@@ -104,6 +115,8 @@ def check(data: str, shapes: str, format: str = "turtle", engine: str | None = N
     report = _with_jena(engine, data, shapes) if engine else _with_pyshacl(data, shapes)
     try:
         quads, _ = read_rdf(report, "turtle")
+        if not any(q.object == ox.NamedNode(f"{header.SH}ValidationReport") for q in quads):
+            raise ConversionError("it has no sh:ValidationReport")
         violated = any(q.object == ox.NamedNode(f"{header.SH}Violation") for q in quads)
         if format == "json-ld":
             report = convert(report, "turtle", "json-ld").content + "\n"
@@ -120,6 +133,7 @@ def _with_jena(engine: str, data: str, shapes: str) -> str:
         done = subprocess.run(
             [engine, "validate", "--shapes", str(paths["shapes"]), "--data", str(paths["data"])],
             capture_output=True,
+            env=_jena_environment(engine),
             encoding="utf-8",
             errors="replace",
         )

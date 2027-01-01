@@ -6,6 +6,7 @@ import re
 
 from .. import web
 from ..config import triplestore
+from ..convert import rdf_version
 from ..support import CommandError, check_iri, file_iri, load_blocks, log, today, write_output
 from ..wrap import header_text, namespace_of, wrap_result
 
@@ -50,7 +51,7 @@ def run(file: str | None, options) -> None:
                 "graph": {
                     "namespace": namespace_of(header, "{id}#"),
                     "named_graph": "{id}#describe-result",
-                    "rdf_version": "1.1",
+                    "rdf_version": rdf_version(options.format, text),
                 },
                 "describe": described,
             },

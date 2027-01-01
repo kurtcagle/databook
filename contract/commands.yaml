@@ -244,6 +244,8 @@ commands:
         description: Print requests without sending them
       - flags: -v, --verbose
         description: Log per-block status
+      - flags: -q, --quiet
+        description: Leave out the line that says what was pushed
     exit_codes:
       1: Some blocks could not be sent
       2: Usage error, or no block could be sent

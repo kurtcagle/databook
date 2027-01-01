@@ -9,7 +9,7 @@
  *   - DAG topological sort with build:dependsOn + build:order tiebreaking
  */
 
-import { existsSync, readFileSync, writeFileSync, mkdtempSync, accessSync } from 'fs';
+import { existsSync, readFileSync, writeFileSync, mkdtempSync } from 'fs';
 import { tmpdir } from 'os';
 import { join, dirname, resolve } from 'path';
 import { spawn } from 'child_process';
@@ -17,6 +17,8 @@ import { loadDataBookFile, fetchFragmentBlock, blockPayload, RDF_LABELS } from '
 import { renderBlock, renderFrontmatter } from '../lib/writer.js';
 import { getProcessor, loadProcessorsConfig } from '../lib/config.js';
 import { frontmatterToTurtle } from '../lib/reify.js';
+import { expectOutput, startOf } from '../lib/programs.js';
+import { labelFor } from '../lib/wrap.js';
 import { Parser as N3Parser, Store } from 'n3';
 import yaml from 'js-yaml';
 import { convert, resolveFormat } from '../lib/convert.js';
@@ -492,7 +494,7 @@ async function executeJenaSparql(stage, inputContent, query, config, tempDir, ve
 
   if (verbose) log(`[process]   Jena sparql: ${config.command} ${args.join(' ')}`);
 
-  return spawnCapture(config.command, args, config);
+  return spawnCapture(config.command, args, config, resultFmt === 'json' ? 'SPARQL results in JSON' : 'Turtle');
 }
 
 async function executeJenaShacl(stage, inputContent, shapes, config, tempDir, verbose) {
@@ -516,7 +518,7 @@ async function executeJenaShacl(stage, inputContent, shapes, config, tempDir, ve
 
   if (verbose) log(`[process]   Jena shacl: ${config.command} ${args.join(' ')}`);
 
-  return spawnCapture(config.command, args, config);
+  return spawnCapture(config.command, args, config, 'RDF in Turtle');
 }
 
 async function executeSaxon(stage, inputContent, payload, config, tempDir, verbose, mode, closed) {
@@ -563,7 +565,7 @@ async function executeSparqlAnything(stage, inputContent, query, config, tempDir
     const jvmFlags = (config.jvm_flags ?? '-Xmx4g').split(/\s+/).filter(Boolean);
     const args = [...jvmFlags, '-jar', config.jar, '-q', queryFile, '-f', 'Turtle'];
     if (verbose) log(`[process]   SPARQL Anything: java ${args.join(' ')}`);
-    return spawnCapture('java', args, {});
+    return spawnCapture('java', args, {}, ['CONSTRUCT', 'DESCRIBE'].includes(detectQueryTypeSimple(query)) ? 'Turtle' : undefined);
   }
 }
 
@@ -609,7 +611,7 @@ function assembleOutputDataBook(stages, stageOutputs, sourceDb, processFile, set
   for (const stage of stages) {
     const content = stageOutputs[stage.outputBlock];
     if (content != null) {
-      const label = stage.outputType ?? 'turtle';
+      const label = labelFor(stage.outputType ?? 'turtle', content);
       lines.push(`## ${stage.title ?? stage.outputBlock}`);
       lines.push('');
       lines.push(renderBlock({ id: stage.outputBlock, label, content: content.trim() }));
@@ -822,7 +824,8 @@ function resolveProcessorType(store, stageIri) {
 // runs through cmd.exe, which would act on these.
 const SHELL_SYNTAX = [';', '&', '|', '`', '$', '<', '>', '\n', '\r'];
 
-function spawnCapture(command, args, config) {
+/** Run a program. `kind` is what it should print, as expectOutput() names it. */
+function spawnCapture(command, args, config, kind) {
   return new Promise((resolve, reject) => {
     if (SHELL_SYNTAX.some(c => command.includes(c))) {
       reject(new Error(`E_INVALID_CMD: unsafe characters in command: ${command}`));
@@ -831,18 +834,8 @@ function spawnCapture(command, args, config) {
     const env = { ...process.env };
     if (config?.jvm_flags) env.JVM_ARGS = config.jvm_flags;
 
-    const isWindows = process.platform === 'win32';
-    let resolvedCmd = command;
-    if (isWindows && !command.match(/\.(bat|cmd|exe|com)$/i)) {
-      for (const ext of ['.bat', '.cmd', '.exe']) {
-        try { accessSync(command + ext); resolvedCmd = command + ext; break; } catch { /* try next */ }
-      }
-    }
-    const isBat = isWindows && resolvedCmd.match(/\.(bat|cmd)$/i);
-    const spawnCmd  = isBat ? 'cmd.exe' : resolvedCmd;
-    const spawnArgs = isBat ? ['/c', resolvedCmd, ...args] : args;
-
-    const child = spawn(spawnCmd, spawnArgs, { env });
+    const start = startOf(command, args, { env });
+    const child = spawn(start.file, start.args, { env, ...start.options });
     const stdout = [], stderr = [];
 
     child.stdout.on('data', d => stdout.push(d));
@@ -853,7 +846,8 @@ function spawnCapture(command, args, config) {
         const errText = Buffer.concat(stderr).toString();
         reject(new Error(`E_PROC_FAILED: ${command} exited ${code}\n${errText}`));
       } else {
-        resolve(Buffer.concat(stdout).toString());
+        const text = Buffer.concat(stdout).toString();
+        try { resolve(kind ? expectOutput(kind, text, command, Buffer.concat(stderr).toString()) : text); } catch (e) { reject(e); }
       }
     });
 

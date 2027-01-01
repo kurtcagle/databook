@@ -20,10 +20,10 @@ import { createRequire } from 'module';
 import { writeFileSync, readFileSync } from 'fs';
 import { join } from 'path';
 import { Parser as N3Parser, Writer as N3Writer, Store } from 'n3';
-import { spawnSync } from 'child_process';
 import yaml from 'js-yaml';
 import { getProcessor } from './config.js';
 import { declaredPrefixes } from './documents.js';
+import { expectOutput, runProgram } from './programs.js';
 
 const require = createRequire(import.meta.url);
 const jsonld  = require('jsonld');
@@ -286,21 +286,14 @@ async function rdfToXmlRdf(content, inputLabel, tempDir) {
   const inputFile = join(tempDir, `conv-input${inputExt}`);
   writeFileSync(inputFile, content, 'utf8');
 
-  const resolvedCmd = resolveWindowsCommand(config.command);
-  const isWindows   = process.platform === 'win32';
-  const isBat       = resolvedCmd.match(/\.(bat|cmd)$/i);
-
-  const args = [toJenaPath(inputFile), '--output=RDF/XML'];
-  const spawnCmd  = (isWindows && isBat) ? 'cmd.exe' : resolvedCmd;
-  const spawnArgs = (isWindows && isBat) ? ['/c', resolvedCmd, ...args] : args;
-
   const env = { ...process.env };
   if (config.jvm_flags) env.JVM_ARGS = config.jvm_flags;
 
-  const result = spawnSync(spawnCmd, spawnArgs, { env, encoding: 'utf8' });
+  const result = runProgram(config.command, [toJenaPath(inputFile), '--output=RDF/XML'], { env });
   if (result.status !== 0) {
-    throw new Error(`Jena riot failed:\n${result.stderr}`);
+    throw new Error(`Jena riot failed:\n${result.stderr ?? result.error?.message}`);
   }
+  expectOutput('RDF/XML', result.stdout, config.command, result.stderr);
 
   return {
     content: result.stdout,
@@ -565,16 +558,6 @@ function mdEscape(val) {
 
 function toJenaPath(p) {
   return p.replace(/\\/g, '/');
-}
-
-function resolveWindowsCommand(command) {
-  if (process.platform !== 'win32') return command;
-  if (command.match(/\.(bat|cmd|exe|com)$/i)) return command;
-  const { accessSync } = require('fs');
-  for (const ext of ['.bat', '.cmd', '.exe']) {
-    try { accessSync(command + ext); return command + ext; } catch { /* try next */ }
-  }
-  return command;
 }
 
 function looksLikeSparqlResults(content) {
