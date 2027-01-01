@@ -6,7 +6,7 @@ Each field of a DataBook's header can become a triple. A SHACL shape says which 
 
 | Command | What it does with the header |
 | --- | --- |
-| [`push`](commands/push.md) | Writes the fields in the `#meta` graph |
+| [`push`](commands/push.md) | Writes the fields in the `#meta` graph, and what the header's [own `@context`](#a-context-in-the-header) adds |
 | [`validate --header`](commands/validate.md) | Checks the fields against the shapes |
 | [`to-rdf --header`](commands/to-rdf.md) | Adds the fields to the description of the document |
 | [`profile`](commands/profile.md) | Shows the shapes and the fields, each with its origin, and keeps copies of a profile's shapes |
@@ -92,6 +92,29 @@ The header's `shapes` key isn't followed. It names the shapes that the data is e
 
 `databook profile FILE` shows all these shapes in this order, each part under a comment that names its origin.
 
+## A context in the header
+
+A header can have a JSON-LD `@context`, which gives its fields predicates without a shape. `push` writes those triples too, beside the ones from the shapes:
+
+```yaml
+"@context":
+  ex: https://example.org/ns#
+  id: "@id"
+  confidence: ex:confidence
+id: https://example.org/databooks/notes-v1
+title: Field notes
+confidence: MEDIUM
+```
+
+The `#meta` graph then has `databook:title` from the core shapes, and `ex:confidence` from the context. HolonBridge reads the same `@context` when a DataBook [lands](commands/land.md).
+
+- **A context only adds.** It changes no triple that a shape gives. If a shape and the context give a field different predicates, the field has both. If they give it the same one, the shape's triple is used, since it has the right datatype.
+- **The subject is the DataBook's `id`**, whether the context names `id` or not. If it has another key for `@id`, that one counts.
+- **A mapping gets a blank node**, unless the context gives it an id. A shape gives it an IRI and can check it, so for anything more than a few simple fields a shape is better.
+- **Nothing is fetched.** If the context is an address, or has one in it, `W_HEADER_CONTEXT` says that it isn't used. Write the context out in the header.
+
+`validate --header` and `to-rdf --header` go by the shapes only.
+
 ## Keep a copy of a profile's shapes
 
 A DataBook can hold a copy of the shapes of a profile it declares. It then works the same with no network, and it doesn't change when the profile does.
@@ -143,7 +166,8 @@ A warning never stops a command, apart from the ones in `profile --update` that 
 
 | Warning | What it means |
 | --- | --- |
-| `W_HEADER_NO_SHAPE` | No shape describes these fields, so they have no triples. They stay in the YAML |
+| `W_HEADER_NO_SHAPE` | No shape describes these fields, so they have no triples. They stay in the YAML. `push` leaves out the ones that the header's own `@context` describes |
+| `W_HEADER_CONTEXT` | From `push`: the header's own `@context` can't be used. The warning says why |
 | `W_HEADER_SHAPE_CLASH` | Two shapes give one field different predicates. The first stays |
 | `W_HEADER_SHAPE_PATH` | A field's `sh:path` isn't a single predicate, so the shape can't be used for it |
 | `W_HEADER_SHAPE_NAME` | A shape has a plain name, but no usable field leads to the shape. Give the whole path, or point to the shape with `sh:node` |

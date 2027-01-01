@@ -14,6 +14,8 @@ databook land <file> [options]
 
 `land` sends a DataBook to HolonBridge, which puts the triples of one block in a graph: the first `turtle`, `turtle12` or `json-ld` block that has content and is not marked `printed`, `hidden` or `reference`. To land another block, put it in a DataBook of its own. A `json-ld` block fails here in the current HolonBridge, so [`convert`](convert.md) it to Turtle first. HolonBridge checks that you may write there, and checks the data against the dataset's shapes before it lands anything. The receipt it returns is printed as JSON: the graph (`targetGraph`), how many triples were sent to it (`triplesWritten` of the `ingest` stage), what the check found (`validation`), and under `warnings` any RDF blocks that were left out. An older HolonBridge always gives 0 triples, and says nothing of the check or of the other blocks.
 
+If the header has an `@context` of its own, HolonBridge keeps the header as RDF in a graph apart from the data, and the receipt names it under `packet.headerGraph`. It has what the context says and the [fields that shapes describe](../header-fields.md), such as the process stamp. An older HolonBridge has only the first.
+
 [`push`](push.md) writes straight to a triplestore and checks neither.
 
 Without `--graph`, the graph is the one in the header's `graph.named_graph`. Data is merged with what the graph holds, unless `--replace` is given.

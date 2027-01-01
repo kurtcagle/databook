@@ -13,12 +13,14 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { changedLines } from '../commands/profile.js';
+import { headerContext } from '../lib/header-context.js';
 import { liveShapes, parseDataBook } from '../lib/parser.js';
 import { documentCopies, findUnregisteredPrefixes, headerFieldsOf, profileCopies, profileFrom, withCopy } from '../lib/profiles.js';
 import { pushableBlocks } from '../lib/pushed.js';
 import { shaclEngine } from '../lib/shacl.js';
 import { frontmatterToTurtle, getBundledShapesText } from '../lib/reify.js';
 import { fieldsModule, FIELDS_OUT } from '../scripts/generate-context.mjs';
+import { FENCE, TTL, databook, scratch, triplestore } from './helpers.mjs';
 
 const read = name => fs.readFileSync(new URL(`../../conformance/${name}`, import.meta.url), 'utf8');
 const INPUT = new URL('../../conformance/commands/input/', import.meta.url);
@@ -252,4 +254,40 @@ test('the lines that change are shown in order', () => {
   assert.deepEqual(changedLines('a\nb\nc\nd', 'a\nc\nx\nd\ne'), ['- b', '+ x', '+ e']);
   assert.deepEqual(changedLines('a', 'a'), []);
   assert.deepEqual(changedLines('a\nb', 'c'), ['- a', '- b', '+ c']);
+});
+
+// ─── A header's own @context ─────────────────────────────────────────────────
+
+// Blank nodes are named anew in each run, and no case depends on which is which.
+const plainLines = text => text.trim().split('\n').filter(Boolean).map(l => l.replace(/_:\w+/g, '_:b')).sort();
+
+for (const c of JSON.parse(read('commands/contexts.json'))) {
+  test(`what a header's own @context adds: ${c.name}`, () => {
+    const found = headerContext(c.header, c.header.id);
+    assert.deepEqual(plainLines(found.triples), plainLines(c.triples));
+    assert.deepEqual(found.warnings, c.warnings);
+    assert.deepEqual(found.left(HEADER_FIELDS.describe(c.header, c.header.id).undescribed), c.left);
+  });
+}
+
+test('push keeps both what the shapes and what the context of a header say', async () => {
+  const s = scratch();
+  s.write('x.databook.md', `---\n"@context":\n  ex: https://example.org/ns#\n  id: "@id"\n  confidence: ex:confidence\nid: https://example.org/x\ntype: databook\ntitle: T\nconfidence: LOW\nprocess:\n  transformer: Script\n---\n\n${FENCE}turtle\n${TTL}\n${FENCE}\n`);
+  const store = await triplestore();
+  const r = await databook(['push', 'x.databook.md', '-e', store.endpoint], { cwd: s.dir });
+  const rows = JSON.parse(store.store.query('SELECT ?p ?o { GRAPH <https://example.org/x#meta> { ?s ?p ?o } }', { results_format: 'json' })).results.bindings;
+  await store.close();
+  assert.equal(r.code, 0, r.stderr);
+  assert.doesNotMatch(r.stderr, /warn/);
+  const said = Object.fromEntries(rows.map(b => [b.p.value, b.o.value]));
+  assert.equal(said['https://example.org/ns#confidence'], 'LOW');
+  assert.equal(said[`${HEADER}title`], 'T');
+  assert.equal(said[`${HEADER}transformer`], 'Script');
+});
+
+test('a context can name a field by a shape of the DataBook\'s own, which then stays', async () => {
+  const fields = await headerFieldsOf({}, [`${PREFIXES}${mood('ex:mood')}`]);
+  const header = { '@context': { mood: 'https://example.org/ns#mood' }, id: 'https://example.org/x', mood: 'calm' };
+  assert.equal(headerContext(header, header.id, fields).triples, '');
+  assert.notEqual(headerContext(header, header.id).triples, '');
 });

@@ -97,16 +97,20 @@ function ttlValue({ iri, text, datatype }) {
  * @param {string|null} filePath    Fallback for id generation
  * @param {HeaderFields} [fields]   The core fields by default
  * @param {(warning: string) => void} [warn]  Told of the fields that no shape describes
+ * @param {typeof import('./header-context.js').headerContext} [readContext]
+ *        When given, the header's own `@context` adds triples too
  * @returns {string}
  */
-export function frontmatterToTurtle(frontmatter, filePath = null, fields = HEADER_FIELDS, warn = () => {}) {
+export function frontmatterToTurtle(frontmatter, filePath = null, fields = HEADER_FIELDS, warn = () => {}, readContext = null) {
   const subject = frontmatter.id ?? `file://${encodeURI(filePath ?? 'unknown')}`;
   const { facts, undescribed } = fields.describe(frontmatter, subject);
-  undescribedWarning(undescribed).forEach(warn);
+  const more = readContext?.(frontmatter, subject, fields);
+  more?.warnings.forEach(warn);
+  undescribedWarning(more ? more.left(undescribed) : undescribed).forEach(warn);
   return [
     `@prefix databook: <${fields.namespace}> .`,
     `@prefix xsd:      <${XSD}> .`,
     ``,
     ...facts.map(f => `<${f.subject}> ${f.predicate === RDF_TYPE ? 'a' : `<${f.predicate}>`} ${ttlValue(f.value)} .`),
-  ].join('\n') + '\n';
+  ].join('\n') + '\n' + (more?.triples ?? '');
 }
