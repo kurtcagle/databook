@@ -33,6 +33,7 @@ from databook.shapes import data_blocks
 
 BOOK = (Path(__file__).parents[2] / "conformance/commands/input/header.databook.md").read_text("utf-8")
 HEADER = "https://w3id.org/databook/header#"
+FIELDS = json.loads((Path(__file__).parents[2] / "conformance/header-fields.json").read_text("utf-8"))
 PREFIXES = f"""@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix databook: <{HEADER}> . @prefix ex: <https://example.org/ns#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 """
@@ -70,6 +71,34 @@ def test_the_first_shapes_to_name_a_field_keep_it():
         "W_HEADER_SHAPE_CLASH: two would give the header field mood the predicate https://example.org/ns#feeling"
     )
     assert not any(f.key == "mood" for f in core_fields().fields), "the core fields stay as they are"
+
+
+@pytest.mark.parametrize("case", FIELDS["cases"], ids=lambda case: case["name"])
+def test_header_fields(case):
+    prefixes = [f"@prefix {p}: <{iri}> ." for p, iri in FIELDS["prefixes"].items()]
+    fields, added, warnings = core_fields(), [], []
+    for lines in case["shapes"]:
+        fields, more, said = fields.extend("\n".join([*prefixes, *lines]))
+        added.append(more)
+        warnings += said
+    facts, undescribed = fields.describe(case["header"], "urn:d")
+    assert added == case["added"]
+    assert warnings == case["warnings"]
+    assert undescribed == case["undescribed"]
+    assert [[f.subject, f.predicate, f.value] for f in facts[1:]] == case["triples"]
+
+
+def test_shapes_that_lead_to_each_other_without_end_are_cut_off():
+    steps = "\n".join(
+        f"""ex:S{i} a sh:NodeShape ; sh:property [ sh:path ex:a ; sh:codeIdentifier "a" ; sh:node ex:S{i + 1} ] ,
+        [ sh:path ex:b ; sh:codeIdentifier "b" ; sh:node ex:S{i + 1} ] ."""
+        for i in range(40)
+    )
+    _, added, warnings = extended("ex:S0 sh:targetClass databook:DataBookHeader .\n" + steps)
+    assert len(added) == 1000
+    assert warnings == [
+        "W_HEADER_SHAPE_MANY: the shapes would add more than 1000 header fields, so the rest are left out"
+    ]
 
 
 def test_shapes_can_add_to_a_part_of_the_header_that_the_core_has():

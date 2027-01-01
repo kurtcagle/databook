@@ -1,0 +1,268 @@
+{
+  "prefixes": {"sh": "http://www.w3.org/ns/shacl#", "databook": "https://w3id.org/databook/header#", "ex": "https://example.org/ns#"},
+  "cases": [
+    {
+      "name": "a plain name is the field inside the mapping, and a path does the same",
+      "shapes": [
+        [
+          "ex:HeaderShape a sh:NodeShape ; sh:targetClass databook:DataBookHeader ;",
+          "  sh:property [ sh:codeIdentifier \"review\" ; sh:path ex:review ; sh:node ex:ReviewShape ; sh:maxCount 1 ] .",
+          "ex:ReviewShape a sh:NodeShape ; sh:targetClass ex:Review ;",
+          "  sh:property [ sh:codeIdentifier \"status\" ; sh:path ex:status ; sh:maxCount 1 ] ;",
+          "  sh:property [ sh:codeIdentifier \"review.score\" ; sh:path ex:score ; sh:maxCount 1 ] ."
+        ]
+      ],
+      "header": {"review": {"status": "approved", "score": 4}},
+      "added": [["review", "review.status", "review.score"]],
+      "warnings": [],
+      "undescribed": [],
+      "triples": [
+        ["urn:d", "https://example.org/ns#review", "urn:d#review"],
+        ["urn:d#review", "http://www.w3.org/1999/02/22-rdf-syntax-ns#type", "https://example.org/ns#Review"],
+        ["urn:d#review", "https://example.org/ns#status", "approved"],
+        ["urn:d#review", "https://example.org/ns#score", "4"]
+      ]
+    },
+    {
+      "name": "a plain name that the whole header has too is still the one inside",
+      "shapes": [
+        [
+          "ex:HeaderShape a sh:NodeShape ; sh:targetClass databook:DataBookHeader ;",
+          "  sh:property [ sh:codeIdentifier \"review\" ; sh:path ex:review ; sh:node ex:ReviewShape ; sh:maxCount 1 ] .",
+          "ex:ReviewShape a sh:NodeShape ;",
+          "  sh:property [ sh:codeIdentifier \"title\" ; sh:path ex:heading ; sh:maxCount 1 ] ;",
+          "  sh:property [ sh:codeIdentifier \"status\" ; sh:path ex:status ; sh:maxCount 1 ] ."
+        ]
+      ],
+      "header": {"title": "Notes", "status": "of the header, and not described", "review": {"title": "Good", "status": "approved"}},
+      "added": [["review", "review.title", "review.status"]],
+      "warnings": [],
+      "undescribed": ["status"],
+      "triples": [
+        ["urn:d", "https://w3id.org/databook/header#title", "Notes"],
+        ["urn:d", "https://example.org/ns#review", "urn:d#review"],
+        ["urn:d#review", "https://example.org/ns#heading", "Good"],
+        ["urn:d#review", "https://example.org/ns#status", "approved"]
+      ]
+    },
+    {
+      "name": "a shape that two fields lead to gives each of them its plain names, and a path only names its own",
+      "shapes": [
+        [
+          "ex:HeaderShape a sh:NodeShape ; sh:targetClass databook:DataBookHeader ;",
+          "  sh:property [ sh:codeIdentifier \"review\" ; sh:path ex:review ; sh:node ex:ReviewShape ; sh:maxCount 1 ] ;",
+          "  sh:property [ sh:codeIdentifier \"audit\" ; sh:path ex:audit ; sh:node ex:ReviewShape ; sh:maxCount 1 ] .",
+          "ex:ReviewShape a sh:NodeShape ;",
+          "  sh:property [ sh:codeIdentifier \"status\" ; sh:path ex:status ; sh:maxCount 1 ] ;",
+          "  sh:property [ sh:codeIdentifier \"review.score\" ; sh:path ex:score ; sh:maxCount 1 ] ."
+        ]
+      ],
+      "header": {"review": {"status": "approved", "score": 4}, "audit": {"status": "open", "score": 2}},
+      "added": [["review", "audit", "review.status", "review.score", "audit.status"]],
+      "warnings": [],
+      "undescribed": ["audit.score"],
+      "triples": [
+        ["urn:d", "https://example.org/ns#review", "urn:d#review"],
+        ["urn:d#review", "https://example.org/ns#status", "approved"],
+        ["urn:d#review", "https://example.org/ns#score", "4"],
+        ["urn:d", "https://example.org/ns#audit", "urn:d#audit"],
+        ["urn:d#audit", "https://example.org/ns#status", "open"]
+      ]
+    },
+    {
+      "name": "a shape that leads back to itself is followed once, and a path goes further",
+      "shapes": [
+        [
+          "ex:HeaderShape a sh:NodeShape ; sh:targetClass databook:DataBookHeader ;",
+          "  sh:property [ sh:codeIdentifier \"owner\" ; sh:path ex:owner ; sh:node ex:PersonShape ; sh:maxCount 1 ] .",
+          "ex:PersonShape a sh:NodeShape ;",
+          "  sh:property [ sh:codeIdentifier \"name\" ; sh:path ex:name ; sh:maxCount 1 ] ;",
+          "  sh:property [ sh:codeIdentifier \"manager\" ; sh:path ex:manager ; sh:node ex:PersonShape ; sh:maxCount 1 ] ;",
+          "  sh:property [ sh:codeIdentifier \"owner.manager.name\" ; sh:path ex:name ; sh:maxCount 1 ] ."
+        ]
+      ],
+      "header": {"owner": {"name": "Ann", "manager": {"name": "Bo", "manager": {"name": "Cy"}}}},
+      "added": [["owner", "owner.name", "owner.manager", "owner.manager.name"]],
+      "warnings": [],
+      "undescribed": ["owner.manager.manager"],
+      "triples": [
+        ["urn:d", "https://example.org/ns#owner", "urn:d#owner"],
+        ["urn:d#owner", "https://example.org/ns#name", "Ann"],
+        ["urn:d#owner", "https://example.org/ns#manager", "urn:d#owner-manager"],
+        ["urn:d#owner-manager", "https://example.org/ns#name", "Bo"]
+      ]
+    },
+    {
+      "name": "the shape of the whole header is not followed inside it",
+      "shapes": [
+        [
+          "ex:HeaderShape a sh:NodeShape ; sh:targetClass databook:DataBookHeader ;",
+          "  sh:property [ sh:codeIdentifier \"previous\" ; sh:path ex:previous ; sh:node ex:HeaderShape ; sh:maxCount 1 ] ;",
+          "  sh:property [ sh:codeIdentifier \"mood\" ; sh:path ex:mood ; sh:maxCount 1 ] ."
+        ]
+      ],
+      "header": {"mood": "calm", "previous": {"mood": "tense"}},
+      "added": [["previous", "mood"]],
+      "warnings": [],
+      "undescribed": ["previous.mood"],
+      "triples": [
+        ["urn:d", "https://example.org/ns#previous", "urn:d#previous"],
+        ["urn:d#previous", "http://www.w3.org/1999/02/22-rdf-syntax-ns#type", "https://w3id.org/databook/header#DataBookHeader"],
+        ["urn:d", "https://example.org/ns#mood", "calm"]
+      ]
+    },
+    {
+      "name": "a list of mappings is numbered from 0 with [] and without, if the shape allows several",
+      "shapes": [
+        [
+          "ex:HeaderShape a sh:NodeShape ; sh:targetClass databook:DataBookHeader ;",
+          "  sh:property [ sh:codeIdentifier \"steps\" ; sh:path ex:step ; sh:node ex:StepShape ] ;",
+          "  sh:property [ sh:codeIdentifier \"checks[]\" ; sh:path ex:check ; sh:node ex:StepShape ] ;",
+          "  sh:property [ sh:codeIdentifier \"last\" ; sh:path ex:last ; sh:node ex:StepShape ; sh:maxCount 1 ] .",
+          "ex:StepShape a sh:NodeShape ;",
+          "  sh:property [ sh:codeIdentifier \"name\" ; sh:path ex:name ; sh:maxCount 1 ] ;",
+          "  sh:property [ sh:codeIdentifier \"tags\" ; sh:path ex:tag ] ."
+        ]
+      ],
+      "header": {"steps": [{"name": "one", "tags": ["a", "b"]}, {"name": "two"}], "checks": [{"name": "three"}], "last": {"name": "four"}},
+      "added": [["steps", "checks[]", "last", "steps.name", "steps.tags", "checks[].name", "checks[].tags", "last.name", "last.tags"]],
+      "warnings": [],
+      "undescribed": [],
+      "triples": [
+        ["urn:d", "https://example.org/ns#step", "urn:d#steps-0"],
+        ["urn:d#steps-0", "https://example.org/ns#name", "one"],
+        ["urn:d#steps-0", "https://example.org/ns#tag", "a"],
+        ["urn:d#steps-0", "https://example.org/ns#tag", "b"],
+        ["urn:d", "https://example.org/ns#step", "urn:d#steps-1"],
+        ["urn:d#steps-1", "https://example.org/ns#name", "two"],
+        ["urn:d", "https://example.org/ns#check", "urn:d#checks-0"],
+        ["urn:d#checks-0", "https://example.org/ns#name", "three"],
+        ["urn:d", "https://example.org/ns#last", "urn:d#last"],
+        ["urn:d#last", "https://example.org/ns#name", "four"]
+      ]
+    },
+    {
+      "name": "a shape for a part of the core header gives that part its plain names",
+      "shapes": [
+        [
+          "ex:CostShape a sh:NodeShape ; sh:targetClass databook:ProcessStamp ;",
+          "  sh:property [ sh:codeIdentifier \"cost\" ; sh:path ex:cost ; sh:maxCount 1 ] .",
+          "ex:SizeShape a sh:NodeShape ; sh:targetClass databook:ProcessInput ;",
+          "  sh:property [ sh:codeIdentifier \"size\" ; sh:path ex:size ; sh:maxCount 1 ] ."
+        ]
+      ],
+      "header": {"cost": 1, "process": {"cost": 2, "inputs": [{"size": 3}]}},
+      "added": [["process.cost", "process.inputs[].size"]],
+      "warnings": [],
+      "undescribed": ["cost"],
+      "triples": [
+        ["urn:d", "https://w3id.org/databook/header#process", "urn:d#process"],
+        ["urn:d#process", "http://www.w3.org/1999/02/22-rdf-syntax-ns#type", "https://w3id.org/databook/header#ProcessStamp"],
+        ["urn:d#process", "https://w3id.org/databook/header#input", "urn:d#process-inputs-0"],
+        ["urn:d#process-inputs-0", "http://www.w3.org/1999/02/22-rdf-syntax-ns#type", "https://w3id.org/databook/header#ProcessInput"],
+        ["urn:d#process-inputs-0", "https://example.org/ns#size", "3"],
+        ["urn:d#process", "https://example.org/ns#cost", "2"]
+      ]
+    },
+    {
+      "name": "a shape for the header and a part of it gives both the plain name",
+      "shapes": [
+        [
+          "ex:CostShape a sh:NodeShape ; sh:targetClass databook:DataBookHeader ; sh:targetClass databook:ProcessStamp ;",
+          "  sh:property [ sh:codeIdentifier \"cost\" ; sh:path ex:cost ; sh:maxCount 1 ] ."
+        ]
+      ],
+      "header": {"cost": 1, "process": {"cost": 2}},
+      "added": [["cost", "process.cost"]],
+      "warnings": [],
+      "undescribed": [],
+      "triples": [
+        ["urn:d", "https://w3id.org/databook/header#process", "urn:d#process"],
+        ["urn:d#process", "http://www.w3.org/1999/02/22-rdf-syntax-ns#type", "https://w3id.org/databook/header#ProcessStamp"],
+        ["urn:d#process", "https://example.org/ns#cost", "2"],
+        ["urn:d", "https://example.org/ns#cost", "1"]
+      ]
+    },
+    {
+      "name": "a plain name that a part of the core header has already stays as it is",
+      "shapes": [
+        [
+          "ex:NoteShape a sh:NodeShape ; sh:targetClass databook:ProcessStamp ;",
+          "  sh:property [ sh:codeIdentifier \"note\" ; sh:path ex:note ; sh:maxCount 1 ] ."
+        ]
+      ],
+      "header": {"process": {"note": "By hand"}},
+      "added": [[]],
+      "warnings": ["W_HEADER_SHAPE_CLASH: the shapes would give the header field process.note the predicate https://example.org/ns#note, but it has https://w3id.org/databook/header#note already, which stays"],
+      "undescribed": [],
+      "triples": [
+        ["urn:d", "https://w3id.org/databook/header#process", "urn:d#process"],
+        ["urn:d#process", "http://www.w3.org/1999/02/22-rdf-syntax-ns#type", "https://w3id.org/databook/header#ProcessStamp"],
+        ["urn:d#process", "https://w3id.org/databook/header#note", "By hand"]
+      ]
+    },
+    {
+      "name": "a plain name that nothing usable leads to gives a warning",
+      "shapes": [
+        [
+          "ex:HeaderShape a sh:NodeShape ; sh:targetClass databook:DataBookHeader ;",
+          "  sh:property [ sh:codeIdentifier \"review\" ; sh:path ( ex:log ex:review ) ; sh:node ex:ReviewShape ; sh:maxCount 1 ] .",
+          "ex:ReviewShape a sh:NodeShape ;",
+          "  sh:property [ sh:codeIdentifier \"status\" ; sh:path ex:status ; sh:maxCount 1 ] ."
+        ]
+      ],
+      "header": {"review": {"status": "approved"}},
+      "added": [[]],
+      "warnings": ["W_HEADER_SHAPE_PATH: the header field review has an sh:path in the shapes that is not one predicate", "W_HEADER_SHAPE_NAME: no usable header field leads to the shape with the plain name status in the shapes, so there is no telling where it belongs. Give the whole path, or lead to the shape with sh:node"],
+      "undescribed": ["review"],
+      "triples": []
+    },
+    {
+      "name": "later shapes use the shapes of earlier ones, and add to them by their class",
+      "shapes": [
+        [
+          "ex:HeaderShape a sh:NodeShape ; sh:targetClass databook:DataBookHeader ;",
+          "  sh:property [ sh:codeIdentifier \"review\" ; sh:path ex:review ; sh:node ex:ReviewShape ; sh:maxCount 1 ] .",
+          "ex:ReviewShape a sh:NodeShape ; sh:targetClass ex:Review ;",
+          "  sh:property [ sh:codeIdentifier \"status\" ; sh:path ex:status ; sh:maxCount 1 ] ."
+        ],
+        [
+          "ex:AuditShape a sh:NodeShape ; sh:targetClass databook:DataBookHeader ;",
+          "  sh:property [ sh:codeIdentifier \"audit\" ; sh:path ex:audit ; sh:node ex:ReviewShape ; sh:maxCount 1 ] ."
+        ],
+        [
+          "ex:GradeShape a sh:NodeShape ; sh:targetClass ex:Review ;",
+          "  sh:property [ sh:codeIdentifier \"grade\" ; sh:path ex:grade ; sh:maxCount 1 ] ."
+        ]
+      ],
+      "header": {"review": {"status": "approved", "grade": "A"}, "audit": {"status": "open", "grade": "B"}},
+      "added": [["review", "review.status"], ["audit", "audit.status"], ["review.grade", "audit.grade"]],
+      "warnings": [],
+      "undescribed": [],
+      "triples": [
+        ["urn:d", "https://example.org/ns#review", "urn:d#review"],
+        ["urn:d#review", "http://www.w3.org/1999/02/22-rdf-syntax-ns#type", "https://example.org/ns#Review"],
+        ["urn:d#review", "https://example.org/ns#status", "approved"],
+        ["urn:d#review", "https://example.org/ns#grade", "A"],
+        ["urn:d", "https://example.org/ns#audit", "urn:d#audit"],
+        ["urn:d#audit", "http://www.w3.org/1999/02/22-rdf-syntax-ns#type", "https://example.org/ns#Review"],
+        ["urn:d#audit", "https://example.org/ns#status", "open"],
+        ["urn:d#audit", "https://example.org/ns#grade", "B"]
+      ]
+    },
+    {
+      "name": "the names in shapes for data are not for the header",
+      "shapes": [
+        [
+          "ex:ThingShape a sh:NodeShape ; sh:targetClass ex:Thing ;",
+          "  sh:property [ sh:codeIdentifier \"status\" ; sh:path ex:status ; sh:maxCount 1 ] ."
+        ]
+      ],
+      "header": {"status": "approved"},
+      "added": [[]],
+      "warnings": [],
+      "undescribed": ["status"],
+      "triples": []
+    }
+  ]
+}

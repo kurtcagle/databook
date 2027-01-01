@@ -82,7 +82,7 @@ export function fieldsModule() {
   const lines = values => values.map(v => `    ${v},\n`).join('');
   const entries = object => lines(Object.entries(object).map(([k, v]) => `${JSON.stringify(k)}: ${JSON.stringify(v)}`));
   return '// Made from schema/holon-databook-header.shacl.ttl by js/scripts/generate-context.mjs. Do not edit.\n'
-    + `export default {\n  fields: [\n${lines(fields.map(f => JSON.stringify(f)))}  ],\n  nodes: {\n${entries(nodes)}  },\n`
+    + `export default {\n  fields: [\n${lines(fields.map(({ about, ...f }) => JSON.stringify(f)))}  ],\n  nodes: {\n${entries(nodes)}  },\n`
     + `  prefixes: {\n${entries({ databook: prefixes.databook })}  },\n  types: {\n${entries(types)}  },\n};\n`;
 }
 

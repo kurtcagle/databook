@@ -19,12 +19,15 @@ const XSD  = 'http://www.w3.org/2001/XMLSchema#';
 
 /**
  * @typedef {object} HeaderField
- * @property {string} key             The YAML path, as sh:codeIdentifier has it
+ * @property {string} key             The YAML path. Right after reading, what sh:codeIdentifier has: a path, or a plain name
  * @property {string} [path]          The predicate. Left out when sh:path is not one predicate
  * @property {string} [node]          The shape of the mapping under the key, when it holds one
  * @property {string} [datatype]
  * @property {true} [iri]             The value is always an IRI
  * @property {true} [either]          The value is an IRI when it looks like one, and else text
+ * @property {true} [many]            A mapping that the shape allows more than once
+ * @property {{ description: string|null, intent: string[], agentInstruction: string[] }} [about]
+ *           What the shape says for people and agents. None of it affects validation
  */
 
 /**
@@ -63,6 +66,9 @@ export function readShapes(quads) {
       if (datatype) field.datatype = datatype;
       if (kind === `${SH}IRI` || (!kind && !datatype && one(at, `${SH}class`))) field.iri = true;
       if (kind === `${SH}IRIOrLiteral` || one(at, `${SH}or`)) field.either = true;
+      if (node && !key.value.endsWith('[]') && one(at, `${SH}maxCount`)?.value !== '1') field.many = true;
+      const [description, intent, agentInstruction] = ['description', 'intent', 'agentInstruction'].map(k => all(at, SH + k).map(o => o.value));
+      field.about = { description: description[0] ?? null, intent, agentInstruction };
       fields.push(field);
       byShape.set(at, [...(byShape.get(at) ?? []), field]);
     }
@@ -76,34 +82,11 @@ export function readShapes(quads) {
   return { fields, nodes, inside, prefixes, types };
 }
 
-/**
- * What a shapes graph says about each header field for people and agents. None of it
- * affects validation. A field that several shapes are for has what the first one says.
- *
- * @param {Iterable} quads  RDF/JS quads
- * @returns {Map<string, { description: string|null, intent: string[], agentInstruction: string[] }>}  By YAML path
- */
-export function readAnnotations(quads) {
-  const found = new Map(), keys = new Map();
-  for (const { subject, predicate, object } of quads) {
-    if (!predicate.value.startsWith(SH)) continue;
-    const at = `${subject.termType} ${subject.value}`, term = predicate.value.slice(SH.length);
-    if (term === 'codeIdentifier') keys.set(at, [...(keys.get(at) ?? []), object.value]);
-    if (!['description', 'intent', 'agentInstruction'].includes(term)) continue;
-    if (!found.has(at)) found.set(at, { description: [], intent: [], agentInstruction: [] });
-    found.get(at)[term].push(object.value);
-  }
-  const by = new Map();
-  for (const [at, names] of keys) {
-    const { description = [], intent = [], agentInstruction = [] } = found.get(at) ?? {};
-    for (const key of names) if (!by.has(key)) by.set(key, { description: description[0] ?? null, intent, agentInstruction });
-  }
-  return by;
-}
-
 const TRUE = /^(?:true|yes|on|y|1)$/i, FALSE = /^(?:false|no|off|n|0)$/i;
 const isMapping = v => v !== null && typeof v === 'object' && !Array.isArray(v) && !(v instanceof Date);
 const bare = key => key.replaceAll('[]', '');
+/** More fields than this from one shapes graph are not meant. Shapes that lead to each other can name any number. */
+const MOST = 1000;
 
 /** One value for a field, as `{ iri }` or `{ text, datatype }`. A null datatype is a plain string. */
 function valueOf(value, field) {
@@ -125,9 +108,18 @@ function valueOf(value, field) {
 
 /** Which header fields there are, and the predicate of each. */
 export class HeaderFields {
-  /** @param {ReturnType<typeof readShapes>} [shapes]  The core shapes by default */
-  constructor({ fields, nodes, prefixes, types } = CORE) {
-    Object.assign(this, { fields, nodes, types, namespace: prefixes.databook });
+  /**
+   * @param {ReturnType<typeof readShapes>} [shapes]  The core shapes by default. For `with`
+   *        there can also be `places`: the fields that each shape is for, '' for the whole header
+   */
+  constructor({ fields, nodes, prefixes, types, inside = {}, places } = CORE) {
+    Object.assign(this, { fields, nodes, types, inside, namespace: prefixes.databook });
+    this.places = places ?? {};
+    if (places) return;
+    const headers = new Set(Object.values(types));
+    for (const at of Object.keys(nodes)) {
+      this.places[at] = nodes[at].some(c => headers.has(c)) ? [''] : fields.filter(f => f.node === at).map(f => bare(f.key));
+    }
   }
 
   /**
@@ -139,6 +131,10 @@ export class HeaderFields {
    * shapes for a document's data are not taken for the header's, whatever their
    * sh:codeIdentifier says. A field that is here already stays as it is.
    *
+   * A sh:codeIdentifier with a dot is a whole path. One without is a name in the mapping
+   * that its node shape is for, so it gives a field in each place that leads to that shape.
+   * A shape inside itself is not followed again, or the fields would never end.
+   *
    * @param {Iterable} quads    RDF/JS quads
    * @param {string} [source]   What to call these shapes in a warning
    * @returns {{ fields: HeaderFields, added: string[], warnings: string[] }}
@@ -146,15 +142,29 @@ export class HeaderFields {
   with(quads, source = 'the shapes') {
     const more = readShapes(quads);
     const nodes = { ...this.nodes }, fields = [...this.fields], added = [], warnings = [];
-    const classes = new Set([...Object.values(this.types), ...Object.values(this.nodes).flat()]);
+    const inside = { ...this.inside }, places = { ...this.places }, nowhere = [], done = new Set(), queue = [];
     const byKey = new Map(fields.map(f => [bare(f.key), f]));
-    const queue = Object.keys(more.nodes)
-      .filter(at => at in this.nodes || more.nodes[at].some(c => classes.has(c)));
-    const seen = new Set(queue);
-    for (const at of queue) {
-      nodes[at] ??= more.nodes[at];
-      for (const field of more.inside[at]) {
-        const here = byKey.get(bare(field.key));
+    const visit = (at, place, list) => {
+      if (place !== null) places[at] = [...(places[at] ?? []), ...(places[at]?.includes(place) ? [] : [place])];
+      queue.push({ at, place, list });
+    };
+    const headers = new Set(Object.values(this.types));
+    for (const at of Object.keys(more.nodes)) {
+      const alike = Object.keys(this.nodes).filter(n => n === at || this.nodes[n].some(c => more.nodes[at].includes(c)));
+      const root = more.nodes[at].some(c => headers.has(c));
+      if (!alike.length && !root) continue;
+      const found = [...new Set([...(root ? [''] : []), ...alike.flatMap(n => this.places[n] ?? [])])];
+      for (const place of found.length ? found : [null]) visit(at, place, more.inside[at]);
+    }
+    for (const { at, place, list } of queue) {
+      const first = !done.has(at), holder = place ? `${byKey.get(place).key}.` : '';
+      done.add(at);
+      if (at in more.nodes) nodes[at] ??= more.nodes[at];
+      for (const named of list) {
+        const plain = !named.key.includes('.');
+        if (plain && place === null) nowhere.push([at, named.key]);
+        if (plain ? place === null : !first) continue;
+        const field = plain ? { ...named, key: holder + named.key } : named, here = byKey.get(bare(field.key));
         if (here) {
           if (here.path !== field.path) {
             warnings.push(`W_HEADER_SHAPE_CLASH: ${source} would give the header field ${field.key} the predicate `
@@ -162,18 +172,34 @@ export class HeaderFields {
           }
         } else if (!field.path) {
           warnings.push(`W_HEADER_SHAPE_PATH: the header field ${field.key} has an sh:path in ${source} that is not one predicate`);
+        } else if (added.length === MOST) {
+          warnings.push(`W_HEADER_SHAPE_MANY: ${source} would add more than ${MOST} header fields, so the rest are left out`);
+          queue.length = 0;
+          break;
         } else {
           byKey.set(bare(field.key), field);
           fields.push(field);
           added.push(field.key);
         }
-        if (field.node && field.node in more.nodes && !seen.has(field.node)) {
-          seen.add(field.node);
-          queue.push(field.node);
+        const { node } = field, key = bare(field.key);
+        if (!node || !(node in more.nodes || node in this.nodes)) continue;
+        if (!byKey.has(key)) {
+          if (node in more.nodes && !queue.some(q => q.at === node)) visit(node, null, more.inside[node]);
+          continue;
         }
+        if (places[node]?.some(p => !p || `${key}.`.startsWith(`${p}.`))) continue;
+        visit(node, key, [...(this.inside[node] ?? []), ...(more.inside[node] ?? [])]);
       }
     }
-    return { fields: new HeaderFields({ fields, nodes, types: this.types, prefixes: { databook: this.namespace } }), added, warnings };
+    for (const at of done) inside[at] = [...(inside[at] ?? []), ...(more.inside[at] ?? []).filter(f => !f.key.includes('.'))];
+    for (const [at, name] of nowhere) {
+      if (places[at]?.length) continue;
+      warnings.push(`W_HEADER_SHAPE_NAME: no usable header field leads to the shape with the plain name ${name} in ${source}, `
+        + 'so there is no telling where it belongs. Give the whole path, or lead to the shape with sh:node');
+    }
+    return {
+      fields: new HeaderFields({ fields, nodes, inside, places, types: this.types, prefixes: { databook: this.namespace } }), added, warnings,
+    };
   }
 
   /**
@@ -192,15 +218,16 @@ export class HeaderFields {
     add(subject, `${RDF}type`, { iri: known ? this.types[header.type] : `${this.namespace}DataBookHeader` }, 'type');
 
     const walk = (at, holder, parent) => {
-      const names = new Set();
+      const names = new Set(), holding = bare(parent);
       for (const field of this.fields) {
-        if (!field.key.startsWith(parent)) continue;
-        const rest = field.key.slice(parent.length);
-        if (!rest || rest.includes('.')) continue;
-        const repeats = rest.endsWith('[]'), name = rest.replace(/\[\]$/, '');
+        const path = bare(field.key);
+        if (!path.startsWith(holding)) continue;
+        const name = path.slice(holding.length);
+        if (!name || name.includes('.')) continue;
         names.add(name);
         if (field.key === 'type' || !Object.hasOwn(holder, name)) continue;
         const value = holder[name];
+        const repeats = field.key.endsWith('[]') || (field.many && Array.isArray(value));
         (Array.isArray(value) ? value : [value]).forEach((item, i) => {
           if (item === null || item === undefined || item === '') return;
           if (!field.node) {

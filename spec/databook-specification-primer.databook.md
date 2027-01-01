@@ -380,7 +380,7 @@ Core states where a profile may add things. Nowhere else is extensible.
 
 | Extension point | Core provides | A profile may |
 |---|---|---|
-| Frontmatter keys | §5, reserved names | Add keys under its own namespace or declared by its descriptor; tighten cardinality or enumerations of core keys — **implemented**: a property shape's `sh:codeIdentifier` ties a key to its `sh:path`, and `databook push`, `validate --header` and `to-rdf --header` map it like a core key (`docs/header-fields.md`). A core key keeps its predicate |
+| Frontmatter keys | §5, reserved names | Add keys under its own namespace or declared by its descriptor; tighten cardinality or enumerations of core keys — **implemented**: a property shape's `sh:codeIdentifier` ties a key to its `sh:path`, as a plain name in the shape of its mapping or as a whole path, and `databook push`, `validate --header` and `to-rdf --header` map it like a core key (`docs/header-fields.md`). A core key keeps its predicate |
 | Document types (`type`) | The three §6.1 values | Add a type, as a class `rdfs:subClassOf databook:DataBookHeader` with its own `databook:typeToken` (§16 item 8) — **implemented**: `lib/reify.js`'s type-to-class table is now read from the shapes file, no code change needed for a new token |
 | Block labels (§7) | The base vocabulary; unknown = display | Register labels; a processor without the profile still displays them |
 | Directive keys (§8.3) | `mode` and its five fixed values; the six other keys | Add directive *keys*; may not add `mode` values |

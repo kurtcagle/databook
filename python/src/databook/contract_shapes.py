@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 import pyoxigraph as ox
 
 from .convert import ConversionError, read_rdf
-from .header import SH, HeaderField, Profile, _Graph, annotations, core_fields, shapes_text
+from .header import SH, HeaderField, Profile, _Graph, core_fields, shapes_text
 
 READ_FROM = {"bundled": "package", "network": "address", "file": "file", "copy": "copy"}
 
@@ -75,7 +75,7 @@ def contract_of(profiles: list[Profile], own: list[tuple[str | None, str | None,
     core, fields = shapes_text(), core_fields()
     version = next(o.value for _, o in _Graph(core).pairs("http://www.w3.org/2002/07/owl#versionInfo"))
     found = Contract([Source("core", fields.namespace, "DataBook header", version, "package", text=core)])
-    found.fields = _describe(fields.fields, "core", core)
+    found.fields = _describe(fields.fields, "core")
 
     def extend(text: str, origin: str, name: str) -> list[str] | None:
         nonlocal fields
@@ -84,7 +84,7 @@ def contract_of(profiles: list[Profile], own: list[tuple[str | None, str | None,
         except SyntaxError:
             return None
         found.warnings += more
-        found.fields += _describe([f for f in fields.fields if f.key in added], origin, text)
+        found.fields += _describe([f for f in fields.fields if f.key in added], origin)
         return added
 
     for p in profiles:
@@ -106,8 +106,7 @@ def contract_of(profiles: list[Profile], own: list[tuple[str | None, str | None,
     return found
 
 
-def _describe(fields: list[HeaderField], origin: str, shapes: str) -> list[dict]:
-    about = annotations(shapes)
+def _describe(fields: list[HeaderField], origin: str) -> list[dict]:
     return [
         {
             "key": f.key,
@@ -115,7 +114,7 @@ def _describe(fields: list[HeaderField], origin: str, shapes: str) -> list[dict]
             "kind": "mapping" if f.node is not None else "iri" if f.iri else "iri or text" if f.either else "text",
             "datatype": f.datatype,
             "origin": origin,
-            **vars(about[f.key]),
+            **vars(f.about),
         }
         for f in fields
     ]

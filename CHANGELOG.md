@@ -9,9 +9,12 @@ All notable changes to the DataBook format specification and reference CLI are d
 The [release notes](docs/releases/2.1.0.md) start with what changes for people on 2.0.1.
 
 - **Added:** header fields of your own as RDF. A property shape ties a field to a
-  predicate, with its YAML path in `sh:codeIdentifier`. The shapes can come from a
+  predicate, with its name in `sh:codeIdentifier`. The shapes can come from a
   profile or from the DataBook's own `shacl` blocks, as well as the core ones.
   `push`, `validate --header` and `to-rdf --header` use them.
+  In a shape that `sh:node` leads to, a plain name such as `status` is the field
+  inside that mapping, as in the SHACL 1.2 draft. A whole path such as `review.status`
+  works too.
   [Header fields as RDF](docs/header-fields.md) has the rules, and
   `examples/header-fields.databook.md` is an example.
 - **Added:** `to-rdf --header` writes each header field as a triple. Without it, the
@@ -29,7 +32,8 @@ The [release notes](docs/releases/2.1.0.md) start with what changes for people o
 - **Added:** the MCP server leaves `sh:agentInstruction` out of a validation report, and
   says that it did. Those texts are from whoever wrote the shapes.
 - **Added:** `databook profile` shows the shapes that a header has to follow, each part
-  with its origin: the core, a profile or the DataBook itself. `-f json` lists the fields.
+  with its origin: the core, a profile or the DataBook itself. `-f json` lists the fields,
+  each by its whole path.
   The MCP server has the same in `show_header_fields`.
 - **Added:** `databook profile --include` puts a copy of a profile's shapes in the
   DataBook, with its address, version and checksum, and `--update` brings it up to date.

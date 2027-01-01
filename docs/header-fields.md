@@ -25,25 +25,26 @@ This shape says that the header field `review` is `ex:review`, and that `status`
 ex:HeaderShape a sh:NodeShape ;
     sh:targetClass databook:DataBookHeader ;
     sh:property [
-        sh:path ex:review ; sh:codeIdentifier "review" ; sh:node ex:ReviewShape ;
+        sh:path ex:review ; sh:codeIdentifier "review" ; sh:node ex:ReviewShape ; sh:maxCount 1 ;
         sh:description "The last review of the document."
     ] .
 
 ex:ReviewShape a sh:NodeShape ;
     sh:targetClass ex:Review ;
     sh:property [
-        sh:path ex:status ; sh:codeIdentifier "review.status" ;
+        sh:path ex:status ; sh:codeIdentifier "status" ; sh:maxCount 1 ;
         sh:description "Whether the document can be used: draft until a reviewer accepts it, then approved."
     ] .
 ```
 
 | In the property shape | What it gives |
 | --- | --- |
-| `sh:codeIdentifier` | The field's path in the YAML. A dot goes into a mapping, and `[]` at the end is for a list: `process.inputs[].role` |
+| `sh:codeIdentifier` | The field's name in the YAML, such as `status`. In a shape that `sh:node` leads to, it's the field inside that mapping. [A whole path](#names-and-paths) works too |
 | `sh:path` | The predicate. It has to be a single one |
 | `sh:datatype` | The datatype of the value. Without one, the value is a plain string |
 | `sh:nodeKind sh:IRI` | The value is an IRI |
 | `sh:node` | The value is a mapping, and that shape has its fields. The mapping gets an IRI of its own, and the shape's `sh:targetClass` as its type |
+| `sh:maxCount 1` | The value is a single one. Without it, the field can also hold a list |
 
 Three more say what a field is about, for a person or an AI agent who has only the shapes. No command needs them, and none of them affects validation. Every core shape has an `sh:description`, and the other two where there is something to say.
 
@@ -56,6 +57,24 @@ Three more say what a field is about, for a person or an AI agent who has only t
 SHACL 1.2 can also mark an `sh:intent` that a constraint does check, with `sh:formalized` on the triple. The core shapes don't use it. It needs RDF 1.2, so pySHACL and rdflib could no longer read them.
 
 [A complete example](../examples/header-fields.databook.md) has a DataBook with a review in its header.
+
+## Names and paths
+
+A `sh:codeIdentifier` without a dot is a plain name, which is the only form that the SHACL 1.2 draft allows. It's the field in the mapping that its shape is for. So `status` in `ex:ReviewShape` is `review.status`, and never a `status` at the top of the header.
+
+One with a dot is a whole path from the top of the header. The core shapes use those: `process.inputs[].role` goes into `process`, then into each item of its `inputs`. One shape can have both. Use plain names in new shapes, because other SHACL tools may read them.
+
+| Where the plain name is | What it means |
+| --- | --- |
+| In a shape for `databook:DataBookHeader` | The field at the top of the header |
+| In a shape that `sh:node` leads to | The field inside that mapping. If two fields lead to the shape, both have it: `review.status` and `audit.status` |
+| In a shape for a part of the core header, such as `databook:ProcessStamp` | The field inside that part: `cost` is `process.cost` |
+| In a shape that leads back to itself, such as a person whose manager is a person | The shape is followed once. Deeper fields get no triples, with a warning. Give their whole paths if you need them |
+| In a shape that no usable field leads to | Nothing. `W_HEADER_SHAPE_NAME` says so, because there is no telling where the field belongs |
+
+**Lists.** A plain name needs no `[]`: a list gives one triple for each item, whether the shape has `[]` or not. Mappings in a list are numbered from 0, as in `#audits-0`, if the identifier ends in `[]` or the shape has no `sh:maxCount 1`.
+
+`databook profile FILE -f json` and the MCP server's `show_header_fields` list each field by its whole path, whichever form its shape has. So do the warnings.
 
 ## Where the shapes come from
 
@@ -127,6 +146,8 @@ A warning never stops a command, apart from the ones in `profile --update` that 
 | `W_HEADER_NO_SHAPE` | No shape describes these fields, so they have no triples. They stay in the YAML |
 | `W_HEADER_SHAPE_CLASH` | Two shapes give one field different predicates. The first stays |
 | `W_HEADER_SHAPE_PATH` | A field's `sh:path` isn't a single predicate, so the shape can't be used for it |
+| `W_HEADER_SHAPE_NAME` | A shape has a plain name, but no usable field leads to the shape. Give the whole path, or point to the shape with `sh:node` |
+| `W_HEADER_SHAPE_MANY` | The shapes lead to each other so often that they would add more than 1000 fields. The rest are left out |
 | `W_PROFILE_COPY_BEHIND` | The profile's shapes have changed since the copy was made. The copy is used until you update it |
 | `W_PROFILE_COPY_EDITED` | A copy doesn't fit its checksum, so it isn't used |
 | `W_PROFILE_HEADER_FAILS` | From `profile --update`: the header doesn't pass with a profile's new shapes |
