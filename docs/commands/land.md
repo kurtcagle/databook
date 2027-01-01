@@ -12,7 +12,7 @@ databook land <file> [options]
 
 ## Description
 
-`land` sends a DataBook to HolonBridge, which puts the triples of one block in a graph: the first `turtle`, `turtle12` or `json-ld` block that has content and is not marked `printed`, `hidden` or `reference`. To land another block, put it in a DataBook of its own. A `json-ld` block fails here in the current HolonBridge, so [`convert`](convert.md) it to Turtle first. HolonBridge checks that you may write there, and checks the data against the dataset's shapes before it lands anything. The receipt it returns is printed as JSON: the graph, how many triples were sent to it (`landing.triples_written`), what the check found (`validation`), and under `warnings` any RDF blocks that were left out. An older HolonBridge always gives 0 triples, and says nothing of the check or of the other blocks.
+`land` sends a DataBook to HolonBridge, which puts the triples of one block in a graph: the first `turtle`, `turtle12` or `json-ld` block that has content and is not marked `printed`, `hidden` or `reference`. To land another block, put it in a DataBook of its own. A `json-ld` block fails here in the current HolonBridge, so [`convert`](convert.md) it to Turtle first. HolonBridge checks that you may write there, and checks the data against the dataset's shapes before it lands anything. The receipt it returns is printed as JSON: the graph (`targetGraph`), how many triples were sent to it (`triplesWritten` of the `ingest` stage), what the check found (`validation`), and under `warnings` any RDF blocks that were left out. An older HolonBridge always gives 0 triples, and says nothing of the check or of the other blocks.
 
 [`push`](push.md) writes straight to a triplestore and checks neither.
 
