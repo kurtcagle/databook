@@ -93,6 +93,6 @@ jar = "/opt/saxon/saxon-he-12.jar"
 | `DATABOOK_AUTH` | Credential for `fetch` | both |
 | `DATABOOK_BLOCK_STYLE` | `inline` writes block ids inside the fence, for a CLI from before 19 May 2026 | both |
 | `DATABOOK_DEBUG` | Any value: print full error traces | both |
-| `JENA_HOME` | Where Jena is | both |
+| `JENA_HOME` | Where Jena is: the folder with `bin` and `bat` in it | both |
 | `SAXON_JAR`, `JVM_ARGS` | Saxon, and options for Java | Node.js |
 | `ANTHROPIC_API_KEY` | For `prompt` | Node.js |

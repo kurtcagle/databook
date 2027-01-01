@@ -60,7 +60,9 @@ def test_index_graph():
 def test_issue_4_push_goes_to_the_graphdb_repository_it_is_given(book, suffix):
     with Server(lambda r: (204, "text/plain", "")) as server:
         result = databook("push", "x.databook.md", "-e", server.url(f"/repositories/Test{suffix}"), cwd=book)
-    assert (result.code, result.stderr) == (0, "")
+    address = server.url("/repositories/Test/rdf-graphs/service")
+    line = f"pushed to {address}: 2 blocks in 2 graphs, the header in https://example.org/x#meta\n"
+    assert (result.code, result.stderr) == (0, line)
     assert [f"{r.method} {r.path.split('?')[0]}" for r in server.requests] == [
         *["PUT /repositories/Test/rdf-graphs/service"] * 3,
         "POST /repositories/Test/statements",

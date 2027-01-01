@@ -101,6 +101,25 @@ export async function select(endpoint, query, auth, context) {
   }
 }
 
+/**
+ * What a push did, in one line.
+ *
+ * @param {string} address             Where the graphs are
+ * @param {(string|null)[]} graphs     The graph of each block that was sent
+ * @param {number} updates             How many SPARQL Update blocks ran
+ * @param {string|null} header         The graph with the header, if that was sent
+ */
+export function pushedLine(address, graphs, updates, header) {
+  const count = (n, noun) => `${n} ${noun}${n === 1 ? '' : 's'}`;
+  const [only, ...more] = new Set(graphs);
+  const done = [
+    graphs.length && `${count(graphs.length, 'block')} in ${more.length ? count(more.length + 1, 'graph') : only ?? 'the default graph'}`,
+    updates && `${count(updates, 'update')} run`,
+    header && `the header in ${header}`,
+  ].filter(Boolean);
+  return done.length ? `pushed to ${address}: ${done.join(', ')}` : 'nothing was pushed: there is no RDF block to send';
+}
+
 /** Triples for the #meta graph: the graph of each block that names its own. */
 export function blockGraphTriples(blocks, id) {
   return blocks.filter(b => !isUpdate(b) && annotatedGraph(b)).map(b =>

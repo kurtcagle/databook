@@ -32,7 +32,7 @@ import { resolveServer, listServers, LOCALHOST_FUSEKI, datasetToEndpoints } from
 import { gspPut, gspPost, sparqlUpdate, contentTypeForLabel, checkResponse, exitCodeFor } from '../lib/gsp.js';
 import { frontmatterToTurtle } from '../lib/reify.js';
 import { headerFieldsOf, profileCopies } from '../lib/profiles.js';
-import { annotatedGraph, blockGraphTriples, graphForBlock, graphForIndex, pushableBlocks as pushableIn } from '../lib/pushed.js';
+import { annotatedGraph, blockGraphTriples, graphForBlock, graphForIndex, pushableBlocks as pushableIn, pushedLine } from '../lib/pushed.js';
 import { upsertRecord } from '../lib/index-record.js';
 
 export async function runPush(filePath, opts) {
@@ -49,6 +49,7 @@ export async function runPush(filePath, opts) {
     publish: publishUrl,
     dryRun = false,
     verbose = false,
+    quiet = false,
     indexGraph: indexGraphOpt,  // v1.5.0: --index-graph
     path: pathOpt,               // v1.5.0: --path (override frontmatter path in index)
   } = opts;
@@ -230,6 +231,8 @@ export async function runPush(filePath, opts) {
   let pushed = 0, failed = 0, failure = 0;
 
   const replaced = new Set();   // graphs this push has already written
+  const sent = [];              // the graph of each block that arrived
+  let sentMeta = null;
 
   for (const block of pushableBlocks) {
     const graphIri = graphs.get(block);
@@ -262,6 +265,7 @@ export async function runPush(filePath, opts) {
 
         checkResponse(result, `block '${block.id}'`);
         replaced.add(graphIri);
+        sent.push(graphIri);
         if (verbose) log(`[push]       Status: ${result.status}`);
         pushed++;
       } catch (e) {
@@ -292,6 +296,7 @@ export async function runPush(filePath, opts) {
             ? await gspPost(gspEndpoint, metaIri, metaTurtle, 'text/turtle', auth)
             : await gspPut(gspEndpoint, metaIri, metaTurtle, 'text/turtle', auth);
           checkResponse(result, 'meta graph');
+          sentMeta = metaIri;
           if (verbose) log(`[push]       Status: ${result.status}`);
         } catch (e) {
           process.stderr.write(`warn: meta graph push failed: ${e.message}\n`);
@@ -320,6 +325,8 @@ export async function runPush(filePath, opts) {
   if (verbose || dryRun) {
     const metaNote = meta && databookId ? '  (1 meta graph)' : '';
     log(`[push] ${pushed} block${pushed !== 1 ? 's' : ''} pushed, ${skippedBlocks.length} skipped, ${failed} failed${metaNote}`);
+  } else if (!quiet && (!failed || pushed)) {
+    log(pushedLine(gspEndpoint, sent, pushed - sent.length, sentMeta));
   }
 
   if (failed > 0 && pushed > 0)  process.exit(1);

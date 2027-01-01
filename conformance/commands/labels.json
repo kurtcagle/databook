@@ -1,0 +1,119 @@
+[
+  {
+    "name": "RDF 1.1",
+    "label": "turtle",
+    "content": "@prefix ex: <https://example.org/> .\nex:a ex:p \"b\"@en, 1 .",
+    "expect": {
+      "label": "turtle",
+      "rdf_version": "1.1"
+    }
+  },
+  {
+    "name": "a reifier",
+    "label": "turtle",
+    "content": "@prefix ex: <https://example.org/> .\nex:a ex:p \"b\" ~ ex:r {| ex:q 1 |} .",
+    "expect": {
+      "label": "turtle12",
+      "rdf_version": "1.2"
+    }
+  },
+  {
+    "name": "a reified triple",
+    "label": "turtle",
+    "content": "@prefix ex: <https://example.org/> .\n<< ex:a ex:p ex:b >> ex:q 1 .",
+    "expect": {
+      "label": "turtle12",
+      "rdf_version": "1.2"
+    }
+  },
+  {
+    "name": "a triple term",
+    "label": "turtle",
+    "content": "@prefix ex: <https://example.org/> .\nex:r ex:reifies <<( ex:a ex:p ex:b )>> .",
+    "expect": {
+      "label": "turtle12",
+      "rdf_version": "1.2"
+    }
+  },
+  {
+    "name": "a text direction",
+    "label": "turtle",
+    "content": "@prefix ex: <https://example.org/> .\nex:a ex:p \"b\"@ar--rtl .",
+    "expect": {
+      "label": "turtle12",
+      "rdf_version": "1.2"
+    }
+  },
+  {
+    "name": "a version",
+    "label": "turtle",
+    "content": "VERSION \"1.2\"\n@prefix ex: <https://example.org/> .\nex:a ex:p \"b\" .",
+    "expect": {
+      "label": "turtle12",
+      "rdf_version": "1.2"
+    }
+  },
+  {
+    "name": "marks inside a text",
+    "label": "turtle",
+    "content": "@prefix ex: <https://example.org/> .\nex:a ex:p \"<< not one >> {| |} ~ --rtl version\" .",
+    "expect": {
+      "label": "turtle",
+      "rdf_version": "1.1"
+    }
+  },
+  {
+    "name": "marks in a comment",
+    "label": "turtle",
+    "content": "@prefix ex: <https://example.org/> .\n# a version with << and ~\nex:a ex:p \"b\" .",
+    "expect": {
+      "label": "turtle",
+      "rdf_version": "1.1"
+    }
+  },
+  {
+    "name": "an IRI that is not quite valid",
+    "label": "turtle",
+    "content": "<urn:a> <urn:b> \"c\"@ar--rtl .",
+    "expect": {
+      "label": "turtle12",
+      "rdf_version": "1.2"
+    }
+  },
+  {
+    "name": "already turtle12",
+    "label": "turtle12",
+    "content": "@prefix ex: <https://example.org/> .\nex:r ex:reifies <<( ex:a ex:p ex:b )>> .",
+    "expect": {
+      "label": "turtle12",
+      "rdf_version": "1.2"
+    }
+  },
+  {
+    "name": "TriG",
+    "label": "trig",
+    "content": "@prefix ex: <https://example.org/> .\nex:g { ex:r ex:reifies <<( ex:a ex:p ex:b )>> }",
+    "expect": {
+      "label": "trig",
+      "rdf_version": "1.2"
+    }
+  },
+  {
+    "name": "not RDF",
+    "label": "turtle",
+    "content": "<< this is no Turtle",
+    "expect": {
+      "label": "turtle",
+      "rdf_version": "1.1"
+    }
+  },
+  {
+    "name": "another language",
+    "label": "json",
+    "content": "{\"a\": \"<<\"}",
+    "expect": {
+      "label": "json",
+      "rdf_version": "1.1"
+    }
+  }
+]

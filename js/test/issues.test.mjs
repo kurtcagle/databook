@@ -29,9 +29,10 @@ test('#4 push goes to the GraphDB repository it is given', async () => {
   for (const suffix of ['', '/statements']) {
     const server = await fakeServer(() => ({ status: 204 }));
     const r = await databook(['push', file, '-e', server.url(`/repositories/Test${suffix}`)]);
+    const address = server.url('/repositories/Test/rdf-graphs/service');
     await server.close();
     assert.equal(r.code, 0, r.stderr);
-    assert.equal(r.stderr, '');
+    assert.equal(r.stderr, `pushed to ${address}: 2 blocks in 2 graphs, the header in https://example.org/x#meta\n`);
     const paths = server.requests.map(q => `${q.method} ${q.url.split('?')[0]}`);
     assert.deepEqual(paths, [
       'PUT /repositories/Test/rdf-graphs/service', 'PUT /repositories/Test/rdf-graphs/service',

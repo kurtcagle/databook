@@ -33,6 +33,8 @@ Every mode except recovery needs a source DataBook, even with `--query`.
 
 The result can be wrapped in a new DataBook with full provenance frontmatter (`--wrap`, default) or emitted as raw content (`--no-wrap`).
 
+Turtle that says something only RDF 1.2 can, such as a triple term, gets the label `turtle12`, and the header's `graph.rdf_version` is then `1.2`. Other Turtle keeps the label `turtle`. `sparql` and `describe` do the same.
+
 `--replace-block` enables in-place block replacement: the result takes the place of a specific block of the source DataBook. It requires `--output`. Name the source file there to change it in place.
 
 ## Options

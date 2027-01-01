@@ -17,10 +17,12 @@ databook validate <source> [options]
 The shapes reference supports fragment addressing: `shapes.databook.md#person-shapes` extracts the named block from a DataBook, while a plain `.ttl` path loads the file directly.
 
 **Engine resolution** (in priority order):
-1. `JENA_HOME/bin/shacl` or `shacl` on PATH (Jena — recommended, supports SHACL 1.2)
+1. `JENA_HOME/bin/shacl`, on Windows `JENA_HOME\bat\shacl.bat`, or `shacl` on PATH (Jena — recommended, supports SHACL 1.2)
 2. pySHACL: the Node.js CLI runs the `pyshacl` command from PATH, and the Python CLI uses the library, installed with `pip install './python[validate]'`
 
 pySHACL reads RDF 1.1 only, so blocks with RDF 1.2 syntax need Jena.
+
+If the engine ends without writing a report, `validate` stops with exit code 3 and shows what it wrote. Jena does that on Windows when it can't find itself, and gives no error code of its own.
 
 The output is a SHACL validation report wrapped in a new DataBook by default. Use `--no-wrap` for the raw report.
 

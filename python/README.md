@@ -15,7 +15,7 @@ pip install 'databook[validate]'   # with pySHACL, for `databook validate`
 ```
 
 `databook validate` uses Jena's `shacl` instead when it is on the `PATH` or in
-`$JENA_HOME/bin`. pySHACL reads RDF 1.1 only, so shapes or data in RDF 1.2 need
+`$JENA_HOME/bin` (on Windows, `%JENA_HOME%\bat`). pySHACL reads RDF 1.1 only, so shapes or data in RDF 1.2 need
 Jena.
 
 The Node.js CLI installs a command called `databook` too. With both installed,

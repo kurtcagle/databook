@@ -46,6 +46,9 @@ the graph they were made from.
 
 ## `commands/`
 
+`labels.json` has Turtle and TriG with the label and the `graph.rdf_version` that a
+result in it gets. `pushed.json` has the line that `push` ends with.
+
 `cases.json` is a list of commands to run in a copy of `commands/input/`, with the
 exit code, the output and any file each one writes. A dry run also has what it
 says on stderr, without `W_OLDER_FORM` notes. A case with no

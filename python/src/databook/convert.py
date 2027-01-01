@@ -168,9 +168,37 @@ def count(content: str, label: str, base: str = BASE) -> tuple[int, int]:
     return len(quads), len({q.subject for q in quads if isinstance(q.subject, ox.NamedNode)})
 
 
-def uses_rdf_12(content: str, label: str) -> bool:
-    """Whether the content has triple terms, which RDF 1.1 does not."""
+def has_triple_terms(content: str, label: str) -> bool:
     return any(isinstance(q.object, ox.Triple) for q in read_rdf(content, label)[0])
+
+
+#: Nothing in RDF 1.2 can be written without one of these, so most text needs no parsing.
+_RDF_12 = re.compile(r"<<|\{\||~|--(?:ltr|rtl)\b|\bversion\b", re.I)
+_VERSION_12 = re.compile(r"""^[ \t]*@?version[ \t]+["']1\.2""", re.I | re.M)
+
+
+def uses_rdf_12(content: str, label: str = "turtle") -> bool:
+    """Whether Turtle or TriG says something that an RDF 1.1 reader can't read: a triple
+    term, a text direction or a version. False if it is no RDF at all."""
+    if not _RDF_12.search(content):
+        return False
+    if _VERSION_12.search(content):
+        return True
+    try:
+        quads = ox.parse(content, format=RDF_INPUTS[label], base_iri=BASE, lenient=True)
+        return any(isinstance(o, ox.Triple) or getattr(o, "direction", None) for o in (q.object for q in quads))
+    except SyntaxError:
+        return False
+
+
+def block_label(label: str, content: str) -> str:
+    """The label for a block: ``turtle12`` for Turtle that an RDF 1.1 reader can't read."""
+    return "turtle12" if label == "turtle" and uses_rdf_12(content) else label
+
+
+def rdf_version(label: str, content: str) -> str:
+    """What to put in ``graph.rdf_version`` for it."""
+    return "1.2" if label in ("turtle", "turtle12", "trig") and uses_rdf_12(content, label) else "1.1"
 
 
 def _text(term, table: bool = False) -> str:

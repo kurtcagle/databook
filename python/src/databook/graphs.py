@@ -14,7 +14,7 @@ from .blocks import PUSHABLE_LABELS, Block, BlockDocument, is_profile_copy
 from .config import default_named_graph
 from .document import is_absolute_iri
 from .header import namespace
-from .support import CommandError, check_iri, warn
+from .support import CommandError, check_iri, plural, warn
 
 
 def pushable_blocks(book: BlockDocument) -> list[Block]:
@@ -140,3 +140,18 @@ ORDER BY STR(?g)"""
             iri = next((i for i in (block, graph) if i and i.startswith(prefix)), None)
             found[graph] = iri[len(prefix) :] if iri else None
     return found
+
+
+def pushed_line(address: str, graphs: list[str | None], updates: int, header: str | None) -> str:
+    """What a push did, in one line: the graph of each block that was sent, how many
+    SPARQL Update blocks ran, and the graph with the header, if that was sent."""
+    distinct = list(dict.fromkeys(graphs))
+    done = []
+    if graphs:
+        where = plural(len(distinct), "graph") if len(distinct) > 1 else distinct[0] or "the default graph"
+        done.append(f"{plural(len(graphs), 'block')} in {where}")
+    if updates:
+        done.append(f"{plural(updates, 'update')} run")
+    if header:
+        done.append(f"the header in {header}")
+    return f"pushed to {address}: {', '.join(done)}" if done else "nothing was pushed: there is no RDF block to send"

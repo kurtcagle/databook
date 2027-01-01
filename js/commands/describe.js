@@ -17,7 +17,7 @@ import { resolve, basename }                                   from 'path';
 import { writeOutput, atomicWriteEncoded, resolveEncoding }    from '../lib/encoding.js';
 import { loadDataBookFile }                                    from '../lib/parser.js';
 import { fileIri }                                             from '../lib/writer.js';
-import { wrapResult }                                          from '../lib/wrap.js';
+import { rdfVersion, wrapResult }                              from '../lib/wrap.js';
 import { getDefaultEndpoint }                                  from '../lib/config.js';
 import { resolveAuth }                                         from '../lib/auth.js';
 import { resolveServer, listServers, LOCALHOST_FUSEKI, datasetToEndpoints } from '../lib/serverConfig.js';
@@ -133,6 +133,7 @@ export async function runDescribe(file, opts) {
 function buildWrappedDataBook({ file, sourceFm, sparqlEndpoint, iris, graphOpt, resultBody, formatOpt }) {
   const date = new Date().toISOString().slice(0, 10);
   const one  = iris.length === 1;
+  const label = ['trig', 'json-ld'].includes(formatOpt) ? formatOpt : 'turtle';
   return wrapResult({
     kind: 'describe-result', command: 'describe', sourceFm, service: sparqlEndpoint,
     title: one ? `Describe — ${localName(iris[0])}` : `Describe — ${iris.length} resources`,
@@ -140,7 +141,7 @@ function buildWrappedDataBook({ file, sourceFm, sparqlEndpoint, iris, graphOpt, 
       graph: {
         namespace: sourceFm.graph?.namespace ?? sourceFm.domain ?? `${id}#`,
         named_graph: `${id}#describe-result`,
-        rdf_version: '1.1',
+        rdf_version: rdfVersion(label, resultBody),
       },
       describe: { iris, ...(graphOpt && { graph: graphOpt }) },
     }),
@@ -155,7 +156,7 @@ function buildWrappedDataBook({ file, sourceFm, sparqlEndpoint, iris, graphOpt, 
         : `Resources: ${iris.map(i => `\`${localName(i)}\``).join(', ')} from \`${sparqlEndpoint}\` on ${date}.`,
       ...(graphOpt ? [`Graph scope: \`${graphOpt}\``] : []),
     ],
-    block: { id: 'describe-result', label: ['trig', 'json-ld'].includes(formatOpt) ? formatOpt : 'turtle', content: resultBody },
+    block: { id: 'describe-result', label, content: resultBody },
   });
 }
 

@@ -4,6 +4,18 @@ All notable changes to the DataBook format specification and reference CLI are d
 
 ## [Unreleased]
 
+- **Added:** `push` says in one line what it sent and where, on stderr. `--quiet` leaves
+  it out, and so do `--verbose` and `--dry-run`, which have a fuller account.
+- **Fixed:** `pull`, `sparql` and `describe` gave the label `turtle` to Turtle that only an
+  RDF 1.2 reader can read. It's `turtle12` now, and `graph.rdf_version` is `1.2`.
+- **Fixed:** `validate` didn't find Jena through `JENA_HOME` on Windows, where the command
+  is `bat\shacl.bat`. In Node.js it didn't find one on the `PATH` either.
+- **Fixed:** in Node.js, `validate` said `CONFORMS` when the SHACL engine wrote an error
+  and no report, but gave no error code. Now both CLIs end with 3 and show the error.
+- **Fixed:** `process` put the error text of such a tool in its output as a Turtle block.
+  Now it stops with `E_PROC_NO_RESULT` and writes nothing. `convert` to RDF/XML checks
+  what Jena wrote in the same way.
+
 ## [2.1.0] — 2026-12-31
 
 The [release notes](docs/releases/2.1.0.md) start with what changes for people on 2.0.1.

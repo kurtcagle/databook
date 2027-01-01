@@ -2,60 +2,39 @@
  * lib/shacl.js — run a SHACL engine that is installed here, for `validate` and `profile`.
  */
 
-import { unlinkSync, writeFileSync } from 'fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
-import { execFileSync } from 'child_process';
 import { failure } from './failure.js';
+import { expectOutput, runProgram } from './programs.js';
+
+/** Where Jena's `shacl` can be: in JENA_HOME, whose Windows scripts are in a folder of their own, and on the PATH. */
+export function jenaCommands(platform = process.platform, home = process.env.JENA_HOME) {
+  const own = platform === 'win32' ? [`${home}/bat/shacl.bat`] : [`${home}/bin/shacl`];
+  return [...(home ? own : []), 'shacl'];
+}
 
 /** Jena's `shacl` or else `pyshacl`, whichever is installed, or null. */
 export function shaclEngine() {
-  const candidates = [];
-  if (process.env.JENA_HOME) candidates.push(`${process.env.JENA_HOME}/bin/shacl`);
-  candidates.push('shacl');  // on PATH
-
-  for (const cmd of candidates) {
-    try {
-      execFileSync(cmd, ['--version'], { stdio: 'ignore' });
-      return cmd;
-    } catch { /* not available */ }
-  }
-
-  // Try pyshacl
-  try {
-    execFileSync('pyshacl', ['--version'], { stdio: 'ignore' });
-    return 'pyshacl';
-  } catch { /* not available */ }
-
-  return null;
+  return [...jenaCommands(), 'pyshacl'].find(cmd => runProgram(cmd, ['--version'], { stdio: 'ignore' }).status === 0) ?? null;
 }
 
 /** The report of an engine that shaclEngine() found, in Turtle. */
 export function runShacl(dataText, shapesText, engine) {
-  const tmpData   = join(tmpdir(), `db-data-${process.pid}.ttl`);
-  const tmpShapes = join(tmpdir(), `db-shapes-${process.pid}.ttl`);
-
+  const dir = mkdtempSync(join(tmpdir(), 'databook-shacl-'));
+  const data = join(dir, 'data.ttl'), shapes = join(dir, 'shapes.ttl');
   try {
-    writeFileSync(tmpData,   dataText,   'utf8');
-    writeFileSync(tmpShapes, shapesText, 'utf8');
-
-    let result;
-    if (engine === 'pyshacl') {
-      result = execFileSync('pyshacl', ['-s', tmpShapes, '-f', 'turtle', tmpData], { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
-    } else {
-      result = execFileSync(engine, ['validate', '--shapes', tmpShapes, '--data', tmpData], { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] });
-    }
-    return result;
-  } catch (e) {
-    // execFileSync throws on non-zero exit; SHACL violations exit non-zero in
-    // some engines, so a captured stdout is treated as the report. If there's
-    // no stdout at all, this was a real execution failure (bad args, engine
-    // crashed, etc.) — surface it as an error rather than masquerading as a
-    // SHACL report.
-    if (e.stdout) return e.stdout;
-    throw failure(`SHACL engine (${engine}) failed: ${e.message}`, 3);
+    writeFileSync(data,   dataText,   'utf8');
+    writeFileSync(shapes, shapesText, 'utf8');
+    const done = runProgram(engine, engine === 'pyshacl'
+      ? ['-s', shapes, '-f', 'turtle', data]
+      : ['validate', '--shapes', shapes, '--data', data]);
+    // Some engines end with an error code when they find a violation, so a report
+    // counts whatever the code is, and text that is no report never does.
+    if (!done.stdout) throw failure(`SHACL engine (${engine}) failed: ${done.error?.message ?? done.stderr?.trim().slice(0, 500)}`, 3);
+    try { return expectOutput('a SHACL report', done.stdout, engine, done.stderr); }
+    catch { throw failure(`the SHACL engine (${engine}) did not write a report: ${done.stdout.trim().slice(0, 300)}`, 3); }
   } finally {
-    try { unlinkSync(tmpData); } catch {}
-    try { unlinkSync(tmpShapes); } catch {}
+    rmSync(dir, { recursive: true, force: true });
   }
 }
