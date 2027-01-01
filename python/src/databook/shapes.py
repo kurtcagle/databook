@@ -96,7 +96,7 @@ def jena_shacl(windows: bool = os.name == "nt") -> str | None:
     for Windows in a folder of their own."""
     home = os.environ.get("JENA_HOME")
     script = Path(home or "", *(("bat", "shacl.bat") if windows else ("bin", "shacl")))
-    return (shutil.which(script) if home else None) or shutil.which("shacl")
+    return (shutil.which(str(script)) if home else None) or shutil.which("shacl")
 
 
 def _jena_environment(engine: str) -> dict[str, str]:
